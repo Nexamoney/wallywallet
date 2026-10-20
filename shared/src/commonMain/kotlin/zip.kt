@@ -39,6 +39,24 @@ fun ByteArray.endsWith(suffix: ByteArray): Boolean
 
 
 expect fun inflateRfc1951(compressedBytes: ByteArray, expectedfinalSize: Long):ByteArray
+
+/** The largest file we will inflate out of a zip.  Zip headers (and NFT zips) come from anyone, so this bounds memory use
+ * whatever size they declare, and however well the data compresses. */
+const val MAX_INFLATED_FILE_SIZE: Long = 64L * 1024 * 1024
+
+/** Read everything that [inflated] produces, throwing as soon as it goes past [limit] bytes (a zip bomb or a lying header).
+ * The output grows as data actually arrives, so nothing is allocated up front based on a size the zip claims. */
+fun readInflatedCapped(inflated: Source, limit: Long = MAX_INFLATED_FILE_SIZE): ByteArray
+{
+    val out = Buffer()
+    inflated.use {
+        while (it.read(out, 64L * 1024) != -1L)
+        {
+            if (out.size > limit) throw Exception("inflated data is larger than $limit bytes")
+        }
+    }
+    return out.readByteArray()
+}
 /*  this works for most platforms
 actual fun inflateRfc1951(compressedBytes: ByteArray, expectedfinalSize: Long): ByteArray
 {

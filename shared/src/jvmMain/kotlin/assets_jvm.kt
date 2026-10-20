@@ -1,5 +1,6 @@
 package org.nexa.assets
 
+import okio.Buffer
 import okio.FileSystem
 import okio.Path.Companion.toPath
 import org.nexa.libnexakotlin.GetLog
@@ -13,13 +14,11 @@ private val LogIt = GetLog("wally.assetsJvm")
 
 actual fun inflateRfc1951(compressedBytes: ByteArray, expectedfinalSize: Long): ByteArray
 {
+    // expectedfinalSize comes from the zip header, which anyone can write, so do not allocate it: inflate in pieces and stop if it goes past it
+    if (expectedfinalSize < 0 || expectedfinalSize > MAX_INFLATED_FILE_SIZE) throw Exception("inflate size $expectedfinalSize out of range")
     val inf = okio.Inflater(true)  // true means do not wrap in the gzip header
-
-    inf.setInput(compressedBytes)
-    val ba = ByteArray(expectedfinalSize.toInt())
-    val sz = inf.inflate(ba)
-    if (sz != expectedfinalSize.toInt()) throw Exception("inflate wrong size")
-    inf.end()
+    val ba = readInflatedCapped(okio.InflaterSource(Buffer().write(compressedBytes), inf), expectedfinalSize)
+    if (ba.size.toLong() != expectedfinalSize) throw Exception("inflate wrong size")
     return ba
 }
 object JvmAssetManagerStorage: AssetManagerStorage

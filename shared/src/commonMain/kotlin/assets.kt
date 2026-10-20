@@ -1102,7 +1102,15 @@ class AssetManager(): AssetManagerStorage
                     else continue
                 }
                 val ef = EfficientFile(zipBytes)
-                val nftData = nftData(ef)  // Sanity check the file
+                val nftData = try
+                {
+                    nftData(ef)  // Sanity check the file
+                }
+                catch (e: Throwable)  // a corrupt or oversized zip (including OutOfMemoryError) must not take down the background asset loader
+                {
+                    LogIt.error(sourceLoc() + ": cannot parse NFT file for token ${groupId}: $e")
+                    null
+                }
                 if (nftData == null)
                 {
                     LogIt.error(sourceLoc() + ": but is NOT an NFT file for token ${groupId}")
