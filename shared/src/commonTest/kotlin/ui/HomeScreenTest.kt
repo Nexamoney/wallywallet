@@ -135,7 +135,10 @@ class HomeScreenTest: WallyUiTestBase()
         val accountName = account.name
         onNodeWithTag("AccountPillAccountName").assertTextEquals(accountName)
         settle()
-        onNode(hasTestTag("CarouselAccountName") and hasText("nexaTest"), useUnmergedTree = true).assertTextEquals("nexaTest")
+        // The carousel row's data is filled in on Dispatchers.Default, which settle() does not wait for
+        waitForCatching(30000, { "nexaTest not shown in the carousel" }) {
+            onNode(hasTestTag("CarouselAccountName") and hasText("nexaTest"), useUnmergedTree = true).assertTextEquals("nexaTest")
+        }
         val expectedCurrencyCode = account.uiData().currencyCode
         onNodeWithTag("AccountPillCurrencyCode").assertTextEquals(expectedCurrencyCode)
 
@@ -255,14 +258,25 @@ class HomeScreenTest: WallyUiTestBase()
             }
             settle()
 
-            // Verify that both accounts are visible in the carousel
-            onNode(hasTestTag("CarouselAccountName") and hasText("nexaTest1"), useUnmergedTree = true).assertTextEquals("nexaTest1")
+            // Verify that both accounts are visible in the carousel. AccountListView fills in each row's data on
+            // Dispatchers.Default, which settle() does not wait for, and a new account's wallet may hold its locks
+            // while it connects, so give the rows time to appear.
+            waitForCatching(30000, { "nexaTest1 not shown in the carousel" }) {
+                onNode(hasTestTag("CarouselAccountName") and hasText("nexaTest1"), useUnmergedTree = true).assertTextEquals("nexaTest1")
+            }
+            waitUntil(timeoutMillis = 5_000L) { account1.balanceState.value != null }
             val expectedBalance1 = account1.format(account1.balanceState.value!!)
-            onNode(hasTestTag("AccountCarouselBalance_nexaTest1"), useUnmergedTree = true).assertTextEquals(expectedBalance1)
-            onNode(hasTestTag("CarouselAccountName") and hasText("nexaTest2"), useUnmergedTree = true).assertTextEquals("nexaTest2")
+            waitForCatching(30000, { "nexaTest1 balance not shown in the carousel" }) {
+                onNode(hasTestTag("AccountCarouselBalance_nexaTest1"), useUnmergedTree = true).assertTextEquals(expectedBalance1)
+            }
+            waitForCatching(30000, { "nexaTest2 not shown in the carousel" }) {
+                onNode(hasTestTag("CarouselAccountName") and hasText("nexaTest2"), useUnmergedTree = true).assertTextEquals("nexaTest2")
+            }
             waitUntil(timeoutMillis = 5_000L) { account2.balanceState.value != null }
             val expectedBalance2 = account2.format(account2.balanceState.value!!)
-            onNode(hasTestTag("AccountCarouselBalance_nexaTest2"), useUnmergedTree = true).assertTextEquals(expectedBalance2)
+            waitForCatching(30000, { "nexaTest2 balance not shown in the carousel" }) {
+                onNode(hasTestTag("AccountCarouselBalance_nexaTest2"), useUnmergedTree = true).assertTextEquals(expectedBalance2)
+            }
 
             // Click on the second account in the carousel
             onNode(hasTestTag("CarouselAccountName") and hasText("nexaTest2"), useUnmergedTree = true).performClick()
