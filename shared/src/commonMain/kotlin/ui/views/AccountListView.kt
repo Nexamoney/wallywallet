@@ -610,11 +610,18 @@ data class DerivationPathSearchProgress(var aborter: Objectify<Boolean>,var prog
 @OptIn(ExperimentalUnsignedTypes::class)
 fun derivationPathSearch(progress: DerivationPathSearchProgress, wallet: Bip44Wallet, coin: Long, account: Long, change: Boolean, idxMaxGap: Int, start: Long = 0, event: (()->Unit)? = null): iThread
 {
-    val cnxn = wallet.blockchain.net
     val secret = wallet.secret
 
     return Thread("ff_${wallet.name}")
     {
+        // A new account's wallet may not be attached to its blockchain yet, and then wallet.blockchain throws.  Thrown here, outside
+        // the try below, it escaped the fast forward thread, and account.fastforward stayed set, so the account was stuck "in progress".
+        val cnxn = try { wallet.blockchain.net } catch (e: Exception) { null }
+        if (cnxn == null)
+        {
+            progress.results = null
+            return@Thread
+        }
         var ec: ElectrumClient? = null
         fun getEc():ElectrumClient
         {
