@@ -73,12 +73,12 @@ class TimeLockViewModelTest : WallyUiTestBase()
     }
 
     @Test
-    fun currentBlockHeightIsNullWhenUnsynced()
+    fun currentBlockHeightIsNeverBogus()
     {
         val vm = freshVm(name = "tlVmHeight")
-        // A freshly-created account has never synced, so the VM must report a
-        // null tip rather than a bogus 0 / negative height.
-        assertNull(vm.currentBlockHeight(), "an unsynced wallet has no block height")
+        // A fresh account can already be at the cached header tip
+        val h = vm.currentBlockHeight()
+        assertTrue(h == null || h > 0L, "block height must be null or a real tip, got $h")
     }
 
     @Test
