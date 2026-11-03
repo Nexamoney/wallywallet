@@ -194,6 +194,7 @@ class TimeLockRegtestTest : WallyUiTestBase(openAllAccounts = false)
         val created = h.repo.addVault(unlockHeight, amountSat = 5_000L)
         assertTrue(created.address.toString().startsWith("nexareg:"),
             "regtest vault address must use the regtest prefix, got ${created.address}")
+        waitForNodeToSee(h, created.fundingTxIdem)
         h.rpc.generate(1)
 
         // Locked snapshot (tip < unlockHeight).
@@ -247,9 +248,12 @@ class TimeLockRegtestTest : WallyUiTestBase(openAllAccounts = false)
     @Test
     fun reloadedVaultAfterWalletReopenKeepsWalletChain()
     {
+        // saveActiveAccountList() does nothing while this is true
+        wallyApp!!.accountsClosed = false
         val h = harnessOrNull("tlRtReload") ?: return
         val tip = h.repo.currentBlockHeight()!!
         val created = h.repo.addVault(tip + 50L, 5_000L)
+        waitForNodeToSee(h, created.fundingTxIdem)
         h.rpc.generate(1)
         waitUntil(60_000, "funding on chain") {
             (h.repo.snapshot(created.name)?.nativeBalanceSat ?: 0L) > 0L
@@ -288,6 +292,7 @@ class TimeLockRegtestTest : WallyUiTestBase(openAllAccounts = false)
         val h = harnessOrNull("tlRtDiscover") ?: return
         val tip = h.repo.currentBlockHeight()!!
         val created = h.repo.addVault(tip + 50L, 5_000L)
+        waitForNodeToSee(h, created.fundingTxIdem)
         h.rpc.generate(1)
         waitUntil(60_000, "funding in history") {
             h.repo.vaultTransactions(created.name).isNotEmpty()
@@ -474,8 +479,10 @@ class TimeLockRegtestTest : WallyUiTestBase(openAllAccounts = false)
         // claim's VaultScope.At address gate keeps B out of A's claim: the
         // maturity gate cannot, both being mature.
         val a = h.repo.addVault(tip + 3L, amountSat = 5_000L)
+        waitForNodeToSee(h, a.fundingTxIdem)
         h.rpc.generate(1)
         val b = h.repo.addVault(tip + 3L, amountSat = 5_000L)
+        waitForNodeToSee(h, b.fundingTxIdem)
         h.rpc.generate(4)
         waitUntil(60_000, "both vaults matured") {
             val sa = h.repo.snapshot(a.name)
@@ -505,8 +512,10 @@ class TimeLockRegtestTest : WallyUiTestBase(openAllAccounts = false)
         // protects the locked sibling too, but maturity gating must still hold
         // on its own: a claim of the matured vault leaves the locked one full.
         val mature = h.repo.addVault(tip + 3L, amountSat = 5_000L)
+        waitForNodeToSee(h, mature.fundingTxIdem)
         h.rpc.generate(1)
         val locked = h.repo.addVault(tip + 5_000L, amountSat = 5_000L)
+        waitForNodeToSee(h, locked.fundingTxIdem)
         h.rpc.generate(4)
         waitUntil(60_000, "one vault matured, the other still locked") {
             val sm = h.repo.snapshot(mature.name)
@@ -555,8 +564,10 @@ class TimeLockRegtestTest : WallyUiTestBase(openAllAccounts = false)
         val h = harnessOrNull("tlRtMulti") ?: return
         val tip = h.repo.currentBlockHeight()!!
         val v1 = h.repo.addVault(tip + 50L, 5_000L)
+        waitForNodeToSee(h, v1.fundingTxIdem)
         h.rpc.generate(1)
         val v2 = h.repo.addVault(tip + 60L, 5_000L)
+        waitForNodeToSee(h, v2.fundingTxIdem)
         h.rpc.generate(1)
 
         assertTrue(v1.name != v2.name, "vault names must be distinct")
@@ -573,6 +584,7 @@ class TimeLockRegtestTest : WallyUiTestBase(openAllAccounts = false)
         val h = harnessOrNull("tlRtTxs") ?: return
         val tip = h.repo.currentBlockHeight()!!
         val created = h.repo.addVault(tip + 50L, 5_000L)
+        waitForNodeToSee(h, created.fundingTxIdem)
         h.rpc.generate(1)
         waitUntil(60_000, "deposit in history") {
             h.repo.vaultTransactions(created.name).isNotEmpty()
@@ -733,6 +745,7 @@ class TimeLockRegtestTest : WallyUiTestBase(openAllAccounts = false)
         val before = h.account.wallet.balance
         val vaultSat = 10_000L
         val created = h.repo.addVault(unlockBlockHeight = 1L, vaultSat)
+        waitForNodeToSee(h, created.fundingTxIdem)
         h.rpc.generate(1)
         waitUntil(60_000, "vault funded on chain") {
             (h.repo.snapshot(created.name)?.nativeBalanceSat ?: 0L) >= vaultSat
