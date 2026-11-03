@@ -270,8 +270,6 @@ iosEmulatorUiTest:
 iosDeviceUiTest:
   <<: *skip-on-schedule
   stage: test
-  # Locks the one physical iPhone, not the simulators: this job never touches
-  # a simulator, so it need not wait for iosEmulatorUiTest.
   resource_group: iphone_device
   tags:
     - m1-baremetal
