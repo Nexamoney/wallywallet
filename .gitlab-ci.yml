@@ -270,7 +270,7 @@ iosEmulatorUiTest:
 iosDeviceUiTest:
   <<: *skip-on-schedule
   stage: test
-  resource_group: iphone_mac_emulator
+  resource_group: iphone_device
   tags:
     - m1-baremetal
   script:
