@@ -77,6 +77,31 @@ fun awaitDeletionsComplete(timeoutMs: Long = 10_000)
     LogIt.warning("awaitDeletionsComplete timed out; pending deletions did not clear")
 }
 
+// Only apps the tests built get shut down; on Android wallyApp can be the Application's own app
+private var testOwnedApp: CommonApp? = null
+
+fun newTestWallyApp(): CommonApp
+{
+    discardWallyApp()
+    val app = CommonApp(true)
+    testOwnedApp = app
+    wallyApp = app
+    app.onCreate()
+    return app
+}
+
+fun discardWallyApp()
+{
+    val app = wallyApp ?: return
+    awaitDeletionsComplete()
+    wallyApp = null
+    if (app === testOwnedApp)
+    {
+        testOwnedApp = null
+        app.shutdown()
+    }
+}
+
 @OptIn(ExperimentalUnsignedTypes::class)
 internal fun setupTestEnv(openAllAccounts:Boolean = true)
 {
@@ -91,9 +116,7 @@ internal fun setupTestEnv(openAllAccounts:Boolean = true)
         org.nexa.libnexakotlin.contracts.initializeTimeLockVaultLibrary()
         BLOCKCHAIN_LOGGING = true
         LogIt.info(sourceLoc() + ": creating wallyApp")
-        wallyApp = CommonApp(true)
-        LogIt.info(sourceLoc() + ": wallyApp.onCreate")
-        wallyApp!!.onCreate()
+        newTestWallyApp()
     }
     if (openAllAccounts)
     {
@@ -217,7 +240,7 @@ open class WallyUiTestBase(openAllAccounts: Boolean = true)
             {
                 // println("Removing test dispatcher")
                 Dispatchers.resetMain()
-                if (jvmResetWallyApp) wallyApp = null
+                if (jvmResetWallyApp) discardWallyApp()
             }
         }
 

@@ -39,7 +39,7 @@ class AppTest : WallyUiTestBase()
     @AfterTest
     fun cleanup()
     {
-        wallyApp = null
+        discardWallyApp()
     }
 
     // --- LongPollInfo.url tests ---

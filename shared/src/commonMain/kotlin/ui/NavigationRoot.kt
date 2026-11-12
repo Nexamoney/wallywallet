@@ -547,12 +547,12 @@ fun updateNavMenuContents()
 }
 
 // UX related periodic analysis
-fun uxPeriodicAnalysis(): iThread
+fun uxPeriodicAnalysis(keepRunning: () -> Boolean = { true }): iThread
 {
     return org.nexa.threads.Thread("periodicAnalysis") {
         millisleep(2000U)  // We do not need to do this right away at startup.  Save the CPU for other things
         var count=0L
-        while (true)
+        while (keepRunning())
         {
             updateNavMenuContents()
             if ((count and 3) == 0L) UpdateNexaXchgRates(localCurrency)  // update the exchange rate every minute
