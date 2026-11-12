@@ -31,8 +31,7 @@ class TricklePaySessionTest
     @BeforeTest
     fun beforeTest()
     {
-        wallyApp = CommonApp(true)
-        wallyApp!!.onCreate()
+        newTestWallyApp()
         val account = mockAccount()
         wallyApp!!.accounts[account.name] = account
         setSelectedAccount(account)
@@ -43,9 +42,8 @@ class TricklePaySessionTest
     {
         // Each test deletes its account; deletion's Phase B is async. Wait for it before dropping
         // wallyApp so a leaked teardown job doesn't run against the next test's fresh app/DB.
-        awaitDeletionsComplete()
+        discardWallyApp()
         deleteMockAccountDbs()
-        wallyApp = null
     }
 
     private fun clearPersistedTdppDomains()

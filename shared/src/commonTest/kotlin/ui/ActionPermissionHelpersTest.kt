@@ -53,8 +53,7 @@ class ActionPermissionHelpersTest
     @BeforeTest
     fun beforeTest()
     {
-        wallyApp = CommonApp(true)
-        wallyApp!!.onCreate()
+        newTestWallyApp()
         val account = mockAccount()
         wallyApp!!.accounts[account.name] = account
         setSelectedAccount(account)
@@ -64,8 +63,7 @@ class ActionPermissionHelpersTest
     @AfterTest
     fun afterTest()
     {
-        awaitDeletionsComplete()
-        wallyApp = null
+        discardWallyApp()
     }
 
     private val account: Account get() = wallyApp!!.focusedAccount.value!!

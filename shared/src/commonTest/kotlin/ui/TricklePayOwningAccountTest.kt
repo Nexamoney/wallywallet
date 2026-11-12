@@ -25,8 +25,7 @@ class TricklePayOwningAccountTest
     @BeforeTest
     fun beforeTest()
     {
-        wallyApp = CommonApp(true)
-        wallyApp!!.onCreate()
+        newTestWallyApp()
         TdppPartialLedger.clear()
     }
 
@@ -34,9 +33,8 @@ class TricklePayOwningAccountTest
     fun afterTest()
     {
         TdppPartialLedger.clear()
-        awaitDeletionsComplete()
+        discardWallyApp()
         deleteMockAccountDbs()
-        wallyApp = null
     }
 
     private fun newAccount(name: String): Account =

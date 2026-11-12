@@ -15,7 +15,11 @@ import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
 import io.ktor.utils.io.errors.*
+import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +34,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.nexa.assets.AssetLoaderThread
 import org.nexa.assets.AssetManager
+import org.nexa.assets.triggerAssetCheck
 import org.nexa.libnexakotlin.*
 import org.nexa.threads.*
 import kotlin.coroutines.CoroutineContext
@@ -180,7 +185,7 @@ const val LONG_POLL_MAX_DISCONNECTED_AGE_MS = 1000 * 60 * 30  // 30 minutes in m
 const val ACCOUNT_STARTUP_STAGGER_MS = 75UL  // delay between starting each account at launch (#652)
 class AccessHandler(val app: CommonApp)
 {
-    var done: Boolean = false
+    @Volatile var done: Boolean = false
     var nextSave: Long = 0L
 
     val sync: iMutex = Mutex()
@@ -374,8 +379,9 @@ open class CommonApp(val runningTests: Boolean)
 
     val accessHandler = AccessHandler(this)
 
-    val coMiscCtxt: CoroutineContext = newFixedThreadPoolContext(8, "app")
-    val coMiscScope: CoroutineScope = kotlinx.coroutines.CoroutineScope(coMiscCtxt)
+    private val coMiscDispatcher = newFixedThreadPoolContext(8, "app")
+    val coMiscCtxt: CoroutineContext = coMiscDispatcher
+    val coMiscScope: CoroutineScope = kotlinx.coroutines.CoroutineScope(coMiscCtxt + SupervisorJob())
 
     val threadJobPool = ThreadJobPool("tapp", 4)
 
@@ -392,7 +398,11 @@ open class CommonApp(val runningTests: Boolean)
     val tpDomains: TricklePayDomains = TricklePayDomains()
 
     var assetLoaderThread: iThread? = null
+    private val assetPassLock = org.nexa.threads.Mutex()
     var periodicAnalysisThread: iThread? = null
+
+    @Volatile var isShutDown = false
+    private val shutDownStarted = atomic(false)
 
     // these callbacks will be called when all the accounts are loaded up
     // unless whenReady is null, in which case the callback is called right away
@@ -595,7 +605,7 @@ open class CommonApp(val runningTests: Boolean)
      * Launching into these threads means your task will outlast the activity it was launched in */
     fun later(fn: suspend () -> Unit): Unit
     {
-        launch(CoroutineScope(coMiscCtxt)) {
+        launch(coMiscScope) {
             try
             {
                 fn()
@@ -928,12 +938,12 @@ open class CommonApp(val runningTests: Boolean)
         openAccountsTriggerGui()
         laterJob { tpDomains.load() }
 
-        assetLoaderThread = AssetLoaderThread({ nullablePrimaryAccount != null}) {
+        assetLoaderThread = AssetLoaderThread({ nullablePrimaryAccount != null}, { !isShutDown }, assetPassLock) {
             accountLock.lock {
                 accounts.values.toList()
             }
         }
-        periodicAnalysisThread = uxPeriodicAnalysis()
+        periodicAnalysisThread = uxPeriodicAnalysis { !isShutDown }
 
         later { autoFastForwardFocusedAccount() }
     }
@@ -946,7 +956,7 @@ open class CommonApp(val runningTests: Boolean)
         focusedAccount
           .flatMapLatest { acct -> acct?.syncedDate?.map { acct } ?: flowOf(null) }
           .collect { acct ->
-              if (acct == null) return@collect
+              if (acct == null || isShutDown) return@collect
               when
               {
                   // The user chose the careful (slow) sync at recovery: stay out of the way until they manually fast
@@ -1405,6 +1415,27 @@ open class CommonApp(val runningTests: Boolean)
         }
     }
 
+    fun shutdown()
+    {
+        if (!shutDownStarted.compareAndSet(false, true)) return
+        isShutDown = true
+        accessHandler.done = true
+        triggerAssetCheck()
+        assetPassLock.lock { }
+        if (notInUIscope === coMiscScope) notInUIscope = null
+        coMiscScope.cancel()
+        threadJobPool.stop()
+        // Closing the dispatcher under a coroutine that is still resuming crashes it on iOS
+        val job = coMiscScope.coroutineContext[Job]
+        val deadline = millinow() + 5000
+        while (job != null && !job.isCompleted && millinow() < deadline) millisleep(10U)
+        if (job?.isCompleted != false) coMiscDispatcher.close()
+        else LogIt.warning(sourceLoc() + ": app coroutines still running after shutdown, leaving their dispatcher open")
+        closeAllAccounts()
+        nullablePrimaryAccount = null
+        focusedAccount.value = null
+    }
+
     fun closeAllAccounts()
     {
         accountsClosed = true  // prevent any saving of the accounts list
@@ -1415,7 +1446,9 @@ open class CommonApp(val runningTests: Boolean)
         }
         for (a in acts)
         {
-            a.wallet.close()
+            // A test mock account has no real wallet behind it
+            try { a.wallet.close() }
+            catch (e: Exception) { LogIt.warning(sourceLoc() + ": could not close ${a.name}: $e") }
         }
     }
 

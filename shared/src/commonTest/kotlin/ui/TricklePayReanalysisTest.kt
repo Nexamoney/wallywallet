@@ -30,8 +30,7 @@ class TricklePayReanalysisTest
     @BeforeTest
     fun beforeTest()
     {
-        wallyApp = CommonApp(true)
-        wallyApp!!.onCreate()
+        newTestWallyApp()
         val account = mockAccount()
         wallyApp!!.accounts[account.name] = account
         setSelectedAccount(account)
@@ -42,9 +41,8 @@ class TricklePayReanalysisTest
     fun afterTest()
     {
         TdppPartialLedger.clear()
-        awaitDeletionsComplete()
+        discardWallyApp()
         deleteMockAccountDbs()
-        wallyApp = null
     }
 
     /** A real (empty) account that the request will be analysed against */

@@ -188,7 +188,7 @@ fun triggerAssetCheck()
     assetCheckTrigger.wake()
 }
 
-fun AssetLoaderThread(ready:()->Boolean, getAccounts:()->List<Account> ): iThread
+fun AssetLoaderThread(ready:()->Boolean, keepRunning: () -> Boolean = { true }, passLock: iMutex = Mutex(), getAccounts:()->List<Account> ): iThread
 {
     return org.nexa.threads.Thread("assetLoader")
     {
@@ -196,7 +196,11 @@ fun AssetLoaderThread(ready:()->Boolean, getAccounts:()->List<Account> ): iThrea
 
         // Constructing the asset list can use a lot of disk which interferes with startup
         // This will wait until all the accounts are loaded
-        while (!ready()) millisleep(5000UL)
+        while (!ready())
+        {
+            if (!keepRunning()) return@Thread
+            millisleep(5000UL)
+        }
         // The NFT files each account owned when its assets were last fully checked, by account name
         val exportsByAccount = mutableMapOf<String, Map<String, AssetInfo>>()
         val ecCnxns = mutableMapOf<ChainSelector, ElectrumClient?>()
@@ -214,57 +218,60 @@ fun AssetLoaderThread(ready:()->Boolean, getAccounts:()->List<Account> ): iThrea
             return e
         }
 
-        while (true)
+        while (keepRunning())
         {
             LogIt.info(sourceLoc() + ": asset check")
-            try
-            {
-                // Take a copy
-                val accounts = getAccounts()
-
-                // Refresh all assets
-                for (a in accounts)
+            passLock.lock<Unit> {
+                if (!keepRunning()) return@lock
+                try
                 {
-                    val walSyncedAt = a.wallet.chainstate?.syncedHeight ?: 0
-                    if (a.chain.curHeight < walSyncedAt+4)  // Do not check for assets while syncing the wallet to the blockchain
+                    // Take a copy
+                    val accounts = getAccounts()
+
+                    // Refresh all assets
+                    for (a in accounts)
                     {
-                        LogIt.info(sourceLoc() + ":   asset check for ${a.name}")
-                        try
+                        val walSyncedAt = a.wallet.chainstate?.syncedHeight ?: 0
+                        if (a.chain.curHeight < walSyncedAt+4)  // Do not check for assets while syncing the wallet to the blockchain
                         {
-                            a.constructAssetMap({ getEc(a.chain) })
+                            LogIt.info(sourceLoc() + ":   asset check for ${a.name}")
+                            try
+                            {
+                                a.constructAssetMap({ getEc(a.chain) })
+                                exportsByAccount[a.name] = a.assets.values.associate { nftFileName(it.groupInfo.groupId) to it.assetInfo }
+                            }
+                            catch (e: ElectrumRequestTimeout)
+                            {
+                                // ec.close()
+                            }
+                        }
+                        else
+                        {
+                            // Still syncing (which can take a long time), so share the NFTs the wallet holds so far.
+                            // Build its asset map once from what the wallet already holds (no network use), since it may not have been built yet;
+                            // after that, the wallet keeps it up to date as it syncs.
+                            if (a.name !in exportsByAccount) a.constructAssetMap()
                             exportsByAccount[a.name] = a.assets.values.associate { nftFileName(it.groupInfo.groupId) to it.assetInfo }
                         }
-                        catch (e: ElectrumRequestTimeout)
-                        {
-                            // ec.close()
-                        }
                     }
-                    else
-                    {
-                        // Still syncing (which can take a long time), so share the NFTs the wallet holds so far.
-                        // Build its asset map once from what the wallet already holds (no network use), since it may not have been built yet;
-                        // after that, the wallet keeps it up to date as it syncs.
-                        if (a.name !in exportsByAccount) a.constructAssetMap()
-                        exportsByAccount[a.name] = a.assets.values.associate { nftFileName(it.groupInfo.groupId) to it.assetInfo }
-                    }
-                }
 
-                // Only publish once every account has been looked at, or the NFTs of an account not yet looked at would
-                // vanish from what other apps can see.
-                val names = accounts.map { it.name }.toSet()
-                exportsByAccount.keys.retainAll(names)
-                if (exportsByAccount.keys == names)
-                {
-                    // Do not share NFTs held by hidden accounts that are currently locked
-                    val visibleNames = accounts.filter { it.visible }.map { it.name }.toSet()
-                    val files = mutableMapOf<String, AssetInfo>()
-                    for ((acctName, e) in exportsByAccount) if (acctName in visibleNames) files.putAll(e)
-                    assetManagerStorage().setExportedAssetFiles(nftExports(files))
+                    // Only publish once every account has been looked at, or the NFTs of an account not yet looked at would
+                    // vanish from what other apps can see.
+                    val names = accounts.map { it.name }.toSet()
+                    exportsByAccount.keys.retainAll(names)
+                    if (exportsByAccount.keys == names)
+                    {
+                        // Do not share NFTs held by hidden accounts that are currently locked
+                        val visibleNames = accounts.filter { it.visible }.map { it.name }.toSet()
+                        val files = mutableMapOf<String, AssetInfo>()
+                        for ((acctName, e) in exportsByAccount) if (acctName in visibleNames) files.putAll(e)
+                        assetManagerStorage().setExportedAssetFiles(nftExports(files))
+                    }
                 }
-            }
-            catch(e: Exception)
-            {
-                handleThreadException(e)
+                catch(e: Exception)
+                {
+                    handleThreadException(e)
+                }
             }
             LogIt.info(sourceLoc() + ": asset check complete pacer level: ${assetCheckPacer.level}, ${assetCheckPacer.done}")
             val now = millinow()
@@ -282,6 +289,10 @@ fun AssetLoaderThread(ready:()->Boolean, getAccounts:()->List<Account> ): iThrea
                 LogIt.info(sourceLoc() + ": asset delay timeout")
             }
             LogIt.info(sourceLoc() + ": asset check wakeup pacer level: ${assetCheckPacer.level} time delta: ${millinow() - now}")
+        }
+        for (e in ecCnxns.values)
+        {
+            try { e?.close("asset loader stopped") } catch (ex: Exception) {}
         }
     }
 }
