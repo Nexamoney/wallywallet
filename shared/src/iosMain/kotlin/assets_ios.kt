@@ -19,9 +19,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
-import platform.Foundation.NSDataCompressionAlgorithmZlib
 import platform.Foundation.create
-import platform.Foundation.decompressedDataUsingAlgorithm
 import platform.Foundation.getBytes
 import kotlin.time.ExperimentalTime
 private val LogIt = GetLog("wally.assets_ios")
@@ -48,9 +46,9 @@ fun NSData.toByteArray(): ByteArray
 @OptIn(ExperimentalForeignApi::class)
 actual fun inflateRfc1951(compressedBytes: ByteArray, expectedfinalSize: Long): ByteArray
 {
-    val nsd = compressedBytes.toNSData()
-    val dec = nsd.decompressedDataUsingAlgorithm(NSDataCompressionAlgorithmZlib, null)
-    return dec?.toByteArray() ?: byteArrayOf()
+    // Inflate in pieces with a hard cap (decompressedDataUsingAlgorithm has none, so a tiny zip could expand into gigabytes)
+    val inf = okio.Inflater(true)  // true means raw RFC 1951 data, no zlib header
+    return readInflatedCapped(okio.InflaterSource(okio.Buffer().write(compressedBytes), inf))
 }
 
 // Does not work
