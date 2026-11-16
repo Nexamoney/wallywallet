@@ -4,14 +4,14 @@
 //
 //  B8 — Background -> foreground (iOSApp.swift scenePhase). Backgrounding and
 //       reactivating must restore state without crashing.
-//  B9 — Lock-on-background -> PIN on resume. NOTE: on iOS this lifecycle hook is
-//       NOT wired. Android calls wallyApp.lockAccounts() on background
-//       (WallyApp_android.kt / CommonActivity.kt) but the iOS scenePhase
-//       .background handler only schedules BGTasks (iOSApp.swift) and never
-//       calls lockAccounts(). The account therefore stays unlocked across a
-//       background cycle, so an assertion-based test cannot pass today. The
-//       test is recorded as skipped to document the platform gap; the unlock
-//       dialog itself is covered by the shared AccountLockTest (commonTest).
+//  B9 — Lock-on-background -> PIN on resume. iOSApp.swift now calls
+//       MainViewControllerKt.iosOnBackground()/iosOnForeground() from its
+//       scenePhase handler, so the accounts lock after the same delays Android
+//       uses (LOCK_IF_PAUSED_FOR_MILLIS in the background, or
+//       LOCK_IF_SCREEN_OFF_FOR_MILLIS after the device locks). A UI test cannot
+//       wait ten minutes in the background, so the test stays skipped; the lock
+//       timing is covered by AppTest.onUiShownLocksOnlyAfterTheHiddenDelay
+//       (commonTest) and the unlock dialog by AccountLockTest.
 //
 
 import XCTest
@@ -54,16 +54,14 @@ final class LifecycleUITests: XCTestCase {
     }
 
     /// B9 — Lock on background -> PIN prompt on resume.
-    /// Skipped: the iOS scenePhase handler does not call lockAccounts(), so the
-    /// account is never locked by a background cycle (see file header).
+    /// Skipped: the accounts lock only after LOCK_IF_PAUSED_FOR_MILLIS (10 min)
+    /// in the background, which is too long for a UI test (see file header).
     func testPinPromptAfterBackground() throws {
         throw XCTSkip("""
-            Lock-on-background is not wired on iOS. Android calls \
-            wallyApp.lockAccounts() when backgrounded, but iOSApp.swift's \
-            scenePhase .background case only schedules BGTasks. Until the iOS \
-            lifecycle calls lockAccounts(), there is no PIN prompt on resume to \
-            assert. The unlock dialog logic is covered by AccountLockTest \
-            (commonTest).
+            The accounts lock only after 10 minutes in the background (or 20 s \
+            after the device locks), which is too long to wait in a UI test. \
+            The lock timing is covered by AppTest (commonTest) and the unlock \
+            dialog logic by AccountLockTest (commonTest).
             """)
     }
 }

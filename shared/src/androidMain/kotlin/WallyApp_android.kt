@@ -27,12 +27,6 @@ import java.lang.Exception
 
 const val DEBUG_VM = true
 
-// Includes both screen off AND app minimized
-// This has to be long enough to not be tiresome if you are browsing some other app to interact with wally
-const val LOCK_IF_PAUSED_FOR_MILLIS = 10*60*1000
-// We want it to auto-lock if you minimize your screen and forget to lock, but it cannot be instant or its very irritating if you accidentally hit the blank button
-const val LOCK_IF_SCREEN_OFF_FOR_MILLIS = 20*1000
-
 const val NORMAL_NOTIFICATION_CHANNEL_ID = "n"
 const val PRIORITY_NOTIFICATION_CHANNEL_ID = "p"
 const val BACKGROUND_PERIOD_MSEC = MIN_PERIODIC_INTERVAL_MILLIS

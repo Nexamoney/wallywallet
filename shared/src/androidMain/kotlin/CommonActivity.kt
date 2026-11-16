@@ -41,6 +41,10 @@ import kotlin.math.roundToInt
 private val LogIt = GetLog("BU.wally.commonActivity")
 
 var currentActivity: CommonActivity? = null
+/** When a Wally activity was last paused, or null if none has been yet.  This is kept for the whole process rather than
+ * per activity: after finish() (back from the home screen) or when an intent starts a fresh activity, the new instance
+ * must still see how long the app was away, or the accounts would never lock on resume. */
+@Volatile var lastActivityPauseMillis: Long? = null
 public var appResources: Resources? = null
 
 
@@ -300,7 +304,6 @@ open class CommonActivity : AppCompatActivity()
         s?.let { wallyApp?.handlePaste(it) }
     }
 
-    var lastPauseMillis = millinow()
     override fun onResume()
     {
         super.onResume()
@@ -316,7 +319,8 @@ open class CommonActivity : AppCompatActivity()
             }
         }
         isRunning = true
-        if (millinow() - lastPauseMillis > LOCK_IF_PAUSED_FOR_MILLIS)
+        val pausedAt = lastActivityPauseMillis
+        if ((pausedAt != null) && (millinow() - pausedAt > LOCK_IF_PAUSED_FOR_MILLIS))
         {
             wallyApp?.lockAccounts()
         }
@@ -326,7 +330,7 @@ open class CommonActivity : AppCompatActivity()
     {
         super.onPause()
         isRunning = false
-        lastPauseMillis = millinow()
+        lastActivityPauseMillis = millinow()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean

@@ -13,7 +13,12 @@ import info.bitcoinunlimited.www.wally.ui.views.loadingAnimation
 import info.bitcoinunlimited.www.wally.ui.UiRoot
 import info.bitcoinunlimited.www.wally.ui.nav
 import info.bitcoinunlimited.www.wally.ui.views.UnlockViewModel
+import java.awt.AWTEvent
+import java.awt.Toolkit
 import java.io.File
+import java.util.Timer
+import java.util.TimerTask
+import java.util.concurrent.atomic.AtomicLong
 
 private val LogIt = GetLog("BU.wally.IdentityActivity")
 
@@ -90,9 +95,40 @@ fun main(args: Array<String>)
 }
 
 
+// How often to check whether the user has been idle long enough to lock the accounts
+const val IDLE_LOCK_CHECK_MILLIS = 5*1000L
+
+/** The desktop has no app pause or screen off events, so lock the accounts when nobody has used the keyboard or
+ * mouse in this app for LOCK_IF_PAUSED_FOR_MILLIS, the same delay Android uses for a paused app */
+fun startIdleLock()
+{
+    val lastInput = AtomicLong(System.currentTimeMillis())
+    Toolkit.getDefaultToolkit().addAWTEventListener({ lastInput.set(System.currentTimeMillis()) },
+      AWTEvent.KEY_EVENT_MASK or AWTEvent.MOUSE_EVENT_MASK or AWTEvent.MOUSE_MOTION_EVENT_MASK or AWTEvent.MOUSE_WHEEL_EVENT_MASK)
+    Timer("idleLock", true).schedule(object : TimerTask()
+    {
+        override fun run()
+        {
+            if (System.currentTimeMillis() - lastInput.get() > LOCK_IF_PAUSED_FOR_MILLIS)
+            {
+                lastInput.set(System.currentTimeMillis())  // Lock once per idle period
+                try
+                {
+                    wallyApp?.lockAccounts()
+                }
+                catch (e: Exception)
+                {
+                    LogIt.warning("Idle lock failed: ${e.message}")
+                }
+            }
+        }
+    }, IDLE_LOCK_CHECK_MILLIS, IDLE_LOCK_CHECK_MILLIS)
+}
+
 fun guiNewPanel()
 {
     backgroundOnly = false
+    startIdleLock()
     application(true)
     {
         var isOpen by remember { mutableStateOf(true) }
@@ -100,10 +136,18 @@ fun guiNewPanel()
         if (isOpen)
         {
             val unlock = UnlockViewModel(wallyApp!!.focusedAccount)
+            val windowState = rememberWindowState(width = (5 * 160).dp, height = (7 * 160).dp)
+            // Minimising the window is like turning the phone screen off: lock the accounts if it stays minimised
+            LaunchedEffect(windowState) {
+                snapshotFlow { windowState.isMinimized }.collect {
+                    if (it) wallyApp?.onUiHidden(LOCK_IF_SCREEN_OFF_FOR_MILLIS.toLong())
+                    else wallyApp?.onUiShown()
+                }
+            }
             val w = Window(
               onCloseRequest = { isOpen = false },
               title = nav.title(),
-              state = rememberWindowState(width = (5 * 160).dp, height = (7 * 160).dp)
+              state = windowState
             )
             {
                 UiRoot(Modifier,  WindowInsets(0,0,0,0), unlock)
