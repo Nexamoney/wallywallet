@@ -236,10 +236,28 @@ iosArm64Test:
       # the loop exits as soon as the report appears, so it rarely waits the full time.
       for i in $(seq 1 60); do [ -n "$(match)" ] && break; sleep 2; done
       echo "Host dir contents:"; ls -la "$HOST_DIR" 2>/dev/null || true
-      match | while IFS= read -r f; do cp -a "$f" "$CI_PROJECT_DIR/crash-reports/"; done
+      # find exits non-zero when a search dir is missing, which would abort this
+      # script under pipefail before the steps below run.
+      match | while IFS= read -r f; do cp -a "$f" "$CI_PROJECT_DIR/crash-reports/"; done || true
       echo "Collected:"; ls -la "$CI_PROJECT_DIR/crash-reports" || true
+      # A test.kexe crash can kill the run before Gradle writes any JUnit XML, which
+      # would leave the Tests tab empty for a failed job. Report the crash as a failed
+      # test so it still shows up there.
+      RESULTS_DIR="$CI_PROJECT_DIR/shared/build/test-results/iosSimulatorArm64Test"
+      if ! ls "$RESULTS_DIR"/TEST-*.xml >/dev/null 2>&1; then
+        mkdir -p "$RESULTS_DIR"
+        printf '%s\n' \
+          '<?xml version="1.0" encoding="UTF-8"?>' \
+          '<testsuite name="iosSimulatorArm64Test" tests="1" failures="1" errors="0" skipped="0">' \
+          '  <testcase classname="iosSimulatorArm64Test" name="test run produced no JUnit results">' \
+          '    <failure message="The test run failed before writing any JUnit XML (likely a test.kexe crash). See the job log and crash-reports/ in the job artifacts."/>' \
+          '  </testcase>' \
+          '</testsuite>' > "$RESULTS_DIR/TEST-no-results.xml"
+      fi
   artifacts:
     when: always
+    reports:
+      junit: shared/build/test-results/iosSimulatorArm64Test/TEST-*.xml
     paths:
       - shared/build/reports/tests/iosSimulatorArm64Test/index.html
       - shared/build/reports/tests/iosSimulatorArm64Test/**/**.html
