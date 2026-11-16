@@ -67,6 +67,12 @@ val i18nLbc = mapOf(
   RsendMoreTokensThanBalance to S.insufficentTokenBalance
 )
 
+// Includes both screen off AND app minimized
+// This has to be long enough to not be tiresome if you are browsing some other app to interact with wally
+const val LOCK_IF_PAUSED_FOR_MILLIS = 10*60*1000
+// We want it to auto-lock if you minimize your screen and forget to lock, but it cannot be instant or its very irritating if you accidentally hit the blank button
+const val LOCK_IF_SCREEN_OFF_FOR_MILLIS = 20*1000
+
 var wallyApp: CommonApp? = null
 var forTestingDoNotAutoCreateWallets = false
 var kvpDb: KvpDatabase? = null
@@ -1036,6 +1042,27 @@ open class CommonApp(val runningTests: Boolean)
             }
         }
         return ret
+    }
+
+    // When the accounts should lock if the UI is still hidden, or null if the UI is showing.  See onUiHidden
+    @Volatile private var lockIfHiddenUntil: Long? = null
+
+    /** Platform lifecycle hook (iOS, desktop): the UI was hidden (app backgrounded, window minimised, or the screen locked).
+     * If the UI is not shown again within [lockAfterMillis], the accounts are locked when it is (see [onUiShown]).
+     * Android does the same in CommonActivity.onResume and ScreenStateReceiver. */
+    fun onUiHidden(lockAfterMillis: Long)
+    {
+        val deadline = millinow() + lockAfterMillis
+        val prior = lockIfHiddenUntil
+        if ((prior == null) || (deadline < prior)) lockIfHiddenUntil = deadline
+    }
+
+    /** Platform lifecycle hook (iOS, desktop): the UI is showing again.  Locks the accounts if it was hidden too long */
+    fun onUiShown()
+    {
+        val deadline = lockIfHiddenUntil
+        lockIfHiddenUntil = null
+        if ((deadline != null) && (millinow() > deadline)) lockAccounts()
     }
 
     /** lock all previously unlocked accounts */

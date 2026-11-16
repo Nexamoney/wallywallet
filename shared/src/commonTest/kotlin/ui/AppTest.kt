@@ -84,6 +84,36 @@ class AppTest : WallyUiTestBase()
     }
 
     @Test
+    fun onUiShownLocksOnlyAfterTheHiddenDelay()
+    {
+        val app = wallyApp!!
+        val account = app.newAccount("hideLockTest", 0U, "1234", ChainSelector.NEXA)!!
+        try
+        {
+            account.pinEntered = true
+            // Hidden briefly: stays unlocked
+            app.onUiHidden(LOCK_IF_PAUSED_FOR_MILLIS.toLong())
+            app.onUiShown()
+            assertTrue(account.pinEntered)
+
+            // Hidden past the delay: locks.  The earliest deadline wins when several hide events arrive
+            app.onUiHidden(-1)
+            app.onUiHidden(LOCK_IF_PAUSED_FOR_MILLIS.toLong())
+            app.onUiShown()
+            assertFalse(account.pinEntered)
+
+            // Showing again without a new hide event does not lock
+            account.pinEntered = true
+            app.onUiShown()
+            assertTrue(account.pinEntered)
+        }
+        finally
+        {
+            app.deleteAccount(account)
+        }
+    }
+
+    @Test
     fun unlockAccountsWithCorrectPinReturnsCount()
     {
         val app = wallyApp!!

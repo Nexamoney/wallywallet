@@ -80,6 +80,7 @@ struct iOSApp: App {
         .onChange(of: scenePhase, perform: { newValue in
             switch newValue {
             case .active:
+                MainViewControllerKt.iosOnForeground()
                 if lastBackgroundProcessingExecution != 0 {
                     print("[backgroundTask] last background processing execution date: \(Date(timeIntervalSince1970: lastBackgroundProcessingExecution))")
                 }
@@ -88,6 +89,7 @@ struct iOSApp: App {
                 }
             case .inactive: break
             case .background:
+                MainViewControllerKt.iosOnBackground()
                 scheduleAppRefreshTask()
                 
             @unknown default: break
@@ -327,6 +329,10 @@ private struct RootView: View {
                 }
             }
         })
+        // Like Android's screen-off timer: lock the accounts if the device stays locked for a while
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
+            MainViewControllerKt.iosOnDeviceLocked()
+        }
         .task {
             await Task.detached(priority: .userInitiated) {
                 MainViewControllerKt.prewarmFontMgr()

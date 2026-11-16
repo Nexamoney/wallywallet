@@ -99,6 +99,31 @@ fun iosCancelBackgroundSync()
     }
 }
 
+/** iOSApp.swift calls this when the scene goes to the background.  The accounts lock if it stays there too long */
+fun iosOnBackground()
+{
+    wallyApp?.onUiHidden(LOCK_IF_PAUSED_FOR_MILLIS.toLong())
+}
+
+/** iOSApp.swift calls this when the device locks (protected data becomes unavailable, so only if a passcode is set) */
+fun iosOnDeviceLocked()
+{
+    wallyApp?.onUiHidden(LOCK_IF_SCREEN_OFF_FOR_MILLIS.toLong())
+}
+
+/** iOSApp.swift calls this when the scene becomes active.  Locks the accounts if the app was away too long */
+fun iosOnForeground()
+{
+    try
+    {
+        wallyApp?.onUiShown()
+    }
+    catch (e: Exception)
+    {
+        handleThreadException(e, "Unexpected exception locking accounts")
+    }
+}
+
 @Throws(Throwable::class, Exception::class, NullPointerException::class, RuntimeException::class)
 fun onQrCodeScannedWithDefaultCameraApp(qr: String)
 {
