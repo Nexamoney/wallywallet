@@ -2025,6 +2025,32 @@ internal data class VaultReviewDraft(
     val unlockBlock: Long,
 )
 
+// The decimal keypad shows the locale's separator ("," in many locales, U+066B in Arabic); dropping it turns "20,5" into 205.
+internal fun vaultAmountFieldText(typed: String): String =
+    typed.filter { c -> c.isDigit() || c == '.' || c == ',' || c == '\u066B' }
+
+// The field has no grouping, so ',' and U+066B can only be the decimal point.
+internal fun vaultAmountSat(text: String): Long?
+{
+    val plain = StringBuilder()
+    for (c in text.trim())
+    {
+        when
+        {
+            c in '0'..'9' -> plain.append(c)
+            c.isDigit() -> plain.append('0' + c.digitToInt())
+            (c == '.') || (c == ',') || (c == '\u066B') -> plain.append('.')
+            else -> return null
+        }
+    }
+    if (plain.count { it == '.' } > 1 || plain.none { it in '0'..'9' }) return null
+    // "1." and ".5" are what a user can type on the way to "1.5"
+    val number = plain.toString().removeSuffix(".").let { if (it.startsWith(".")) "0$it" else it }
+    return try { NexaToSat(NexaDecimal(number)) }
+    catch (e: ArithmeticException) { LogIt.info("time lock vault amount '$text' is not a number: $e"); null }
+    catch (e: IllegalArgumentException) { LogIt.info("time lock vault amount '$text' is out of range: $e"); null }
+}
+
 @Composable
 private fun CreateVaultCard(
     currentBlockHeight: Long?,
@@ -2063,9 +2089,7 @@ private fun CreateVaultCard(
 
     val amountSat =
         if (amount.isBlank()) null  // the untouched field is the initial state, not bad input
-        else try { NexaToSat(NexaDecimal(amount.trim())) }
-             catch (e: ArithmeticException) { LogIt.error("time lock vault amount '$amount' is not a number: $e"); null }
-             catch (e: IllegalArgumentException) { LogIt.error("time lock vault amount '$amount' is out of range: $e"); null }
+        else vaultAmountSat(amount)
     val unlockBlock = blockText.trim().toLongOrNull()
     val tip = currentBlockHeight
     val approxDate = unlockBlock?.let { estimateUnlockDate(it, tip) }
@@ -2124,7 +2148,7 @@ private fun CreateVaultCard(
             Spacer(Modifier.width(8.dp))
             BasicTextField(
                 value = amount,
-                onValueChange = { amount = it.filter { c -> c.isDigit() || c == '.' } },
+                onValueChange = { amount = vaultAmountFieldText(it) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 textStyle = TextStyle(

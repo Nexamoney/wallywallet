@@ -463,6 +463,66 @@ class TimeLockScreenTest : WallyUiTestBase(openAllAccounts = false)
     }
 
     @Test
+    fun vaultAmountReadsTheLocaleDecimalPoint()
+    {
+        assertEquals("20,5", vaultAmountFieldText("20,5"))
+        assertEquals(2050L, vaultAmountSat("20,5"))
+        assertEquals(2050L, vaultAmountSat("20.5"))
+        assertEquals(2050L, vaultAmountSat("\u0662\u0660\u066B\u0665"))  // Arabic-Indic "20٫5"
+        assertEquals(2000L, vaultAmountSat("20,"))
+        assertEquals(50L, vaultAmountSat(",5"))
+        assertEquals(null, vaultAmountSat("1,2,3"))
+        assertEquals(null, vaultAmountSat("1.2,3"))
+        assertEquals(null, vaultAmountSat(","))
+        assertEquals(null, vaultAmountSat("-20"))
+    }
+
+    @Test
+    fun createSendsTheCommaAmountAsTyped()
+    {
+        var requested: Pair<Long, Long>? = null
+        runComposeUiTest {
+            setContent {
+                var create by remember { mutableStateOf(false) }
+                TimeLockScreenContent(
+                    vaults = emptyList(),
+                    currentBlockHeight = 1_000_000L,
+                    unitName = "tNexa",
+                    onAddVault = { block, amount ->
+                        requested = block to amount
+                        TimeLockContractRepository.VaultCreated(
+                            name = "vault-1",
+                            address = testAddress(13),
+                            fundingTxIdem = Hash256("ab".repeat(32)),
+                        )
+                    },
+                    pill = { testPill { create = true } },
+                    createOpen = create,
+                    onOpenCreate = { create = true },
+                    onCloseCreate = { create = false },
+                )
+            }
+            settle()
+
+            onNodeWithText(i18n(S.tlvNewVault)).performClick()
+            settle()
+            onNodeWithTag("VaultAmountInput").performTextClearance()
+            onNodeWithTag("VaultAmountInput").performTextInput("30,5")
+            onNodeWithTag("VaultBlockInput").performTextInput("1100000")
+            settle()
+            onNodeWithTag("VaultAmountInput").assertTextEquals("30,5")
+
+            onNodeWithText(i18n(S.tlvReview)).performClick()
+            settle()
+            onNodeWithText(i18n(S.tlvLock)).performClick()
+            settle()
+            onNodeWithText(i18n(S.tlvFundsOnTheirWay)).assertIsDisplayed()
+            hideKeyboard()
+        }
+        check(requested == 1_100_000L to 3_050L) { "onAddVault got unexpected args: $requested" }
+    }
+
+    @Test
     fun failedCreateReturnsToOverview()
     {
         runComposeUiTest {
