@@ -631,10 +631,19 @@ fun derivationPathSearch(progress: DerivationPathSearchProgress, wallet: Bip44Wa
                 else
                 {
                     progress.progress = i18n(S.trying)
-                    ec = cnxn.getElectrum()
-                    progress.progress = i18n(S.NoNodes)
                     event?.invoke()
-                    millisleep(200U)
+                    try
+                    {
+                        ec = cnxn.getElectrum()
+                        progress.progress = ""
+                    }
+                    catch (e: ElectrumNoNodesException)
+                    {
+                        // ec stays null, so retry() tries again
+                        progress.progress = i18n(S.NoNodes)
+                        millisleep(200U)
+                    }
+                    event?.invoke()
                     ec
                 }
             }
