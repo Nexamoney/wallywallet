@@ -91,7 +91,10 @@ fun tokenDecimalFromFinestUnit(finestAmount: Long, decimalPlaces: Int?): BigDeci
 fun tokenAmountString(finestAmount: Long, decimalPlaces: Int?): String
 {
     if (decimalPlaces == 0 || decimalPlaces == null) return finestAmount.toString()
-    return tokenDecimalFromFinestUnit(finestAmount, decimalPlaces).toPlainString()
+    // Since bignum 0.4.0, toPlainString() prints every digit of the decimal mode's scale ("1.00" for 100 at 2 places).
+    // Show the amount without trailing zeros, as before ("1", "1.5").
+    val s = tokenDecimalFromFinestUnit(finestAmount, decimalPlaces).toPlainString()
+    return if (s.contains('.')) s.trimEnd('0').trimEnd('.') else s
 }
 
 // Escapes double quotes and backslashes so this string is a valid json string
