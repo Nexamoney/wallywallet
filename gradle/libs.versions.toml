@@ -1,6 +1,6 @@
 [versions]
 # Wally Wallet version. On version bump: run ./gradlew generateVersionFile and commit the updated iosApp/iosApp/Info.plist file
-wallyApp = "3.31.01"
+wallyApp = "3.40.00"
 
 androidSdk = "37" # compileSdk; libnexakotlin >= 0.6.0 AARs declare minCompileSdk=37
 androidTargetSdk = "36" # targetSdk and managed-device image; bump separately from compileSdk
@@ -35,8 +35,8 @@ media3Exoplayer = "1.11.1"
 nativeDriver = "2.4.1"
 kotlin = "2.4.21" # https://github.com/JetBrains/kotlin/releases
 compose = "1.12.2" # https://github.com/JetBrains/compose-multiplatform/releases
-composeAndroid = "1.12.1" # The Android-only version of compose. This version occasionally deviates from the multiplatform version of compose.
-composeJunitAndroid = "1.12.1"
+composeAndroid = "1.13.0" # The Android-only version of compose. This version occasionally deviates from the multiplatform version of compose.
+composeJunitAndroid = "1.13.0"
 mat3 = "1.9.0"
 android-gradle-plugin = "9.3.3" # Tied to IDE version so do not just bump forward. https://developer.android.com/build/releases/gradle-plugin
 kover = "0.9.11"
