@@ -399,16 +399,18 @@ actual fun requestInAppReview()
     }
 }
 
-private const val DEFAULT_ALIAS = ".ComposeActivityDefault"
-private const val MEDITATION_ALIAS = ".ComposeActivityMeditationCamouflage"
+// Fully-qualified alias class names as declared in AndroidManifest.xml.  These must not be derived from
+// packageName, which differs from the class namespace in builds with an applicationIdSuffix (e.g. debug).
+private const val DEFAULT_ALIAS = "info.bitcoinunlimited.www.wally.ComposeActivityDefault"
+private const val MEDITATION_ALIAS = "info.bitcoinunlimited.www.wally.ComposeActivityMeditationCamouflage"
 
 actual fun toggleMeditationCamouflage(enable: Boolean) {
     val context = appContext() as android.content.Context
     val pm = context.packageManager
     val packageName = context.packageName
 
-    val defaultComp = ComponentName(packageName, "$packageName$DEFAULT_ALIAS")
-    val meditationComp = ComponentName(packageName, "$packageName$MEDITATION_ALIAS")
+    val defaultComp = ComponentName(packageName, DEFAULT_ALIAS)
+    val meditationComp = ComponentName(packageName, MEDITATION_ALIAS)
 
     try {
         val targetComp = if (enable) meditationComp else defaultComp

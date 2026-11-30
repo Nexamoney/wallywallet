@@ -28,6 +28,8 @@ android {
     }
     buildTypes {
         debug {
+            // Lets a debug build be installed alongside the Play Store release on the same phone
+            applicationIdSuffix = ".debug"
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("debug")
@@ -39,6 +41,13 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("debug")
             ndk.debugSymbolLevel = "FULL"
+        }
+        // Identical to release (R8 minified) but installable alongside the Play Store build, to reproduce
+        // release-only problems on a phone that has the production wallet installed.
+        create("minified") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".minified"
+            matchingFallbacks += listOf("release")
         }
     }
     lint {
