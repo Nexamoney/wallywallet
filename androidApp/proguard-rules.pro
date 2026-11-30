@@ -23,3 +23,7 @@
 
 -dontwarn org.slf4j.impl.StaticLoggerBinder
 -dontwarn java.sql.JDBCType
+# ML Kit (via firebase-components) instantiates its ComponentRegistrars reflectively through their no-arg
+# constructor.  firebase-components' consumer rule keeps only the classes, and R8 full mode does not implicitly
+# keep the default constructor, so without this ML Kit fails to initialize and QR scanning silently does nothing.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { public <init>(); }

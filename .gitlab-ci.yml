@@ -309,8 +309,9 @@ iosDeviceUiTest:
 jvmTest-ubuntu-docker:
   <<: *skip-on-schedule
   stage: test
+  image: andrewstone/nexaadk 
   tags:
-    - newport # Wally's own Docker runner; the job starts the regtest node bundled in the nexaadk image
+    - linux # Wally's own Docker runner; the job starts the regtest node bundled in the nexaadk image
   script:
     # Start the regtest Nexa node bundled in the docker image, because our tests use it.
     - /root/nexa/bin/nexad --daemon
@@ -331,8 +332,9 @@ systemTestRecoverTestnet:
     - *skip-on-schedule-fragment
     - when: manual
   stage: test
+  image: andrewstone/nexaadk
   tags:
-    - newport
+    - linux
   allow_failure: true
   script:
     - ./gradlew :shared:cleanJvmTest :shared:jvmTest -PsystemTests --tests "ui.RecoverTestnetSystemTest"

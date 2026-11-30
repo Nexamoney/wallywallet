@@ -198,7 +198,17 @@ class BarcodeAnalyser(
         val currentTimestamp = System.currentTimeMillis()
         if (currentTimestamp - lastAnalyzedTimeStamp >= TimeUnit.SECONDS.toMillis(1))
         {
-            image.image?.let { imageToAnalyze ->
+            lastAnalyzedTimeStamp = currentTimestamp
+            val imageToAnalyze = image.image
+            if (imageToAnalyze == null)
+            {
+                image.close()
+                return
+            }
+            // Anything thrown here (e.g. ML Kit failing to initialize) would otherwise be swallowed by CameraX
+            // and leave the scanner silently doing nothing, so log it and release the frame.
+            try
+            {
                 val options = BarcodeScannerOptions.Builder()
                   .setBarcodeFormats(Barcode.FORMAT_ALL_FORMATS)
                   .build()
@@ -214,13 +224,17 @@ class BarcodeAnalyser(
                       }
                   }
                   .addOnFailureListener { exception ->
-                      exception.printStackTrace()
+                      Log.e("qr code", "QR scan failed: $exception", exception)
                   }
                   .addOnCompleteListener {
                       image.close()
                   }
             }
-            lastAnalyzedTimeStamp = currentTimestamp
+            catch (e: Exception)
+            {
+                Log.e("qr code", "QR analysis failed: $e", e)
+                image.close()
+            }
         }
         else
         {
