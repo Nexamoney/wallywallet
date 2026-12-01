@@ -600,6 +600,7 @@ Good luck!
     <string name="badWalletImplementation">Incorrect wallet implementation.  Report this bug!</string>
 
     <string name="CannotCompleteTransaction">Error: Cannot Complete</string>
+    <string name="AssetsReserved">Assets are Reserved</string>
 
     <!-- TITLES -->
     <string name="title_split_bill">Split a bill</string>
@@ -704,7 +705,7 @@ Good luck!
     <string name="TpProposalSuperseded">A newer request from this site replaced the previous one.</string>
     <string name="TpUseReservedCoins">Use reserved coins</string>
     <string name="TpUseReservedTokens">Use reserved tokens</string>
-    <string name="TpReservedCoinsExplain" formatted="false">Some of your coins are still reserved by an earlier request from %host that never completed. Use them only if that earlier request was cancelled or abandoned; otherwise one of the two transactions will fail.</string>
+    <string name="TpReservedCoinsExplain" formatted="false">Some assets are reserved by a prior request from %host. You may use them in this request, but if that prior use is still pending, one of the two will fail.</string>
     <string name="TpUsingReservedCoins">Using coins reserved by an earlier request</string>
     <string name="TpReservedCoinsUnverified">Could not confirm with the network that the reserved coins are still unspent. Wait for the wallet to sync and try again.</string>
     <string name="TpAssetRequestDenied">Asset info withheld</string>
