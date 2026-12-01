@@ -707,30 +707,35 @@ fun SpecialTxPermScreen(sess: TricklePaySession, unlock: UnlockViewModel)
             }
             else // error.isNotEmpty()
             {
-                Column(
-                  modifier = Modifier.weight(1f)
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-                    .padding(32.dp)
-                ) {
-                    CenteredSectionText(S.CannotCompleteTransaction)
-                    VSpacer(0.01f, 8.dp)
-                    Text(error, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 10)
+                Column(modifier = Modifier.weight(1f).fillMaxWidth().wrapContentHeight().padding(16.dp)) {
+                    if (panalysis.isInsufficientFunds && panalysis.reservedCoinsWouldHelp && !analyzing)
+                    {
+                        CenteredSectionText(S.AssetsReserved)
+                    }
+                    else
+                    {
+                        CenteredSectionText(S.CannotCompleteTransaction)
+                        Text(error, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, maxLines = 10)
+                    }
+                    VSpacer(0.05f, 8.dp)
                     if (panalysis.isInsufficientFunds)
                     {
-                        VSpacer(0.01f, 16.dp)
-                        Text(i18n(S.TpInsufficientWillRetry), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+                        VSpacer(0.05f, 16.dp)
                         if (panalysis.reservedCoinsWouldHelp && !analyzing)
                         {
-                            VSpacer(0.01f, 16.dp)
+                            VSpacer(0.05f, 16.dp)
                             Text(i18n(S.TpReservedCoinsExplain) % mapOf("host" to (sess.host ?: "")), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
-                            VSpacer(0.01f, 8.dp)
+                            VSpacer(0.05f, 16.dp)
                             Button(
                               onClick = { sess.requestRetryIgnoringReserved() },
-                              modifier = Modifier.align(Alignment.CenterHorizontally).height(48.dp).testTag("SpecialTxUseReserved"),
+                              modifier = Modifier.align(Alignment.CenterHorizontally).testTag("SpecialTxUseReserved"),
                               shape = CircleShape,
                               colors = ButtonDefaults.buttonColors(containerColor = wallyPurple, contentColor = Color.White),
                             ) { Text(i18n(if (panalysis.reservedCoinsIncludeTokens) S.TpUseReservedTokens else S.TpUseReservedCoins), style = MaterialTheme.typography.labelLarge) }
+                        }
+                        else
+                        {
+                            Text(i18n(S.TpInsufficientWillRetry), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }

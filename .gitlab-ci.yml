@@ -306,25 +306,6 @@ iosDeviceUiTest:
       - iosApp/build/Test.xcresult
     expire_in: 1 week
 
-jvmTest-ubuntu-docker:
-  <<: *skip-on-schedule
-  stage: test
-  image: andrewstone/nexaadk 
-  tags:
-    - linux # Wally's own Docker runner; the job starts the regtest node bundled in the nexaadk image
-  script:
-    # Start the regtest Nexa node bundled in the docker image, because our tests use it.
-    - /root/nexa/bin/nexad --daemon
-    - sleep 10 # TODO command that waits until full node is ready
-    - /root/nexa/bin/nexa-cli generate 1
-    - ./gradlew :shared:cleanJvmTest :shared:jvmTest
-  artifacts:
-    reports:
-      junit: shared/build/test-results/jvmTest/TEST-*.xml
-    when: always
-    paths:
-      - build/reports/problems/problems-report.html
-
 # Recovers a wallet on testnet from the WALLY_TEST_MNEMONIC CI variable and fast syncs it (#577).  This one talks to
 # live testnet nodes, so it is manual and the other test jobs leave it out (they do not pass -PsystemTests).
 systemTestRecoverTestnet:
@@ -343,35 +324,30 @@ systemTestRecoverTestnet:
       junit: shared/build/test-results/jvmTest/TEST-*.xml
     when: always
 
-jvmTestCoverageXml:
+jvmTest-ubuntu-docker:
   <<: *skip-on-schedule
   stage: test
+  image: andrewstone/nexaadk
+  tags:
+    - linux
   script:
-    - ./gradlew :shared:koverXmlReportJvm # koverXmlReportJvm runs jvmTest as a child job
+    # Start the regtest Nexa node bundled in the Docker image.
+    - /root/nexa/bin/nexad --daemon
+    - sleep 10 # TODO wait until full node is ready
+    - /root/nexa/bin/nexa-cli generate 1
+    - ./gradlew :shared:cleanJvmTest :shared:jvmTest :shared:koverXmlReportJvm :shared:koverLogJvm
+  coverage: '/application line coverage: (\d+\.\d+)%/'
   artifacts:
+    when: always
     reports:
+      junit: shared/build/test-results/jvmTest/TEST-*.xml
       coverage_report:
         coverage_format: jacoco
         path: shared/build/reports/kover/reportJvm.xml
-      junit: shared/build/test-results/jvmTest/TEST-*.xml
-      # cobertura: shared/build/reports/kover/reportJvm.xml
-      # Maybe this? https://docs.gitlab.com/ee/ci/testing/test_coverage_visualization/jacoco.html
-    paths:
-      - shared/build/reports/kover/reportJvm.xml
-      - shared/build/reports/tests/jvmTest/**/**
-
-jvmTestCoverageLog: #
-  <<: *skip-on-schedule
-  stage: test
-  script:
-    - ./gradlew :shared:koverLogJvm # koverLogJvm runs jvmTest as a child job
-  coverage: '/application line coverage: (\d+\.\d+)%/' # Regex to extract coverage percentage
-  artifacts:
-    reports:
-      junit: shared/build/test-results/jvmTest/TEST-*.xml
     paths:
       - build/reports/problems/problems-report.html
-      - shared/build/reports/tests/jvmTest/**/**
+      - shared/build/reports/kover/reportJvm.xml
+      - shared/build/reports/tests/jvmTest/
 
 # Runs Compose UI tests for Android on a Pixel 5 emulator. LeakCanary heap analysis is OFF here
 # (LEAK_DETECTION unset) so the run stays fast. Use androidPixel5TestLeakDetection for leak checks.
