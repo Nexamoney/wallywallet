@@ -86,6 +86,17 @@ class AssetsTest
     }
 
     @Test
+    fun tokenAmountStringHasNoTrailingZeros()
+    {
+        assertEquals("1", org.nexa.assets.tokenAmountString(100L, 2))
+        assertEquals("1.5", org.nexa.assets.tokenAmountString(150L, 2))
+        assertEquals("0.01", org.nexa.assets.tokenAmountString(1L, 2))
+        assertEquals("100", org.nexa.assets.tokenAmountString(10000L, 2))
+        assertEquals("0", org.nexa.assets.tokenAmountString(0L, 8))
+        assertEquals("100", org.nexa.assets.tokenAmountString(100L, 0))
+    }
+
+    @Test
     fun tokenDecimalFromStringNoDecimalPlaces()
     {
         val ai = createAssetInfoWithDecimals(0)
