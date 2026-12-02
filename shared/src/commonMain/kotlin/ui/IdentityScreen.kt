@@ -10,11 +10,12 @@ import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material3.*
@@ -158,131 +159,135 @@ fun IdentityScreen(sess: IdentitySession, nav: ScreenNav)
     val d = sess.idData.collectAsState().value
 
     Column(Modifier.fillMaxSize()) {
-        UnlockTile(sess.unlock)
-        Spacer(Modifier.height(16.dp))
-        sess.pill.draw(false)
-        Spacer(Modifier.height(16.dp))
-        if ((sess.uri==null)&&(wallet != null))  // show my info
-        {
-            val dest = wallet.destinationFor(Bip44Wallet.COMMON_IDENTITY_SEED)
-            val destStr = dest.address.toString()
-            val mydata = dest.address?.let { wallet.lookupIdentityInfo(it) }
-            Column(Modifier.clickable {
-                setTextClipboard(destStr)
-                displayNotice(i18n(S.copiedToClipboard))
-            }) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            UnlockTile(sess.unlock)
+            Spacer(Modifier.height(16.dp))
+            sess.pill.draw(false)
+            Spacer(Modifier.height(16.dp))
+            if ((sess.uri==null)&&(wallet != null))  // show my info
+            {
+                val dest = wallet.destinationFor(Bip44Wallet.COMMON_IDENTITY_SEED)
+                val destStr = dest.address.toString()
+                val mydata = dest.address?.let { wallet.lookupIdentityInfo(it) }
+                Column(Modifier.clickable {
+                    setTextClipboard(destStr)
+                    displayNotice(i18n(S.copiedToClipboard))
+                }) {
+                    Row {
+                        Text(text = i18n(S.commonIdentityForAccount) % mapOf("act" to account.name),
+                          modifier = Modifier.padding(0.dp).weight(1f),
+                          style = WallySectionTextStyle(),
+                          textAlign = TextAlign.Center
+                        )
+                    }
+                    // Show a share identity link on the front screen
+                    SelectionContainer(Modifier.fillMaxWidth(0.98f)) {
+                        CenteredFittedText(destStr)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
                 Row {
-                    Text(text = i18n(S.commonIdentityForAccount) % mapOf("act" to account.name),
-                      modifier = Modifier.padding(0.dp).weight(1f),
-                      style = WallySectionTextStyle(),
-                      textAlign = TextAlign.Center
-                    )
-                }
-                // Show a share identity link on the front screen
-                SelectionContainer(Modifier.fillMaxWidth(0.98f)) {
-                    CenteredFittedText(destStr)
-                }
-                Spacer(Modifier.height(8.dp))
-            }
-            Row {
-                 IconButton(
-                   onClick = { nav.go(ScreenId.IdentityEdit) }
-                 ) {
-                     Icon(Icons.Filled.EditNote, contentDescription = "Edit pen", modifier = Modifier.size(32.dp))
-                 }
-                 if (mydata != null)
-                 {
-                     // QR code
-                     /*
-                var uri = "nexid://p2p?op=share&addr=" + destStr
-                if (hdl != null && hdl != "") uri = uri + "&hdl=" + URLEncoder.encode(hdl, "utf-8")
-                if (email != null && email != "") uri = uri + "&em=" + email.encodeToByteArray().toHex()
-                if (socialmedia != null && socialmedia != "") uri = uri + "&sm=" + URLEncoder.encode(socialmedia, "utf-8")
-                LogIt.info("encoded URI: " + uri)
-
-                val sz = min(ui.QrCode.getWidth().toLong(), ui.QrCode.getHeight().toLong())
-                val qr = textToQREncode(uri, sz.toInt())
-                 */
-
-                     Column(Modifier.padding(8.dp)) {
-                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                             Text(mydata.hdl)
-                             Text(mydata.realname)
-                         }
-                         if (mydata.email.isNotBlank()) Text(mydata.email)
-                         if (mydata.sm.isNotBlank()) Text(mydata.sm)
+                     IconButton(
+                       onClick = { nav.go(ScreenId.IdentityEdit) }
+                     ) {
+                         Icon(Icons.Filled.EditNote, contentDescription = "Edit pen", modifier = Modifier.size(32.dp))
                      }
+                     if (mydata != null)
+                     {
+                         // QR code
+                         /*
+                    var uri = "nexid://p2p?op=share&addr=" + destStr
+                    if (hdl != null && hdl != "") uri = uri + "&hdl=" + URLEncoder.encode(hdl, "utf-8")
+                    if (email != null && email != "") uri = uri + "&em=" + email.encodeToByteArray().toHex()
+                    if (socialmedia != null && socialmedia != "") uri = uri + "&sm=" + URLEncoder.encode(socialmedia, "utf-8")
+                    LogIt.info("encoded URI: " + uri)
 
+                    val sz = min(ui.QrCode.getWidth().toLong(), ui.QrCode.getHeight().toLong())
+                    val qr = textToQREncode(uri, sz.toInt())
+                     */
+
+                         Column(Modifier.padding(8.dp)) {
+                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                 Text(mydata.hdl)
+                                 Text(mydata.realname)
+                             }
+                             if (mydata.email.isNotBlank()) Text(mydata.email)
+                             if (mydata.sm.isNotBlank()) Text(mydata.sm)
+                         }
+
+                     }
                  }
-             }
-        }
-
-        if (sess.uri == null)  // If this is not an action permission request, then show the current registrations by this account
-        {
-            CenteredSectionText(S.IdentityRegistrations)
-            if (identities.size == 0)
-            {
-                Text(i18n(S.NoIdentitiesRegistered), Modifier.background(wallyPurpleLight).fillMaxWidth())
             }
-            else
-            {
-                // Identity registration list
-                LazyColumn(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier) {
-                    identities.forEachIndexed { index, entry ->
-                        item(key = entry.domain) {
-                            Box(Modifier.padding(5.dp, 3.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                              .background(if (d == entry) wallyPurpleLight else wallyPurpleExtraLight)
-                              .padding(8.dp, 8.dp).clickable {
-                                  // User wants to examine and modify a particular domain
-                                  sess.idData.value = sess.pill.account.value?.wallet?.lookupIdentityDomain(entry.domain)
 
-                                  /*
-                                val d1 = sess.idData.value?.clone()
-                                if (d1 != null)
-                                {
-                                    account?.wallet?.upsertIdentityDomain(d1)
-                                    account?.wallet?.save(true)
+            if (sess.uri == null)  // If this is not an action permission request, then show the current registrations by this account
+            {
+                CenteredSectionText(S.IdentityRegistrations)
+                if (identities.size == 0)
+                {
+                    Text(i18n(S.NoIdentitiesRegistered), Modifier.background(wallyPurpleLight).fillMaxWidth())
+                }
+                else
+                {
+                    // Identity registration list
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        identities.forEach { entry ->
+                            key(entry.domain) {
+                                Box(Modifier.padding(5.dp, 3.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                  .background(if (d == entry) wallyPurpleLight else wallyPurpleExtraLight)
+                                  .padding(8.dp, 8.dp).clickable {
+                                      // User wants to examine and modify a particular domain
+                                      sess.idData.value = sess.pill.account.value?.wallet?.lookupIdentityDomain(entry.domain)
+
+                                      /*
+                                    val d1 = sess.idData.value?.clone()
+                                    if (d1 != null)
+                                    {
+                                        account?.wallet?.upsertIdentityDomain(d1)
+                                        account?.wallet?.save(true)
+                                    }
+                                    if (domain != entry) domain = entry
+                                    else domain = null
+                                       */
+                                }) {
+                                    Text(entry.domain)
                                 }
-                                if (domain != entry) domain = entry
-                                else domain = null
-                                   */
-                            }) {
-                                Text(entry.domain)
                             }
                         }
                     }
                 }
             }
-        }
 
-        WallyDivider()
+            WallyDivider()
+            if (d != null)
+            {
+                IdentityDomainView(origDomain, d, sess.newDomain, modifier = Modifier.padding(8.dp, 8.dp))
+                if ((sess.uri != null)&&(account!=null))  // If this is not an action permission request, then show the current registrations by this account
+                {
+                    Column(modifier = Modifier.padding(12.dp,8.dp)) {
+                        val aa = sess.associatedAccounts
+                        if (aa != null && aa.isNotEmpty())
+                        {
+                            CenteredFittedText(i18n(S.ServiceAssociatedWith))
+                            CenteredText(aa.joinToString(", ") { it.name })
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        if (origDomain != null)
+                        {
+                            CenteredText(i18n(S.existingRegistration) % mapOf("act" to account.name))
+                        }
+                        else
+                        {
+                            CenteredText(i18n(S.nonexistentRegistration) % mapOf("act" to account.name))
+                        }
+
+                    }
+                    WallyDivider()
+                }
+            }
+        }
         if (d != null)
         {
-            IdentityDomainView(origDomain, d, sess.newDomain, modifier = Modifier.padding(8.dp, 8.dp))
-            if ((sess.uri != null)&&(account!=null))  // If this is not an action permission request, then show the current registrations by this account
-            {
-                Column(modifier = Modifier.weight(0.5f).padding(12.dp,8.dp)) {
-                    val aa = sess.associatedAccounts
-                    if (aa != null && aa.isNotEmpty())
-                    {
-                        CenteredFittedText(i18n(S.ServiceAssociatedWith))
-                        CenteredText(aa.joinToString(", ") { it.name })
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    if (origDomain != null)
-                    {
-                        CenteredText(i18n(S.existingRegistration) % mapOf("act" to account.name))
-                    }
-                    else
-                    {
-                        CenteredText(i18n(S.nonexistentRegistration) % mapOf("act" to account.name))
-                    }
-
-                }
-                WallyDivider()
-            }
-            // fillMaxHeight() pushes the buttons to the bottom because of the alignment
-            Row(modifier = Modifier.fillMaxWidth().fillMaxHeight(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
                 if (u == null)  // This is not a request to login; its just the user doing edits
                 {
                     Button(

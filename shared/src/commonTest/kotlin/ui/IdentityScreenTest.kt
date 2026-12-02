@@ -1,6 +1,8 @@
 package ui
 
 import hideKeyboard
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.v2.runComposeUiTest
+import androidx.compose.ui.unit.dp
 import com.eygraber.uri.Uri
 import info.bitcoinunlimited.www.wally.*
 import info.bitcoinunlimited.www.wally.ui.IdentityDomain
@@ -326,6 +329,44 @@ class IdentityScreenTest : WallyUiTestBase(false)
                 onNodeWithText(hostname).performClick()
                 settle()
                 onNodeWithText(i18n(S.IdentityAssociatedWith)).assertIsDisplayed()
+                onNodeWithTag("RemoveIdentityButton").assertIsDisplayed()
+            }
+        }
+        finally
+        {
+            wallyApp!!.deleteAccount(account)
+        }
+    }
+
+    @Test
+    fun identityScreenScrollsToAllSwitchesAndKeepsRemoveVisibleOnSmallScreen()
+    {
+        val account: Account = wallyApp!!.newAccount("idtst-scroll", 0U, "", ChainSelector.NEXA)!!
+        try
+        {
+            val hosts = (1..6).map { "service$it.example" }
+            hosts.forEach { h ->
+                account.wallet.upsertIdentityDomain(LibIdentityDomain(h, LibIdentityDomain.COMMON_IDENTITY).apply {
+                    hdlR = 'r'; emailR = 'r'; smR = 'r'; avaR = 'r'; realnameR = 'r'
+                    dobR = 'r'; phoneR = 'r'; postalR = 'r'; billingR = 'r'; attestR = 'r'
+                })
+            }
+
+            val idSession = IdentitySession(null)
+            idSession.pill.account.value = account
+
+            runComposeUiTest {
+                setContent {
+                    Box(Modifier.size(360.dp, 640.dp)) {
+                        IdentityScreen(idSession, ScreenNav())
+                    }
+                }
+                settle()
+
+                onNodeWithText(hosts.last()).performScrollTo().performClick()
+                settle()
+                onNodeWithTag("RemoveIdentityButton").assertIsDisplayed()
+                onNodeWithText(i18n(S.provideAttestations), substring = true).performScrollTo().assertIsDisplayed()
                 onNodeWithTag("RemoveIdentityButton").assertIsDisplayed()
             }
         }
