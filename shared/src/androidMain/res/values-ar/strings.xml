@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">الرسوم المخصومة أكبر من المبلغ المرسل</string>
     <string name="badWalletImplementation">تنفيذ محفظة غير صحيح. أبلغ عن هذا الخلل!</string>
     <string name="CannotCompleteTransaction">خطأ: تعذر الإكمال</string>
+    <string name="AssetsReserved">الأصول محجوزة</string>
     <string name="title_split_bill">تقسيم فاتورة</string>
     <string name="title_activity_settings">الإعدادات</string>
     <string name="title_activity_exchange">التداول</string>

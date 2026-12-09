@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">ಕಡಿತಗೊಳಿಸಿದ ಶುಲ್ಕವು ಕಳುಹಿಸುತ್ತಿರುವ ಮೊತ್ತಕ್ಕಿಂತ ಹೆಚ್ಚಾಗಿದೆ</string>
     <string name="badWalletImplementation">ತಪ್ಪಾದ ವಾಲೆಟ್ ಅನುಷ್ಠಾನ. ಈ ದೋಷವನ್ನು ವರದಿ ಮಾಡಿ!</string>
     <string name="CannotCompleteTransaction">ದೋಷ: ಪೂರ್ಣಗೊಳಿಸಲಾಗಲಿಲ್ಲ</string>
+    <string name="AssetsReserved">ಆಸ್ತಿಗಳು ಕಾಯ್ದಿರಿಸಲಾಗಿದೆ</string>
     <string name="title_split_bill">ಬಿಲ್ ವಿಭಜಿಸಿ</string>
     <string name="title_activity_settings">ಸೆಟ್ಟಿಂಗ್‌ಗಳು</string>
     <string name="title_activity_exchange">ವಿನಿಮಯ</string>

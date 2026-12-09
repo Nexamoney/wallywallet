@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">La tarifa deducida es mayor que la cantidad enviada.</string>
     <string name="badWalletImplementation">Implementación incorrecta de la billetera. ¡Informe este error!</string>
     <string name="CannotCompleteTransaction">Error: no se puede completar</string>
+    <string name="AssetsReserved">Los activos están reservados</string>
     <string name="title_split_bill">Dividir la cuenta</string>
     <string name="title_activity_settings">Configuración</string>
     <string name="title_activity_exchange">Intercambio</string>

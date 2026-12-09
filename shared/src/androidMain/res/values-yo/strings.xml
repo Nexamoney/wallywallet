@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">Owó iṣẹ́ tí a yọ pọ̀ ju iye tí à ń fi ránṣẹ́ lọ</string>
     <string name="badWalletImplementation">Ìṣàgbékalẹ̀ àpamọ́wọ́ kò tọ́. Ẹ jábọ̀ àṣìṣe yìí!</string>
     <string name="CannotCompleteTransaction">Àṣìṣe: Kò ṣeé parí</string>
+    <string name="AssetsReserved">A ti fi àwọn dúkìá pamọ́</string>
     <string name="title_split_bill">Pín owó</string>
     <string name="title_activity_settings">Ètò</string>
     <string name="title_activity_exchange">Pàṣípààrọ̀</string>

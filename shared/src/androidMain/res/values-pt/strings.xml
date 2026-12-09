@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">A taxa deduzida é maior do que o valor a enviar</string>
     <string name="badWalletImplementation">Implementação da carteira incorreta.  Comunique este erro!</string>
     <string name="CannotCompleteTransaction">Erro: não é possível concluir</string>
+    <string name="AssetsReserved">Os ativos estão reservados</string>
     <string name="title_split_bill">Dividir a conta</string>
     <string name="title_activity_settings">Definições</string>
     <string name="title_activity_exchange">Câmbio</string>

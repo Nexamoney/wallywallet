@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">ค่าธรรมเนียมที่หักมากกว่าจำนวนที่ส่ง</string>
     <string name="badWalletImplementation">การทำงานของกระเป๋าเงินไม่ถูกต้อง กรุณารายงานข้อบกพร่องนี้!</string>
     <string name="CannotCompleteTransaction">ข้อผิดพลาด: ดำเนินการไม่สำเร็จ</string>
+    <string name="AssetsReserved">สินทรัพย์ถูกจองไว้</string>
     <string name="title_split_bill">หารบิล</string>
     <string name="title_activity_settings">การตั้งค่า</string>
     <string name="title_activity_exchange">แลกเปลี่ยน</string>

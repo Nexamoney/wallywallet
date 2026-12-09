@@ -413,6 +413,7 @@
     <string name="deductedFeeLargerThanSendAmount">차감된 수수료가 보내는 금액보다 큽니다</string>
     <string name="badWalletImplementation">잘못된 지갑 구현입니다. 이 버그를 신고해 주세요!</string>
     <string name="CannotCompleteTransaction">오류: 완료할 수 없음</string>
+    <string name="AssetsReserved">자산이 예약되어 있습니다</string>
     <string name="title_split_bill">더치페이</string>
     <string name="title_activity_settings">설정</string>
     <string name="title_activity_exchange">교환</string>

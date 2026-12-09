@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">Mas malaki ang ibinawas na fee kaysa sa halagang ipapadala</string>
     <string name="badWalletImplementation">Maling implementasyon ng wallet. I-report ang bug na ito!</string>
     <string name="CannotCompleteTransaction">Error: Hindi matapos</string>
+    <string name="AssetsReserved">Nakareserba ang mga asset</string>
     <string name="title_split_bill">Maghatian sa bill</string>
     <string name="title_activity_settings">Settings</string>
     <string name="title_activity_exchange">Exchange</string>

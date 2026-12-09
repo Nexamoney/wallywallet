@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">తీసివేసిన రుసుము, పంపుతున్న మొత్తం కంటే ఎక్కువగా ఉంది</string>
     <string name="badWalletImplementation">వాలెట్ అమలు తప్పుగా ఉంది.  ఈ బగ్‌ను రిపోర్ట్ చేయండి!</string>
     <string name="CannotCompleteTransaction">లోపం: పూర్తి చేయలేము</string>
+    <string name="AssetsReserved">ఆస్తులు రిజర్వ్ చేయబడ్డాయి</string>
     <string name="title_split_bill">బిల్లు పంచుకోండి</string>
     <string name="title_activity_settings">సెట్టింగ్‌లు</string>
     <string name="title_activity_exchange">ఎక్స్ఛేంజ్</string>

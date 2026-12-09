@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">কটা মাচুল পঠোৱা পৰিমাণতকৈ বেছি</string>
     <string name="badWalletImplementation">ৱালেটৰ ৰূপায়ণ ভুল।  এই বাগটো জনাওক!</string>
     <string name="CannotCompleteTransaction">ত্ৰুটি: সম্পূৰ্ণ কৰিব নোৱাৰি</string>
+    <string name="AssetsReserved">সম্পদসমূহ সংৰক্ষিত</string>
     <string name="title_split_bill">বিল ভাগ কৰক</string>
     <string name="title_activity_settings">ছেটিংছ</string>
     <string name="title_activity_exchange">বিনিময়</string>

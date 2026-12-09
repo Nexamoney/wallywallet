@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">La commissione detratta è maggiore dell\'importo inviato</string>
     <string name="badWalletImplementation">Implementazione errata del portafoglio. Segnala questo bug!</string>
     <string name="CannotCompleteTransaction">Errore: impossibile completare</string>
+    <string name="AssetsReserved">Gli asset sono riservati</string>
     <string name="title_split_bill">Dividi un conto</string>
     <string name="title_activity_settings">Impostazioni</string>
     <string name="title_activity_exchange">Cambio</string>

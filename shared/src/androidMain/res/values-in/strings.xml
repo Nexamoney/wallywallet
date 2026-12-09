@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">Biaya yang dipotong lebih besar dari jumlah yang dikirim</string>
     <string name="badWalletImplementation">Penerapan dompet salah. Laporkan bug ini!</string>
     <string name="CannotCompleteTransaction">Kesalahan: Tidak Selesai</string>
+    <string name="AssetsReserved">Aset sedang dicadangkan</string>
     <string name="title_split_bill">Membagi tagihan</string>
     <string name="title_activity_settings">Pengaturan</string>
     <string name="title_activity_exchange">Tukar</string>

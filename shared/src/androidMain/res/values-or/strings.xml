@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">କଟାଯାଉଥିବା ଶୁଳ୍କ ପଠାଯାଉଥିବା ରାଶିଠାରୁ ଅଧିକ</string>
     <string name="badWalletImplementation">ଭୁଲ୍ ୱାଲେଟ୍ କାର୍ଯ୍ୟାନ୍ୱୟନ।  ଏହି ବଗ୍ ରିପୋର୍ଟ କରନ୍ତୁ!</string>
     <string name="CannotCompleteTransaction">ତ୍ରୁଟି: ସମ୍ପୂର୍ଣ୍ଣ ହୋଇପାରିଲା ନାହିଁ</string>
+    <string name="AssetsReserved">ସମ୍ପତ୍ତି ସଂରକ୍ଷିତ ଅଛି</string>
     <string name="title_split_bill">ବିଲ୍ ଭାଗ କରନ୍ତୁ</string>
     <string name="title_activity_settings">ସେଟିଂସ</string>
     <string name="title_activity_exchange">ଏକ୍ସଚେଞ୍ଜ୍</string>

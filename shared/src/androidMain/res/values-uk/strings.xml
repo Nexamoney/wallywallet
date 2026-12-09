@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">Утримана комісія більша за суму надсилання</string>
     <string name="badWalletImplementation">Неправильна реалізація гаманця. Повідомте про цю помилку!</string>
     <string name="CannotCompleteTransaction">Помилка: не вдалося завершити</string>
+    <string name="AssetsReserved">Активи зарезервовано</string>
     <string name="title_split_bill">Розділити рахунок</string>
     <string name="title_activity_settings">Налаштування</string>
     <string name="title_activity_exchange">Біржа</string>

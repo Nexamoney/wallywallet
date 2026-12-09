@@ -414,6 +414,7 @@
     <string name="deductedFeeLargerThanSendAmount">Kesilen ücret gönderilecek tutardan daha fazladır</string>
     <string name="badWalletImplementation">Yanlış cüzdan uygulaması. Bu hatayı bildirin!</string>
     <string name="CannotCompleteTransaction">Hata: Tamamlanamıyor</string>
+    <string name="AssetsReserved">Varlıklar ayrılmış durumda</string>
     <string name="title_split_bill">Hesabı böl</string>
     <string name="title_activity_settings">Ayarlar</string>
     <string name="title_activity_exchange">Takas</string>

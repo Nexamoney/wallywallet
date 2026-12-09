@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">वजा केलेले शुल्क पाठवल्या जाणाऱ्या रकमेपेक्षा जास्त आहे</string>
     <string name="badWalletImplementation">वॉलेट अंमलबजावणी चुकीची आहे.  हा बग कळवा!</string>
     <string name="CannotCompleteTransaction">त्रुटी: पूर्ण होऊ शकत नाही</string>
+    <string name="AssetsReserved">मालमत्ता राखीव आहेत</string>
     <string name="title_split_bill">बिल वाटून घ्या</string>
     <string name="title_activity_settings">सेटिंग्ज</string>
     <string name="title_activity_exchange">एक्स्चेंज</string>

@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">Les frais déduits dépassent le montant envoyé</string>
     <string name="badWalletImplementation">Implémentation de portefeuille incorrecte.  Signalez ce bug !</string>
     <string name="CannotCompleteTransaction">Erreur : impossible de terminer</string>
+    <string name="AssetsReserved">Les actifs sont réservés</string>
     <string name="title_split_bill">Partager l\'addition</string>
     <string name="title_activity_settings">Paramètres</string>
     <string name="title_activity_exchange">Échange</string>

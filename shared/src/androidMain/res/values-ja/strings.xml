@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">差し引かれる手数料が送金額を上回っています</string>
     <string name="badWalletImplementation">ウォレットの実装が正しくありません。このバグを報告してください！</string>
     <string name="CannotCompleteTransaction">エラー: 完了できません</string>
+    <string name="AssetsReserved">資産は予約済みです</string>
     <string name="title_split_bill">割り勘</string>
     <string name="title_activity_settings">設定</string>
     <string name="title_activity_exchange">取引所</string>

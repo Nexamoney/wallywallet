@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">Fratrukket avgift er større enn beløpet som sendes</string>
     <string name="badWalletImplementation">Feil i implementering av lommebok. Rapporter denne feilen!</string>
     <string name="CannotCompleteTransaction">Feil: Kan ikke fullføre</string>
+    <string name="AssetsReserved">Ressursene er reservert</string>
     <string name="title_split_bill">Del en regning</string>
     <string name="title_activity_settings">Instillinger</string>
     <string name="title_activity_exchange">Veksle</string>
