@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">Potrącana opłata jest większa niż wysyłana kwota</string>
     <string name="badWalletImplementation">Nieprawidłowa implementacja portfela. Zgłoś ten błąd!</string>
     <string name="CannotCompleteTransaction">Błąd: nie można ukończyć</string>
+    <string name="AssetsReserved">Aktywa są zarezerwowane</string>
     <string name="title_split_bill">Podziel rachunek</string>
     <string name="title_activity_settings">Ustawienia</string>
     <string name="title_activity_exchange">Wymiana</string>

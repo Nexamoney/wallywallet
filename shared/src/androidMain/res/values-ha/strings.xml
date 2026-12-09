@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">Cajin da aka cire ya fi adadin da ake aikawa</string>
     <string name="badWalletImplementation">Aiwatar da walat mara daidai.  Ku bayar da rahoton wannan kuskure!</string>
     <string name="CannotCompleteTransaction">Kuskure: Ba a iya kammalawa</string>
+    <string name="AssetsReserved">An ajiye kadarori</string>
     <string name="title_split_bill">Raba biya</string>
     <string name="title_activity_settings">Saiti</string>
     <string name="title_activity_exchange">Canji</string>

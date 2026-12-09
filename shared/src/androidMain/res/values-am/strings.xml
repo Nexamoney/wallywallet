@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">የተቀነሰው ክፍያ ከሚላከው መጠን ይበልጣል</string>
     <string name="badWalletImplementation">የተሳሳተ የዋሌት አተገባበር። ይህን ችግር ያሳውቁ!</string>
     <string name="CannotCompleteTransaction">ስህተት: ማጠናቀቅ አልተቻለም</string>
+    <string name="AssetsReserved">ንብረቶች ተይዘዋል</string>
     <string name="title_split_bill">ሂሳብ መከፋፈል</string>
     <string name="title_activity_settings">ቅንብሮች</string>
     <string name="title_activity_exchange">ምንዛሬ</string>

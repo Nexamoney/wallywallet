@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">कटौती हुने शुल्क पठाउने रकमभन्दा बढी छ</string>
     <string name="badWalletImplementation">गलत वालेट कार्यान्वयन। यो बग रिपोर्ट गर्नुहोस्!</string>
     <string name="CannotCompleteTransaction">त्रुटि: पूरा गर्न सकिएन</string>
+    <string name="AssetsReserved">सम्पत्तिहरू आरक्षित छन्</string>
     <string name="title_split_bill">बिल बाँड्नुहोस्</string>
     <string name="title_activity_settings">सेटिङ</string>
     <string name="title_activity_exchange">एक्सचेन्ज</string>

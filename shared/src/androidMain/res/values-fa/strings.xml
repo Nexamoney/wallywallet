@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">کارمزد کسرشده از مبلغ ارسالی بیشتر است</string>
     <string name="badWalletImplementation">پیاده‌سازی کیف پول نادرست است. این ایراد را گزارش کنید!</string>
     <string name="CannotCompleteTransaction">خطا: امکان تکمیل نیست</string>
+    <string name="AssetsReserved">دارایی‌ها رزرو شده‌اند</string>
     <string name="title_split_bill">تقسیم صورت‌حساب</string>
     <string name="title_activity_settings">تنظیمات</string>
     <string name="title_activity_exchange">صرافی</string>

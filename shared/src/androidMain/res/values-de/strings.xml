@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">Abgezogene Gebühr ist höher als der Sendebetrag</string>
     <string name="badWalletImplementation">Falsche Wallet-Implementierung. Bitte melden Sie den Fehler!</string>
     <string name="CannotCompleteTransaction">Fehler: Nicht abschließbar</string>
+    <string name="AssetsReserved">Assets sind reserviert</string>
     <string name="title_split_bill">Rechnung teilen</string>
     <string name="title_activity_settings">Einstellungen</string>
     <string name="title_activity_exchange">Tausch</string>

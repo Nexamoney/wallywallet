@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">Avdragen avgift är större än beloppet som skickas</string>
     <string name="badWalletImplementation">Felaktig implementering av plånboken.  Rapportera detta fel!</string>
     <string name="CannotCompleteTransaction">Fel: kan inte slutföra</string>
+    <string name="AssetsReserved">Tillgångarna är reserverade</string>
     <string name="title_split_bill">Dela en räkning</string>
     <string name="title_activity_settings">Inställningar</string>
     <string name="title_activity_exchange">Växla</string>

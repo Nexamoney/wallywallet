@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">કાપવામાં આવતી ફી મોકલવાની રકમ કરતાં વધુ છે</string>
     <string name="badWalletImplementation">ખોટું વૉલેટ અમલીકરણ.  આ બગની જાણ કરો!</string>
     <string name="CannotCompleteTransaction">ભૂલ: પૂર્ણ થઈ શકતું નથી</string>
+    <string name="AssetsReserved">સંપત્તિઓ આરક્ષિત છે</string>
     <string name="title_split_bill">બિલ વહેંચો</string>
     <string name="title_activity_settings">સેટિંગ્સ</string>
     <string name="title_activity_exchange">એક્સચેન્જ</string>

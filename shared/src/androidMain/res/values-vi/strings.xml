@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">Phí bị trừ lớn hơn số tiền đang gửi</string>
     <string name="badWalletImplementation">Ví được triển khai không đúng. Hãy báo lỗi này!</string>
     <string name="CannotCompleteTransaction">Lỗi: không hoàn tất được</string>
+    <string name="AssetsReserved">Tài sản đang được giữ chỗ</string>
     <string name="title_split_bill">Chia hóa đơn</string>
     <string name="title_activity_settings">Cài đặt</string>
     <string name="title_activity_exchange">Sàn giao dịch</string>

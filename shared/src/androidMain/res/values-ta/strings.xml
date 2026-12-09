@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">கழிக்கப்படும் கட்டணம் அனுப்பப்படும் தொகையைவிட அதிகம்</string>
     <string name="badWalletImplementation">தவறான பணப்பைச் செயலாக்கம். இந்தப் பிழையைப் புகாரளிக்கவும்!</string>
     <string name="CannotCompleteTransaction">பிழை: முடிக்க முடியவில்லை</string>
+    <string name="AssetsReserved">சொத்துகள் ஒதுக்கப்பட்டுள்ளன</string>
     <string name="title_split_bill">பில்லைப் பிரி</string>
     <string name="title_activity_settings">அமைப்புகள்</string>
     <string name="title_activity_exchange">பரிமாற்றம்</string>

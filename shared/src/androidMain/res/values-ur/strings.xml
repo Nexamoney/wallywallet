@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">کاٹی جانے والی فیس بھیجی جانے والی رقم سے زیادہ ہے</string>
     <string name="badWalletImplementation">والٹ کا نفاذ غلط ہے۔ یہ بگ رپورٹ کریں!</string>
     <string name="CannotCompleteTransaction">خرابی: مکمل نہیں ہو سکا</string>
+    <string name="AssetsReserved">اثاثے محفوظ ہیں</string>
     <string name="title_split_bill">بل تقسیم کریں</string>
     <string name="title_activity_settings">ترتیبات</string>
     <string name="title_activity_exchange">ایکسچینج</string>

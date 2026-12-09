@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">扣除的手续费大于发送金额</string>
     <string name="badWalletImplementation">钱包实现有误。请报告此问题！</string>
     <string name="CannotCompleteTransaction">错误：无法完成</string>
+    <string name="AssetsReserved">资产已被保留</string>
     <string name="title_split_bill">分摊账单</string>
     <string name="title_activity_settings">设置</string>
     <string name="title_activity_exchange">交易所</string>

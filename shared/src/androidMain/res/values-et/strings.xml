@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">Mahaarvatud tasu on suurem kui saadetav summa</string>
     <string name="badWalletImplementation">Vigane rahakoti teostus. Teatage sellest veast!</string>
     <string name="CannotCompleteTransaction">Viga: ei saa lõpule viia</string>
+    <string name="AssetsReserved">Varad on reserveeritud</string>
     <string name="title_split_bill">Jaga arve</string>
     <string name="title_activity_settings">Seaded</string>
     <string name="title_activity_exchange">Krüptoturg</string>

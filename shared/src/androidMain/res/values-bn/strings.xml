@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">কেটে নেওয়া ফি পাঠানোর পরিমাণের চেয়ে বেশি</string>
     <string name="badWalletImplementation">ভুল ওয়ালেট ইমপ্লিমেন্টেশন।  এই বাগটি জানান!</string>
     <string name="CannotCompleteTransaction">ত্রুটি: সম্পূর্ণ করা যাচ্ছে না</string>
+    <string name="AssetsReserved">সম্পদ সংরক্ষিত আছে</string>
     <string name="title_split_bill">বিল ভাগ করুন</string>
     <string name="title_activity_settings">সেটিংস</string>
     <string name="title_activity_exchange">এক্সচেঞ্জ</string>

@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">Ada iliyokatwa ni kubwa kuliko kiasi kinachotumwa</string>
     <string name="badWalletImplementation">Utekelezaji wa pochi si sahihi.  Ripoti hitilafu hii!</string>
     <string name="CannotCompleteTransaction">Hitilafu: Haiwezi kukamilika</string>
+    <string name="AssetsReserved">Mali zimehifadhiwa</string>
     <string name="title_split_bill">Gawa bili</string>
     <string name="title_activity_settings">Mipangilio</string>
     <string name="title_activity_exchange">Badilisha</string>

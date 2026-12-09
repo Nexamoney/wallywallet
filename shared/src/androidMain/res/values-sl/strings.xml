@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">Odtegnjena provizija je višja od poslanega zneska</string>
     <string name="badWalletImplementation">Nepravilna implementacija denarnice. Prijavite to napako!</string>
     <string name="CannotCompleteTransaction">Napaka: ni mogoče dokončati</string>
+    <string name="AssetsReserved">Sredstva so rezervirana</string>
     <string name="title_split_bill">Delitev računa</string>
     <string name="title_activity_settings">Nastavitve</string>
     <string name="title_activity_exchange">Menjalnice</string>

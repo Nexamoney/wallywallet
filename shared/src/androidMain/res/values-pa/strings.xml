@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">ਕੱਟੀ ਗਈ ਫ਼ੀਸ ਭੇਜੀ ਜਾ ਰਹੀ ਰਕਮ ਤੋਂ ਵੱਧ ਹੈ</string>
     <string name="badWalletImplementation">ਵਾਲਿਟ ਦਾ ਗਲਤ ਅਮਲ। ਇਹ ਬੱਗ ਰਿਪੋਰਟ ਕਰੋ!</string>
     <string name="CannotCompleteTransaction">ਗਲਤੀ: ਪੂਰਾ ਨਹੀਂ ਹੋ ਸਕਿਆ</string>
+    <string name="AssetsReserved">ਸੰਪਤੀਆਂ ਰਾਖਵੀਆਂ ਹਨ</string>
     <string name="title_split_bill">ਬਿੱਲ ਵੰਡੋ</string>
     <string name="title_activity_settings">ਸੈਟਿੰਗਾਂ</string>
     <string name="title_activity_exchange">ਐਕਸਚੇਂਜ</string>

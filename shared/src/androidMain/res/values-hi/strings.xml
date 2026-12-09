@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">काटा गया शुल्क भेजी जाने वाली राशि से अधिक है</string>
     <string name="badWalletImplementation">गलत वॉलेट कार्यान्वयन। इस बग की रिपोर्ट करें!</string>
     <string name="CannotCompleteTransaction">त्रुटि: पूरा नहीं हो सका</string>
+    <string name="AssetsReserved">संपत्तियाँ आरक्षित हैं</string>
     <string name="title_split_bill">बिल बांटें</string>
     <string name="title_activity_settings">सेटिंग्स</string>
     <string name="title_activity_exchange">विनिमय</string>

@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">Удерживаемая комиссия больше отправляемой суммы</string>
     <string name="badWalletImplementation">Неверная реализация кошелька.  Сообщите об этой ошибке!</string>
     <string name="CannotCompleteTransaction">Ошибка: не удалось завершить</string>
+    <string name="AssetsReserved">Активы зарезервированы</string>
     <string name="title_split_bill">Разделить чек</string>
     <string name="title_activity_settings">Настройки</string>
     <string name="title_activity_exchange">Обмен</string>

@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">Biaya sing dipotong luwih gedhe tinimbang jumlah sing dikirim</string>
     <string name="badWalletImplementation">Implementasi dompet salah.  Mangga laporake bug iki!</string>
     <string name="CannotCompleteTransaction">Eror: Ora Bisa Rampung</string>
+    <string name="AssetsReserved">Aset lagi dicadhangake</string>
     <string name="title_split_bill">Mbagi tagihan</string>
     <string name="title_activity_settings">Setelan</string>
     <string name="title_activity_exchange">Bursa</string>

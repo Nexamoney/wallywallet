@@ -415,6 +415,7 @@
     <string name="deductedFeeLargerThanSendAmount">കുറയ്ക്കുന്ന ഫീസ് അയയ്ക്കുന്ന തുകയെക്കാൾ വലുതാണ്</string>
     <string name="badWalletImplementation">വാലറ്റ് നടപ്പാക്കൽ തെറ്റാണ്.  ഈ ബഗ് റിപ്പോർട്ട് ചെയ്യുക!</string>
     <string name="CannotCompleteTransaction">പിശക്: പൂർത്തിയാക്കാനാവില്ല</string>
+    <string name="AssetsReserved">ആസ്തികൾ റിസർവ് ചെയ്തിരിക്കുന്നു</string>
     <string name="title_split_bill">ബിൽ പങ്കിടുക</string>
     <string name="title_activity_settings">ക്രമീകരണങ്ങൾ</string>
     <string name="title_activity_exchange">എക്സ്ചേഞ്ച്</string>

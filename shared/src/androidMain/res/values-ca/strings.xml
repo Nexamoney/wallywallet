@@ -412,6 +412,7 @@
     <string name="deductedFeeLargerThanSendAmount">La comissió deduïda és més gran que l\'import enviat</string>
     <string name="badWalletImplementation">Implementació incorrecta de la cartera. Informeu d\'aquest error!</string>
     <string name="CannotCompleteTransaction">Error: no es pot completar</string>
+    <string name="AssetsReserved">Els actius estan reservats</string>
     <string name="title_split_bill">Dividir una factura</string>
     <string name="title_activity_settings">Configuració</string>
     <string name="title_activity_exchange">Intercanvi</string>
