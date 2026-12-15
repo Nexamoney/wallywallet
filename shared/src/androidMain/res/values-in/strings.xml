@@ -511,6 +511,8 @@
     <string name="TpAssetInfoNotXfer">Menerima permintaan ini hanya memberikan informasi kepemilikan Anda kepada layanan tersebut. Ini tidak mengotorisasi transfer apa pun.</string>
     <string name="TpAssetInfoAsk">ingin melihat aset apa saja yang Anda miliki</string>
     <string name="TpAssetsYouOwn">Aset yang Anda miliki</string>
+    <string name="TpAssetAdminAsk">ingin melihat aset mana yang Anda kelola</string>
+    <string name="TpAssetsYouAdminister">Aset yang Anda kelola</string>
     <string name="ForAFeeOf" formatted="false">termasuk biaya %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">dan bertukar token (mengirim %tokSnd, menerima %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal jenis token diungkapkan (dibelanjakan ke diri sendiri, membuktikan bahwa Anda memilikinya).</string>
@@ -767,4 +769,82 @@ Terima kasih dan selamat menikmati dompet baru Anda!</string>
     <string name="tlvPublicOnChain">Tinggi pembukaan dan jumlahnya bersifat publik di rantai sejak brankas ini didanai — siapa pun yang memiliki alamatnya dapat membacanya.</string>
     <string name="nftFilesPerm">Akses file aset</string>
     <string name="signReservedMessage">Menolak menandatangani: pesan ini dapat digunakan untuk masuk ke sebuah situs sebagai Anda</string>
+    <string name="title_activity_asset_info">Informasi Kepemilikan</string>
+    <string name="TpOwnAssetInfo">Permintaan untuk menunjukkan kepemilikan aset layanan ini?</string>
+    <string name="TpOtherAssetInfo">Permintaan untuk menunjukkan kepemilikan aset lain?</string>
+    <string name="IdentityNotifDetail" formatted="false">Untuk %domain di akun %account</string>
+    <string name="IdentityNotifDomain" formatted="false">Untuk %domain</string>
+    <string name="WalletConnectionNotifTitle">Terhubung</string>
+    <string name="WalletConnectionNotif" formatted="false">Terhubung ke %sites</string>
+    <string name="TpRegistrationNotif">Permintaan Pendaftaran Layanan</string>
+    <string name="TpAddressNotif">Permintaan Alamat</string>
+    <string name="TpShareNotif">Permintaan Berbagi</string>
+    <string name="TpServiceRequestNotif">Permintaan Layanan</string>
+    <string name="TpRequestRejected" formatted="false">%op Ditolak</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Beri tahu permintaan yang diterima otomatis</string>
+    <string name="TpPayNotifTitle" formatted="false">Permintaan Pembayaran %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">Ke %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">%num jenis aset</string>
+    <string name="TpDomainPublishedAssets">Aset yang Dipublikasikan Domain</string>
+    <string name="TpNoPublishedAssets">Layanan ini belum membuktikan kendali atas aset apa pun.</string>
+    <string name="TpAssetAuthorityProofNotif">Bukti Otoritas Aset</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Permintaan Bukti Otoritas Aset</string>
+    <string name="TpProvedAuthorities" formatted="false">%num otoritas aset terbukti</string>
+    <string name="TpNoAuthoritiesToProve">Dompet ini tidak memiliki otoritas aset yang cocok</string>
+    <string name="TpProofProvesNothing">Bukti tidak berlaku untuk dompet ini, atau otoritasnya sudah tidak ada</string>
+    <string name="TpNoChallenge">Tidak ada tantangan untuk dibuktikan: daftarkan layanan ini terlebih dahulu</string>
+    <string name="ServiceConfiguration">Konfigurasi Layanan</string>
+    <string name="TpActivity">Aktivitas</string>
+    <string name="TpActivityDay">Hari</string>
+    <string name="TpActivityWeek">Minggu</string>
+    <string name="TpActivityMonth">Bulan</string>
+    <string name="TpNoActivity">Tidak ada</string>
+    <string name="TpToday" formatted="false">Hari ini: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Pengeluaran (%period): %cur dari %max</string>
+    <string name="TpResetAndAccept">Atur ulang periode dan Terima</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op Disetujui Otomatis</string>
+    <string name="TpApproveFailed" formatted="false">Tidak dapat menyetujui %op</string>
+    <string name="NotifApprove">Setujui</string>
+    <string name="NotifRequestWord">Permintaan</string>
+    <string name="NotifAcceptedWord">Diterima</string>
+    <string name="NotifActivityGroup">Aktivitas Wally</string>
+    <string name="QuietInfoNotifications">Notifikasi info senyap</string>
+    <string name="NotifUnlockToApprove">Buka kunci ponsel untuk menyetujui</string>
+    <string name="TpAutoPaid" formatted="false">Membayar %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">Menandatangani transaksi senilai %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">Membagikan catatan kepemilikan %num aset</string>
+    <string name="TpAutoSharedAddress">Membagikan alamat penerima</string>
+    <string name="TpAutoAcceptTx">Transaksi disetujui otomatis</string>
+    <string name="TpAutoAcceptPayment" formatted="false">Pembayaran %amt Disetujui Otomatis</string>
+    <string name="SummaryAssets" formatted="false">%num aset</string>
+    <string name="SummaryOneAsset" formatted="false">%num aset</string>
+    <string name="SummaryAssetUnknown">aset</string>
+    <string name="TpDeniedByServiceSettings">Pengaturan Anda untuk layanan ini tidak mengizinkannya</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally tidak mendukung permintaan ini (%path)</string>
+    <string name="TpEnableAutomatic">aktifkan</string>
+    <string name="TpIncreaseLimit">naikkan</string>
+    <string name="TpIgnoredRepeatRegistration">Pendaftaran berulang diabaikan</string>
+    <string name="TpWas" formatted="false">(sebelumnya %amt)</string>
+    <string name="TpAcceptChanges">Terima Perubahan</string>
+    <string name="MessageSignatureRequest">Permintaan Tanda Tangan Pesan</string>
+    <string name="IdRequired">Wajib</string>
+    <string name="IdOptional">Opsional</string>
+    <string name="RequestedInformation">Informasi yang Diminta</string>
+    <string name="IdProvideInfo">Berikan Info</string>
+    <string name="IdInfoNeeded">Layanan ini memerlukan informasi yang belum Anda berikan</string>
+    <string name="LoginRequest">Permintaan Masuk</string>
+    <string name="InformationRequest">Permintaan Informasi</string>
+    <string name="IdPhone">Telepon</string>
+    <string name="IdBirthday">Tanggal lahir</string>
+    <string name="IdAvatar">Avatar</string>
+    <string name="IdAttestations">Atestasi</string>
+    <string name="CommonIdentityInfo">Info Identitas Umum</string>
+    <string name="DomainIdentityInfo" formatted="false">Info Identitas %domain</string>
+    <string name="TpEditableAmounts">Anda memilih jumlahnya</string>
+    <string name="TpSendingAssets">Mengirim aset</string>
+    <string name="TpNotEnoughFunds">Dana yang tersedia tidak cukup</string>
+    <string name="TpEnterAmountsToSend">Masukkan jumlah yang akan dikirim</string>
+    <string name="TpNotEnoughAssets" formatted="false">Tidak cukup! Akun hanya berisi %amounts</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt %assetName</string>
 </resources>

@@ -514,6 +514,8 @@
     <string name="TpAssetInfoNotXfer">اس درخواست کو قبول کرنے سے سروس کو صرف آپ کی ملکیت کی معلومات ملتی ہیں۔ یہ کسی منتقلی کی اجازت نہیں دیتا۔</string>
     <string name="TpAssetInfoAsk">دیکھنا چاہتا ہے کہ آپ کے پاس کون سے اثاثے ہیں</string>
     <string name="TpAssetsYouOwn">آپ کے اثاثے</string>
+    <string name="TpAssetAdminAsk">دیکھنا چاہتا ہے کہ آپ کن اثاثوں کا انتظام کرتے ہیں</string>
+    <string name="TpAssetsYouAdminister">آپ کے زیرِ انتظام اثاثے</string>
     <string name="ForAFeeOf" formatted="false">بشمول %fee %units فیس</string>
     <string name="TpExchangingTokens" formatted="false">اور ٹوکنز کا تبادلہ (%tokSnd بھیجنا، %tokRcv وصول کرنا)۔</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal ٹوکن اقسام ظاہر کی جاتی ہیں (اپنے ہی پتے پر خرچ کر کے، جس سے ملکیت ثابت ہوتی ہے)۔</string>
@@ -616,8 +618,6 @@
     <string name="Price">قیمت</string>
     <string name="NexaPrice">Nexa کی قیمت درج کریں</string>
     <string name="AssetAmountName" formatted="false">آپ کے پاس %amount %assetName ہیں</string>
-    <string name="scanToBuyOne">%name خریدنے کے لیے اسکین کریں</string>
-    <string name="scanToBuySeveral">%amount %name خریدنے کے لیے اسکین کریں</string>
     <string name="nexaOfferAmount" formatted="false">%amount NEXA کے عوض</string>
     <string name="purchaseComplete">خریداری مکمل</string>
     <string name="setTheNexaPrice">Nexa کی قیمت مقرر کریں</string>
@@ -770,4 +770,82 @@
     <string name="scanToBuy">خریدنے کے لیے اسکین کریں</string>
     <string name="nftFilesPerm">اثاثہ فائلوں تک رسائی</string>
     <string name="signReservedMessage">دستخط سے انکار: یہ پیغام آپ کے نام سے کسی سائٹ میں لاگ ان کرنے کے لیے استعمال ہو سکتا ہے</string>
+    <string name="title_activity_asset_info">ملکیت کی معلومات</string>
+    <string name="TpOwnAssetInfo">اس سروس کے اثاثوں کی ملکیت دکھانے کی درخواستیں؟</string>
+    <string name="TpOtherAssetInfo">دیگر اثاثوں کی ملکیت دکھانے کی درخواستیں؟</string>
+    <string name="IdentityNotifDetail" formatted="false">اکاؤنٹ %account میں %domain کے لیے</string>
+    <string name="IdentityNotifDomain" formatted="false">%domain کے لیے</string>
+    <string name="WalletConnectionNotifTitle">منسلک</string>
+    <string name="WalletConnectionNotif" formatted="false">%sites سے منسلک</string>
+    <string name="TpRegistrationNotif">سروس رجسٹریشن کی درخواست</string>
+    <string name="TpAddressNotif">پتے کی درخواست</string>
+    <string name="TpShareNotif">شیئر کرنے کی درخواست</string>
+    <string name="TpServiceRequestNotif">سروس کی درخواست</string>
+    <string name="TpRequestRejected" formatted="false">%op مسترد</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">خودکار قبول شدہ درخواستوں کی اطلاع دیں</string>
+    <string name="TpPayNotifTitle" formatted="false">%amt ادائیگی کی درخواست</string>
+    <string name="TpPayNotifDetail" formatted="false">%domain کو</string>
+    <string name="SummaryAssetTypes" formatted="false">اثاثوں کی %num اقسام</string>
+    <string name="TpDomainPublishedAssets">ڈومین کے شائع کردہ اثاثے</string>
+    <string name="TpNoPublishedAssets">اس سروس نے کسی اثاثے پر کنٹرول ثابت نہیں کیا۔</string>
+    <string name="TpAssetAuthorityProofNotif">اثاثہ اختیار کا ثبوت</string>
+    <string name="TpAssetAuthorityProofRequestNotif">اثاثہ اختیار کے ثبوت کی درخواست</string>
+    <string name="TpProvedAuthorities" formatted="false">%num اثاثہ اختیارات ثابت ہوئے</string>
+    <string name="TpNoAuthoritiesToProve">اس والیٹ میں کوئی مماثل اثاثہ اختیار نہیں</string>
+    <string name="TpProofProvesNothing">یہ ثبوت اس والیٹ کے لیے درست نہیں، یا اس کے اختیارات اب موجود نہیں</string>
+    <string name="TpNoChallenge">ثابت کرنے کے لیے کوئی چیلنج نہیں: پہلے اس سروس میں رجسٹر کریں</string>
+    <string name="ServiceConfiguration">سروس کی ترتیب</string>
+    <string name="TpActivity">سرگرمی</string>
+    <string name="TpActivityDay">دن</string>
+    <string name="TpActivityWeek">ہفتہ</string>
+    <string name="TpActivityMonth">مہینہ</string>
+    <string name="TpNoActivity">کوئی نہیں</string>
+    <string name="TpToday" formatted="false">آج: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">اخراجات (%period): %max میں سے %cur</string>
+    <string name="TpResetAndAccept">مدت ری سیٹ کریں اور قبول کریں</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op خودکار طور پر منظور</string>
+    <string name="TpApproveFailed" formatted="false">%op منظور نہیں ہو سکا</string>
+    <string name="NotifApprove">منظور کریں</string>
+    <string name="NotifRequestWord">درخواست</string>
+    <string name="NotifAcceptedWord">قبول شدہ</string>
+    <string name="NotifActivityGroup">Wally کی سرگرمی</string>
+    <string name="QuietInfoNotifications">خاموش معلوماتی اطلاعات</string>
+    <string name="NotifUnlockToApprove">منظوری کے لیے فون ان لاک کریں</string>
+    <string name="TpAutoPaid" formatted="false">%amt ادا کیے</string>
+    <string name="TpAutoSignedTx" formatted="false">%amt خرچ کرنے والے لین دین پر دستخط کیے</string>
+    <string name="TpAutoSharedAssets" formatted="false">%num اثاثوں کے ملکیتی ریکارڈ شیئر کیے</string>
+    <string name="TpAutoSharedAddress">وصولی کا پتہ شیئر کیا</string>
+    <string name="TpAutoAcceptTx">لین دین خودکار طور پر منظور ہوا</string>
+    <string name="TpAutoAcceptPayment" formatted="false">%amt کی ادائیگی خودکار طور پر منظور</string>
+    <string name="SummaryAssets" formatted="false">%num اثاثے</string>
+    <string name="SummaryOneAsset" formatted="false">%num اثاثہ</string>
+    <string name="SummaryAssetUnknown">اثاثہ</string>
+    <string name="TpDeniedByServiceSettings">اس سروس کے لیے آپ کی ترتیبات اس کی اجازت نہیں دیتیں</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally اس درخواست کو سپورٹ نہیں کرتا (%path)</string>
+    <string name="TpEnableAutomatic">فعال کریں</string>
+    <string name="TpIncreaseLimit">بڑھائیں</string>
+    <string name="TpIgnoredRepeatRegistration">دوبارہ رجسٹریشن نظر انداز کی گئی</string>
+    <string name="TpWas" formatted="false">(پہلے %amt)</string>
+    <string name="TpAcceptChanges">تبدیلیاں قبول کریں</string>
+    <string name="MessageSignatureRequest">پیغام پر دستخط کی درخواست</string>
+    <string name="IdRequired">لازمی</string>
+    <string name="IdOptional">اختیاری</string>
+    <string name="RequestedInformation">مطلوبہ معلومات</string>
+    <string name="IdProvideInfo">معلومات فراہم کریں</string>
+    <string name="IdInfoNeeded">اس سروس کو کچھ ایسی معلومات درکار ہیں جو آپ نے ابھی تک فراہم نہیں کیں</string>
+    <string name="LoginRequest">لاگ ان کی درخواست</string>
+    <string name="InformationRequest">معلومات کی درخواست</string>
+    <string name="IdPhone">فون</string>
+    <string name="IdBirthday">تاریخ پیدائش</string>
+    <string name="IdAvatar">اوتار</string>
+    <string name="IdAttestations">تصدیقات</string>
+    <string name="CommonIdentityInfo">مشترکہ شناخت کی معلومات</string>
+    <string name="DomainIdentityInfo" formatted="false">%domain کے لیے شناخت کی معلومات</string>
+    <string name="TpEditableAmounts">رقوم آپ منتخب کرتے ہیں</string>
+    <string name="TpSendingAssets">اثاثے بھیجے جا رہے ہیں</string>
+    <string name="TpNotEnoughFunds">دستیاب رقم ناکافی ہے</string>
+    <string name="TpEnterAmountsToSend">بھیجنے کے لیے رقوم درج کریں</string>
+    <string name="TpNotEnoughAssets" formatted="false">ناکافی! اکاؤنٹ میں صرف %amounts ہیں</string>
+    <string name="TpAssetAmountOf" formatted="false">%assetName کے %amt</string>
 </resources>

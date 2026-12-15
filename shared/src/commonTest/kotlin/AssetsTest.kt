@@ -275,7 +275,7 @@ class AssetsTest
     fun nftFileReturnsNullWhenNoNftExists()
     {
         val am = AssetManager()
-        val groupId = GroupId(cs, ByteArray(520) { it.toByte() })
+        val groupId = GroupId(cs, ByteArray(63) { it.toByte() })  // one byte too short to hold an NFT file's hash
         val ai = AssetInfo(groupId)
         val result = ai.nftFile(am)
         assertNull(result)
@@ -378,14 +378,17 @@ class AssetsTest
     // -- AssetManager.clear tests --
 
     @Test
-    fun clearRemovesAllTrackedAssets()
+    fun clearResetsTrackedAssetsForReloadingInPlace()
     {
         val am = AssetManager()
         val groupId = GroupId(cs, ByteArray(520) { it.toByte() })
-        am.track(groupId)
-        assertTrue(am.assets.isNotEmpty())
+        val ai = am.track(groupId)
+        ai.loadState = AssetLoadState.COMPLETED
         am.clear()
-        assertTrue(am.assets.isEmpty())
+        // The accounts' asset lists hold these objects, so they stay, reset, and tracking the asset again reloads it into the same one
+        kotlin.test.assertSame(ai, am.assets[groupId])
+        assertEquals(AssetLoadState.UNLOADED, ai.loadState)
+        kotlin.test.assertSame(ai, am.track(groupId))
     }
 
     @Test
@@ -527,7 +530,7 @@ class AssetsTest
     fun getNftFileReturnsNullWhenNotCachedAndNoNetwork()
     {
         val am = AssetManager()
-        val groupId = GroupId(cs, ByteArray(520) { it.toByte() })
+        val groupId = GroupId(cs, ByteArray(63) { it.toByte() })  // one byte too short to hold an NFT file's hash
         // No cached file, no network — should return null
         val result = am.getNftFile(null, groupId)
         assertNull(result)
@@ -537,7 +540,7 @@ class AssetsTest
     fun getNftFileReturnsNullWithTokenDescButNoNetwork()
     {
         val am = AssetManager()
-        val groupId = GroupId(cs, ByteArray(520) { it.toByte() })
+        val groupId = GroupId(cs, ByteArray(63) { it.toByte() })  // one byte too short to hold an NFT file's hash
         val td = TokenDesc("TST", nftUrl = "https://nonexistent.example.com/nft.zip")
         val result = am.getNftFile(td, groupId)
         assertNull(result)

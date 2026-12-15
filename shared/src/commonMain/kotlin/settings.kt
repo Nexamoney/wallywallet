@@ -11,6 +11,8 @@ const val SHOW_TRICKLE_PAY_PREF = "showTricklePayMenu"
 const val SHOW_ASSETS_PREF = "showAssetsMenu"
 const val CONFIRM_ABOVE_PREF = "confirmAbove"
 const val SOUND_ENABLED_PREF = "soundEnabled"
+/** Informational notifications (e.g. requests approved automatically) do not pop up (they wait in the notification shade).  Default false */
+const val QUIET_INFO_NOTIFICATIONS_PREF = "quietInfoNotifications"
 const val LAST_REVIEW_TIMESTAMP = "lastReviewTimestamp"
 const val ACCESS_PRICE_DATA_PREF = "accessPriceData"
 const val EXCLUSIVE_NODE_SWITCH = "exclusiveNodeSwitch"

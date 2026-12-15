@@ -137,11 +137,14 @@ data class NexaNFTv2(
   val series:String?=null,
   val author: String,
   val keywords: List<String>,
-  val appuri: String,
+  /** Optional in the spec (tokens/nft.md): an NFT that has none cannot be invoked through its info.json.  Empty if absent. */
+  val appuri: String = "",
   val info: String,
   val bindata: String?=null,
   val data: JsonElement?=null,
   val license: String?=null,
+  /** URI to connect the wallet with the token's app when it is invoked: a wallet connection (spec tokens/nft.md) */
+  val appconnect: String? = null,
 )
 
 // Korge implementation

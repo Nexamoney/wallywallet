@@ -29,6 +29,11 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.newFixedThreadPoolContext
+import kotlinx.coroutines.CloseableCoroutineDispatcher
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.Runnable
 import kotlinx.io.files.FileNotFoundException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -77,34 +82,126 @@ var wallyApp: CommonApp? = null
 var forTestingDoNotAutoCreateWallets = false
 var kvpDb: KvpDatabase? = null
 
+/** Queue [job] on this pool ([oneJob]: only if no job named [name] is already queued).  [CommonApp.shutdown] stops the app's
+ * pools while other threads may still be queueing work into them, and a stopped pool throws "Job issued while pool is stopped",
+ * which, uncaught, aborts the process.  Work issued to a stopped pool is moot, so drop it instead.  Returns false if dropped. */
+fun ThreadJobPool.laterUnlessStopped(name: String?, oneJob: Boolean = false, job: () -> Unit): Boolean
+{
+    try
+    {
+        if (oneJob) oneLater(name!!, job) else later(name, job)
+        return true
+    }
+    catch (e: IllegalStateException)
+    {
+        val st = poolState
+        if (st != ThreadJobPool.ProcessingState.STOPPING && st != ThreadJobPool.ProcessingState.STOPPED) throw e
+        LogIt.info(sourceLoc() + ": dropped job ${name ?: ""} issued to stopped pool ${this.name}")
+        return false
+    }
+}
+
+/** A dispatcher that runs on [pool] until [close], then sends any straggling work to [fallback] instead of throwing.
+ *
+ * [CommonApp.shutdown] closes the app's thread pool, but code outside [CommonApp.coMiscScope] can still be using
+ * [CommonApp.coMiscCtxt] (e.g. withContext(wallyApp?.coMiscCtxt)), and shutdown cannot wait for it.  A closed native pool
+ * throws from dispatch(), and when that dispatch is the *resume* of a suspended coroutine the throw lands on whatever
+ * thread resumed it, outside the coroutine (no try/catch in the coroutine can see it): the process aborts and the
+ * coroutine never completes.  Here such work instead finishes on [fallback] (IO, not Default: it has its own thread limit,
+ * so stragglers cannot starve Default's coroutines).  Coroutines in a cancelled scope just run their cancellation there. */
+class ShutdownSafeDispatcher(private val pool: CloseableCoroutineDispatcher, private val fallback: CoroutineDispatcher = Dispatchers.IO): CoroutineDispatcher()
+{
+    @kotlin.concurrent.Volatile
+    private var closed = false
+
+    override fun dispatch(context: CoroutineContext, block: Runnable)
+    {
+        if (closed) return fallback.dispatch(context, block)
+        try
+        {
+            pool.dispatch(context, block)
+        }
+        catch (e: IllegalStateException)
+        {
+            if (!closed) throw e  // a real failure, not the close() race
+            fallback.dispatch(context, block)
+        }
+    }
+
+    fun close()
+    {
+        closed = true
+        pool.close()
+    }
+
+    override fun toString(): String = "ShutdownSafe($pool)"
+}
+
 fun tlater(name: String?=null, job: ()->Unit)
 {
-    val jp = wallyApp?.threadJobPool
-    if (jp != null) // if its null we are exiting
-    {
-        // LogIt.info("Launching ${job} named ${jp?.wakey?.name} running threads: ${jp.allThreads.size} available: ${jp.availableThreads} jobs: ${jp.jobs.size}. Into: into ${jp} ")
-        jp.later(name, job)
-    }
+    // if its null we are exiting
+    wallyApp?.threadJobPool?.laterUnlessStopped(name, false, job)
 }
 
 fun onetlater(name: String, job: ()->Unit)
 {
-    val jp = wallyApp?.threadJobPool
-    if (jp != null)  // if its null we are exiting
-    {
-        // LogIt.info("Launching singleton ${job} named ${jp.wakey?.name} running threads: ${jp.allThreads.size} available: ${jp.availableThreads} jobs: ${jp.jobs.size}. Into: into ${jp} ")
-        jp.oneLater(name, job)
-    }
+    // if its null we are exiting
+    wallyApp?.threadJobPool?.laterUnlessStopped(name, true, job)
 }
 
+/** How many forwarded URLs a long poll connection remembers (see LongPollInfo.forwards); beyond this the oldest are forgotten */
+const val LONG_POLL_MAX_FORWARDS = 50
+
+/** A long poll reply that moves the connection to the URL that follows it (spec dpp.md, Wallet Connection) */
+const val LONG_POLL_FORWARD = "FORWARD"
+
+/** A long poll reply that opens another connection, to the URL that follows it, keeping this one (spec dpp.md, Wallet Connection) */
+const val LONG_POLL_SPLIT = "SPLIT"
+
+/** How many times a connection, and the connections split from it, may split (see LongPollInfo.splitsLeft) */
+const val LONG_POLL_MAX_SPLITS = 3
+
 @Serializable
-data class LongPollInfo(val proto: String, val hostPort: String, val cookie: String?, var active: Boolean = true, var lastPing: Long = 0)
+data class LongPollInfo(val proto: String, val hostPort: String, val cookie: String?, var active: Boolean = true, var lastPing: Long = 0,
+  /** The URLs this connection was forwarded to, most recent last: it polls the most recent.  "Q" goes back to the one before. */
+  val forwards: MutableList<String> = mutableListOf(),
+  /** The URL this connection was opened with, if it was split from another (otherwise it is made from [proto], [hostPort] and [cookie]) */
+  val baseUrl: String? = null,
+  /** How many more times this connection may split.  A split lowers it by one, and the new connection starts with the lowered value. */
+  var splitsLeft: Int = LONG_POLL_MAX_SPLITS,
+  /** The TDPP topic of the request that opened this connection, if any: it picks which registration's domain challenge is sent (see
+   * registeredDomainChallenge) */
+  val topic: String? = null)
 {
+    /** The URL this connection polls now: the most recent forward, or the original connection */
     fun url(): String
     {
+        forwards.lastOrNull()?.let { return it }
+        baseUrl?.let { return it }
         val cookieString = if (cookie != null) "?cookie=${cookie}" else ""
         val url = urlRoute() + cookieString
         return url
+    }
+
+    /** Move the connection to [url], forgetting the oldest forward if there are too many */
+    fun forward(url: String)
+    {
+        forwards.add(url)
+        while (forwards.size > LONG_POLL_MAX_FORWARDS) forwards.removeAt(0)
+    }
+
+    /**
+     * Where this connection is kept (AccessHandler's active connections): by the URL it was opened with (not where it was forwarded to).
+     * That includes its cookie, so a site's sessions (e.g. the same page open on a phone and a laptop) each have a connection.
+     */
+    fun key(): String = baseUrl ?: (urlRoute() + (if (cookie != null) "?cookie=${cookie}" else ""))
+
+    /** Go back to the URL before the current forward.  Returns false if there was no forward (the connection should end). */
+    fun back(): Boolean
+    {
+        if (forwards.isEmpty()) return false
+        forwards.removeAt(forwards.size - 1)
+        return true
     }
     fun urlRoute(): String
     {
@@ -117,6 +214,13 @@ val WALLY_DATA_VERSION = byteArrayOf(1, 0, 0)
 
 /** returns true if some old accounts existed */
 expect fun convertOldAccounts(): Boolean
+
+/**
+ * Tests only: keep this run's files (databases, and the log if it is not open yet) in the directory the test launch names, if it names
+ * one (on the JVM, the system property "wally.testDataDir", e.g. from gradle -PtestDataDir=/tmp/x), instead of the current directory.
+ * So test runs, for example on several hosts sharing this source tree, do not share (and corrupt) one set of databases.
+ */
+expect fun useTestDataDirectory()
 
 @Volatile var backgroundStop = false   // If true, tell the background loop to stop processing -- reset to false whenever we enter backgroundSync
 @Volatile var backgroundOnly = true    // Set to false when the GUI is launched so we know that the app is also in the foreground
@@ -186,6 +290,9 @@ fun cancelBackgroundSync()
 }
 
 
+/** The host part of [hostPort] (e.g. "example.com:7997" -> "example.com") */
+fun hostOf(hostPort: String): String = hostPort.split(":")[0]
+
 const val LONG_POLL_MAX_DISCONNECTED_AGE_MS = 1000 * 60 * 30  // 30 minutes in milliseconds
 
 const val ACCOUNT_STARTUP_STAGGER_MS = 75UL  // delay between starting each account at launch (#652)
@@ -197,26 +304,116 @@ class AccessHandler(val app: CommonApp)
     val sync: iMutex = Mutex()
     protected val activeLongPolls = mutableMapOf<String, LongPollInfo>()
 
-    fun startLongPolling(proto: String, hostPort: String, cookie: String?)
+    /** The hosts (without port) the wallet has an active connection to, for the UI to show */
+    val connectedHosts: MutableStateFlow<Set<String>> = MutableStateFlow(setOf())
+
+    /** Tell the platform which sites the wallet is now connected to (see walletConnectionsChanged) */
+    protected fun connectionsChanged()
+    {
+        val hosts = sync.synchronized { activeLongPolls.values.filter { it.active }.map { it.hostPort }.distinct() }
+        connectedHosts.value = hosts.map { hostOf(it) }.toSet()
+        try { walletConnectionsChanged(hosts) }
+        catch (e: Exception) { LogIt.info(sourceLoc() + ": cannot report the wallet's connections: $e") }
+    }
+
+    /**
+     * End every connection and forget them (Settings' Stop App), so that they are not restored the next time Wally starts: not even
+     * when it starts in the background (e.g. for its background sync).  Closing Wally otherwise (e.g. swiping it away) keeps them.
+     */
+    fun endAllConnections()
+    {
+        sync.synchronized {
+            for (lp in activeLongPolls.values) lp.active = false
+            activeLongPolls.clear()
+        }
+        saveLongPollInfo(true)
+        connectionsChanged()
+    }
+
+    /**
+     * End every connection to [host] (port ignored), including connections split from them, and forget them (the user disconnected).
+     * A poll in flight finishes but is not repeated.  Returns true if any connection was ended.
+     */
+    fun disconnect(host: String): Boolean
+    {
+        val h = hostOf(host)
+        val ended = sync.synchronized {
+            val matches = activeLongPolls.entries.filter { hostOf(it.value.hostPort) == h }
+            for (m in matches)
+            {
+                m.value.active = false
+                activeLongPolls.remove(m.key)
+            }
+            matches.any()
+        }
+        if (ended)
+        {
+            saveLongPollInfo(true)
+            connectionsChanged()
+        }
+        return ended
+    }
+
+    /**
+     * Connect to [hostPort] (a long poll), for the session [cookie].  [topic]: that of the request that asked for the connection, if any.
+     * Each session (cookie) of a site has its own connection (spec dpp.md, Wallet behavior): a connection for another session of the
+     * same site is kept.  Only a connection for this same session is replaced.
+     */
+    fun startLongPolling(proto: String, hostPort: String, cookie: String?, topic: String? = null)
     {
         val lpInfo = sync.synchronized()
         {
-            if (activeLongPolls.contains(hostPort))
-            {
-                LogIt.info("Already long polling to $hostPort, replacing it with a new long poll.")
-                activeLongPolls[hostPort]?.active = false
+            val info = LongPollInfo(proto, hostPort, cookie, topic = topic)
+            activeLongPolls[info.key()]?.let {
+                LogIt.info("Already long polling ${info.key()}, replacing it with a new long poll.")
+                it.active = false
             }
-            activeLongPolls.put(hostPort, LongPollInfo(proto, hostPort, cookie))
-            activeLongPolls[hostPort]!!
+            activeLongPolls[info.key()] = info
+            info
         }
+        connectionsChanged()
         app.later { longPolling(lpInfo) }
     }
 
-    protected fun endLongPolling(hostPort: String)
+    /**
+     * Open a connection to [url], split from [from] (a "SPLIT" reply), unless [from] may not split any more or a connection is already
+     * polling [url].  Returns true if it was opened: then [from]'s splits left go down by one, and the new connection
+     * starts with that many.
+     */
+    fun split(from: LongPollInfo, url: String): Boolean
+    {
+        if (from.splitsLeft <= 0) return false
+        val u = try { Uri.parse(url) } catch (e: Exception) { return false }
+        val host = u.host ?: return false
+        val proto = u.scheme ?: return false
+        val hostPort = if (u.port == -1) host else "$host:${u.port}"
+        val child = sync.synchronized()
+        {
+            // Already polling this URL (a split, or any connection now at it): nothing to do.  Another URL on the same site is a new connection.
+            if (activeLongPolls.values.any { it.active && (it.url() == url) }) return@synchronized null
+            from.splitsLeft -= 1
+            val c = LongPollInfo(proto, hostPort, null, baseUrl = url, splitsLeft = from.splitsLeft, topic = from.topic)
+            activeLongPolls[c.key()] = c
+            c
+        } ?: return false
+        connectionsChanged()
+        app.later { longPolling(child) }
+        return true
+    }
+
+    /** [lpInfo] has ended: forget it (unless it was already replaced by a new connection) */
+    protected fun endLongPolling(lpInfo: LongPollInfo)
     {
         sync.synchronized {
-            activeLongPolls.remove(hostPort)
+            if (activeLongPolls[lpInfo.key()] === lpInfo) activeLongPolls.remove(lpInfo.key())
         }
+        connectionsChanged()
+    }
+
+    /** The active connection now polling [url], if any (e.g. one split to it) */
+    fun connectionPolling(url: String): LongPollInfo?
+    {
+        return sync.synchronized { activeLongPolls.values.firstOrNull { it.active && (it.url() == url) } }
     }
 
     fun saveLongPollInfo(force: Boolean = false)
@@ -246,12 +443,14 @@ class AccessHandler(val app: CommonApp)
                 val tooOld = epochMilliSeconds() - LONG_POLL_MAX_DISCONNECTED_AGE_MS
                 for (a in alps)
                 {
+                    // (Kept by its key: older versions kept a connection by its host)
+                    val key = a.value.key()
                     sync.synchronized {
-                        if (!activeLongPolls.contains(a.key))  // We are not already connected
+                        if (!activeLongPolls.contains(key))  // We are not already connected
                         {
                             if (a.value.active && (a.value.lastPing > tooOld))  // We last connected to this long poll recently
                             {
-                                activeLongPolls[a.key] = a.value  // add it to our active list
+                                activeLongPolls[key] = a.value  // add it to our active list
                                 app.later { longPolling(a.value, quietStart = true) }  // Start polling
                             }
                         }
@@ -259,35 +458,28 @@ class AccessHandler(val app: CommonApp)
                 }
             }
             saveLongPollInfo()
+            connectionsChanged()
         }
     }
 
-    /** Searches for an active connection to this host.  If the host is provided without a port, any connection to that host is used
-     * */
-    fun activeTo(host: String): LongPollInfo?
+    /**
+     * An active connection to [host] (not one split from another: those are found by their URL, see [connectionPolling]).  A host with a
+     * port must match it, preferably; one without matches any port.  With [cookie], only a connection for that session matches (a site may
+     * have several, one per session); without, any of them.
+     */
+    fun activeTo(host: String, cookie: String? = null): LongPollInfo?
     {
-        if (host.contains(":") )
-        {
-            val lpi = activeLongPolls[host]
-            if (lpi != null && lpi.active) return activeLongPolls[host]
+        val candidates = sync.synchronized {
+            activeLongPolls.values.filter { it.active && (it.baseUrl == null) && ((cookie == null) || (it.cookie == cookie)) }
         }
-        // Search for only host (not port)
-        for (lpi in activeLongPolls)
-        {
-            if (lpi.value.hostPort.split(":")[0] == host.split(":")[0])
-            {
-                if (lpi.value.active)
-                    return lpi.value
-            }
-        }
-        return null
+        if (host.contains(":")) candidates.firstOrNull { it.hostPort == host }?.let { return it }
+        return candidates.firstOrNull { hostOf(it.hostPort) == hostOf(host) }
     }
 
     protected suspend fun longPolling(lpInfo: LongPollInfo, quietStart: Boolean = false)
     {
         var connectProblems = 0
-        val cookieString = if (lpInfo.cookie != null) "?cookie=${lpInfo.cookie}" else ""
-        val url = lpInfo.proto + "://" + lpInfo.hostPort + "/_lp" + cookieString
+        var url = lpInfo.url()  // Changes when the connection is forwarded, or goes back
 
 
         val client = GetHttpClient(timeoutInMs=60000)
@@ -300,7 +492,10 @@ class AccessHandler(val app: CommonApp)
             try
             {
                 LogIt.info(sourceLoc() + ": Long poll to $url begin.")
-                val response: HttpResponse = client.get(url + "&i=${count}") {}
+                // Connecting (the first poll, i=0): give a site this wallet is registered with its domain challenge, so that it can prove
+                // its control of assets from now on (spec dpp.md, Registration Response), even in a session other than the one it registered in
+                val chal = if (count == 0) domainChallengeParam(url, lpInfo.topic) else ""
+                val response: HttpResponse = client.get(url + (if (url.contains("?")) "&" else "?") + "i=${count}" + chal) {}
                 val respText = response.bodyAsText()
                 connectProblems = 0
 
@@ -311,7 +506,7 @@ class AccessHandler(val app: CommonApp)
                     // You can get NotFound if you scan an old QR code
                     // don't show this if we are just starting up quietly
                     if (!(quietStart && count<5)) displayWarning(i18n(S.refreshQR))
-                    endLongPolling(lpInfo.hostPort)
+                    endLongPolling(lpInfo)
                     return
                 }
 
@@ -321,12 +516,41 @@ class AccessHandler(val app: CommonApp)
                     if (!quietStart) displaySuccess(S.connectionEstablished)
                     lpInfo.lastPing = epochMilliSeconds()
                 }
+                else if (respText.startsWith(LONG_POLL_FORWARD) && respText.substring(LONG_POLL_FORWARD.length).isNotBlank())
+                {
+                    // Poll this URL instead, from the start (i=0), remembering where we were (see "Q")
+                    val to = respText.substring(LONG_POLL_FORWARD.length).trim()
+                    LogIt.info(sourceLoc() + ": Long poll to $url forwarded to $to.")
+                    lpInfo.lastPing = epochMilliSeconds()
+                    lpInfo.forward(to)
+                    url = lpInfo.url()
+                    count = -1  // the count += 1 below makes the next poll i=0
+                    saveLongPollInfo(true)
+                }
+                else if (respText.startsWith(LONG_POLL_SPLIT) && respText.substring(LONG_POLL_SPLIT.length).isNotBlank())
+                {
+                    // Also poll this URL, as a separate connection; this one carries on
+                    val to = respText.substring(LONG_POLL_SPLIT.length).trim()
+                    lpInfo.lastPing = epochMilliSeconds()
+                    if (split(lpInfo, to)) LogIt.info(sourceLoc() + ": Long poll to $url split to $to (${lpInfo.splitsLeft} splits left).")
+                    else LogIt.info(sourceLoc() + ": Long poll to $url not split to $to (already connected, or no splits left).")
+                    saveLongPollInfo(true)
+                }
+                else if ((respText == "Q") && lpInfo.back())
+                {
+                    // Quit a forwarded connection: go back to the URL it was forwarded from, from the start (i=0)
+                    LogIt.info(sourceLoc() + ": Long poll to $url ended (server request), returning to ${lpInfo.url()}.")
+                    lpInfo.lastPing = epochMilliSeconds()
+                    url = lpInfo.url()
+                    count = -1  // the count += 1 below makes the next poll i=0
+                    saveLongPollInfo(true)
+                }
                 else if (respText == "Q")
                 {
                     LogIt.info(sourceLoc() + ": Long poll to $url ended (server request).")
                     // don't show this if we are just starting up quietly
                     if (!(quietStart && count<5)) displaySuccess(S.connectionClosed)
-                    endLongPolling(lpInfo.hostPort)
+                    endLongPolling(lpInfo)
                     return // Server tells us to quit long polling
                 }
                 // error 503: This is a typical response from apache if the underlying server goes down
@@ -335,7 +559,7 @@ class AccessHandler(val app: CommonApp)
                     LogIt.info(sourceLoc() + ": Long poll to $url ended (server returned 503).")
                     // don't show this if we are just starting up quietly
                     if (!(quietStart && count<5)) displayWarning(i18n(S.connectionClosed))
-                    endLongPolling(lpInfo.hostPort)
+                    endLongPolling(lpInfo)
                     return // Server tells us to quit long polling
                 }
                 else if (respText != "")
@@ -357,7 +581,7 @@ class AccessHandler(val app: CommonApp)
                 if (connectProblems > 600)
                 {
                     LogIt.info(sourceLoc() + ": Long poll to $url connection exception $e, stopping.")
-                    endLongPolling(lpInfo.hostPort)
+                    endLongPolling(lpInfo)
                     return
                 }
                 LogIt.info(sourceLoc() + ": Long poll to $url connection exception $e, retry count $connectProblems.")
@@ -372,7 +596,7 @@ class AccessHandler(val app: CommonApp)
                 delay(500)
         }
         LogIt.info(sourceLoc() + ": Long poll to ${lpInfo.hostPort} ($url) ended (done).")
-        endLongPolling(lpInfo.hostPort)
+        endLongPolling(lpInfo)
     }
 }
 
@@ -385,7 +609,7 @@ open class CommonApp(val runningTests: Boolean)
 
     val accessHandler = AccessHandler(this)
 
-    private val coMiscDispatcher = newFixedThreadPoolContext(8, "app")
+    private val coMiscDispatcher = ShutdownSafeDispatcher(newFixedThreadPoolContext(8, "app"))
     val coMiscCtxt: CoroutineContext = coMiscDispatcher
     val coMiscScope: CoroutineScope = kotlinx.coroutines.CoroutineScope(coMiscCtxt + SupervisorJob())
 
@@ -441,6 +665,7 @@ open class CommonApp(val runningTests: Boolean)
         if (runningTests)
         {
             runningTheTests = true
+            useTestDataDirectory()
             TEST_PREF = "test_"
             forTestingDoNotAutoCreateWallets = true
             dbPrefix = "test_"
@@ -611,14 +836,25 @@ open class CommonApp(val runningTests: Boolean)
      * Launching into these threads means your task will outlast the activity it was launched in */
     fun later(fn: suspend () -> Unit): Unit
     {
-        launch(coMiscScope) {
-            try
-            {
-                fn()
-            } catch (e: Exception) // Uncaught exceptions will end the app
-            {
-                handleThreadException(e)
+        // After shutdown() the scope is cancelled and its dispatcher closed: a closed native dispatcher throws on dispatch
+        // (even for a coroutine born cancelled), so drop the work rather than abort whatever thread is issuing it.
+        if (isShutDown) return
+        try
+        {
+            launch(coMiscScope) {
+                try
+                {
+                    fn()
+                } catch (e: Exception) // Uncaught exceptions will end the app
+                {
+                    handleThreadException(e)
+                }
             }
+        }
+        catch (e: IllegalStateException)
+        {
+            if (!isShutDown) throw e
+            LogIt.info(sourceLoc() + ": dropped coroutine launched during app shutdown")
         }
     }
 
@@ -725,13 +961,20 @@ open class CommonApp(val runningTests: Boolean)
                 // When deep linking from native camera that is currently only supported on iOS, and handling the
                 // String content from the QR code navigating directly to the desired screen is enough.
                 // I don't think we need an external GUI drive to do this now that nav is a global variable
+                val toAddress = chainToURI[whichChain] + ":" + uri.body()
+                // The user must decide whether to pay: if this came while Wally is in the background (e.g. a connected site sent it),
+                // a notification brings them to the send screen
                 nav.go(
                   screen = ScreenId.Send,
                   data = SendScreenNavParams(
-                    toAddress = chainToURI[whichChain] + ":" + uri.body(),
+                    toAddress = toAddress,
                     amount = amt,
                     note = note
-                  )
+                  ),
+                  notifyTitle = S.PaymentRequest,
+                  // e.g. "1,000.00 tNEX Payment Request", to the address
+                  notifyTitleText = amt?.let { i18n(S.TpPayNotifTitle) % mapOf("amt" to "${formatAmount(it, whichChain)} ${chainToCurrencyCode[whichChain] ?: ""}") },
+                  notifyContent = toAddress
                 )
 
             }
@@ -1452,6 +1695,7 @@ open class CommonApp(val runningTests: Boolean)
         if (notInUIscope === coMiscScope) notInUIscope = null
         coMiscScope.cancel()
         threadJobPool.stop()
+        assetManager.loadPool.stop()
         // Closing the dispatcher under a coroutine that is still resuming crashes it on iOS
         val job = coMiscScope.coroutineContext[Job]
         val deadline = millinow() + 5000

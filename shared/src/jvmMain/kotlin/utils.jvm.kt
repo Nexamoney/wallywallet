@@ -31,10 +31,10 @@ import java.net.URI
 
 private val LogIt = GetLog("BU.utils.jvm")
 
-actual fun notify(title: String?, content: String, onlyIfBackground: Boolean): Int
-{
-    return -1
-}
+actual fun setInfoNotificationsQuiet(quiet: Boolean) {}
+
+actual fun notify(title: String?, content: String, onlyIfBackground: Boolean, replace: Boolean, informational: Boolean, approve: (() -> Boolean)?): Int =
+  jvmNotify(title ?: i18n(S.app_long_name), content, informational)
 
 actual fun denotify(id: Int): Boolean
 {
@@ -89,6 +89,14 @@ actual fun makeImageBitmap(imageBytes: ByteArray, width: Int, height: Int,scaleM
 }
 
 // the platform release did not exist so no possibility of old accounts
+actual fun useTestDataDirectory()
+{
+    val dir = System.getProperty("wally.testDataDir")?.takeIf { it.isNotBlank() } ?: return
+    java.io.File(dir).mkdirs()
+    // libnexakotlin (JVM) opens every database, and its log, at this prefix
+    org.nexa.libnexakotlin.dataDirectory = if (dir.endsWith("/")) dir else "$dir/"
+}
+
 actual fun convertOldAccounts(): Boolean
 {
     return false
@@ -311,4 +319,13 @@ actual fun requestInAppReview() {}
 actual fun toggleMeditationCamouflage(enable: Boolean)
 {
     // TODO: Implement
+}
+
+/** Nothing to do here: only Android stops an app's connections while another app is in front */
+actual fun walletConnectionsChanged(hosts: List<String>) {}
+
+actual fun stopApp()
+{
+    try { wallyApp?.accessHandler?.endAllConnections() } catch (e: Exception) { LogIt.info("cannot end the connections: $e") }
+    kotlin.system.exitProcess(0)
 }

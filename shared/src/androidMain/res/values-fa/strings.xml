@@ -514,6 +514,8 @@
     <string name="TpAssetInfoNotXfer">پذیرش این درخواست فقط اطلاعات مالکیت شما را به سرویس می‌دهد. هیچ انتقالی را مجاز نمی‌کند.</string>
     <string name="TpAssetInfoAsk">می‌خواهد ببیند چه دارایی‌هایی دارید</string>
     <string name="TpAssetsYouOwn">دارایی‌های شما</string>
+    <string name="TpAssetAdminAsk">می‌خواهد ببیند چه دارایی‌هایی را مدیریت می‌کنید</string>
+    <string name="TpAssetsYouAdminister">دارایی‌هایی که مدیریت می‌کنید</string>
     <string name="ForAFeeOf" formatted="false">شامل کارمزد %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">و تبادل توکن (ارسال %tokSnd، دریافت %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal نوع توکن آشکار می‌شود (به خودتان پرداخت می‌شود تا مالکیت آن‌ها اثبات شود).</string>
@@ -616,8 +618,6 @@
     <string name="Price">قیمت</string>
     <string name="NexaPrice">قیمت Nexa را وارد کنید</string>
     <string name="AssetAmountName" formatted="false">شما %amount %assetName دارید</string>
-    <string name="scanToBuyOne">برای خرید %name اسکن کنید</string>
-    <string name="scanToBuySeveral">برای خرید %amount %name اسکن کنید</string>
     <string name="nexaOfferAmount" formatted="false">به مبلغ %amount NEXA</string>
     <string name="purchaseComplete">خرید کامل شد</string>
     <string name="setTheNexaPrice">تعیین قیمت Nexa</string>
@@ -770,4 +770,82 @@
     <string name="scanToBuy">برای خرید اسکن کنید</string>
     <string name="nftFilesPerm">دسترسی به فایل‌های دارایی</string>
     <string name="signReservedMessage">امضا رد شد: از این پیام می‌توان برای ورود به یک سایت به جای شما استفاده کرد</string>
+    <string name="title_activity_asset_info">اطلاعات مالکیت</string>
+    <string name="TpOwnAssetInfo">درخواست‌هایی برای نشان دادن مالکیت دارایی‌های این سرویس؟</string>
+    <string name="TpOtherAssetInfo">درخواست‌هایی برای نشان دادن مالکیت دارایی‌های دیگر؟</string>
+    <string name="IdentityNotifDetail" formatted="false">برای %domain در حساب %account</string>
+    <string name="IdentityNotifDomain" formatted="false">برای %domain</string>
+    <string name="WalletConnectionNotifTitle">متصل</string>
+    <string name="WalletConnectionNotif" formatted="false">متصل به %sites</string>
+    <string name="TpRegistrationNotif">درخواست ثبت‌نام در سرویس</string>
+    <string name="TpAddressNotif">درخواست آدرس</string>
+    <string name="TpShareNotif">درخواست اشتراک‌گذاری</string>
+    <string name="TpServiceRequestNotif">درخواست سرویس</string>
+    <string name="TpRequestRejected" formatted="false">%op رد شد</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">اعلان برای درخواست‌هایی که خودکار پذیرفته شده‌اند</string>
+    <string name="TpPayNotifTitle" formatted="false">درخواست پرداخت %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">به %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">%num نوع دارایی</string>
+    <string name="TpDomainPublishedAssets">دارایی‌های منتشرشدهٔ دامنه</string>
+    <string name="TpNoPublishedAssets">این سرویس کنترل هیچ دارایی‌ای را اثبات نکرده است.</string>
+    <string name="TpAssetAuthorityProofNotif">اثبات اختیار دارایی</string>
+    <string name="TpAssetAuthorityProofRequestNotif">درخواست اثبات اختیار دارایی</string>
+    <string name="TpProvedAuthorities" formatted="false">%num اختیار دارایی اثبات شد</string>
+    <string name="TpNoAuthoritiesToProve">این کیف پول هیچ اختیار دارایی منطبقی ندارد</string>
+    <string name="TpProofProvesNothing">این اثبات برای این کیف پول معتبر نیست، یا اختیارات آن دیگر وجود ندارد</string>
+    <string name="TpNoChallenge">چالشی برای اثبات وجود ندارد: ابتدا در این سرویس ثبت‌نام کنید</string>
+    <string name="ServiceConfiguration">پیکربندی سرویس</string>
+    <string name="TpActivity">فعالیت</string>
+    <string name="TpActivityDay">روز</string>
+    <string name="TpActivityWeek">هفته</string>
+    <string name="TpActivityMonth">ماه</string>
+    <string name="TpNoActivity">هیچ</string>
+    <string name="TpToday" formatted="false">امروز: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">هزینه (%period): %cur از %max</string>
+    <string name="TpResetAndAccept">بازنشانی دوره و پذیرش</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op به‌صورت خودکار تأیید شد</string>
+    <string name="TpApproveFailed" formatted="false">تأیید %op ممکن نشد</string>
+    <string name="NotifApprove">تأیید</string>
+    <string name="NotifRequestWord">درخواست</string>
+    <string name="NotifAcceptedWord">پذیرفته شد</string>
+    <string name="NotifActivityGroup">فعالیت Wally</string>
+    <string name="QuietInfoNotifications">اعلان‌های اطلاعاتی بی‌صدا</string>
+    <string name="NotifUnlockToApprove">برای تأیید، قفل گوشی را باز کنید</string>
+    <string name="TpAutoPaid" formatted="false">%amt پرداخت شد</string>
+    <string name="TpAutoSignedTx" formatted="false">تراکنشی با هزینهٔ %amt امضا شد</string>
+    <string name="TpAutoSharedAssets" formatted="false">سوابق مالکیت %num دارایی به اشتراک گذاشته شد</string>
+    <string name="TpAutoSharedAddress">یک آدرس دریافت به اشتراک گذاشته شد</string>
+    <string name="TpAutoAcceptTx">تراکنش به‌صورت خودکار تأیید شد</string>
+    <string name="TpAutoAcceptPayment" formatted="false">پرداخت %amt به‌صورت خودکار تأیید شد</string>
+    <string name="SummaryAssets" formatted="false">%num دارایی</string>
+    <string name="SummaryOneAsset" formatted="false">%num دارایی</string>
+    <string name="SummaryAssetUnknown">دارایی</string>
+    <string name="TpDeniedByServiceSettings">تنظیمات شما برای این سرویس اجازهٔ این کار را نمی‌دهد</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally از این درخواست پشتیبانی نمی‌کند (%path)</string>
+    <string name="TpEnableAutomatic">فعال‌سازی</string>
+    <string name="TpIncreaseLimit">افزایش</string>
+    <string name="TpIgnoredRepeatRegistration">ثبت‌نام تکراری نادیده گرفته شد</string>
+    <string name="TpWas" formatted="false">(قبلاً %amt)</string>
+    <string name="TpAcceptChanges">پذیرش تغییرات</string>
+    <string name="MessageSignatureRequest">درخواست امضای پیام</string>
+    <string name="IdRequired">الزامی</string>
+    <string name="IdOptional">اختیاری</string>
+    <string name="RequestedInformation">اطلاعات درخواستی</string>
+    <string name="IdProvideInfo">ارائهٔ اطلاعات</string>
+    <string name="IdInfoNeeded">این سرویس به اطلاعاتی نیاز دارد که هنوز ارائه نکرده‌اید</string>
+    <string name="LoginRequest">درخواست ورود</string>
+    <string name="InformationRequest">درخواست اطلاعات</string>
+    <string name="IdPhone">تلفن</string>
+    <string name="IdBirthday">تاریخ تولد</string>
+    <string name="IdAvatar">آواتار</string>
+    <string name="IdAttestations">گواهی‌ها</string>
+    <string name="CommonIdentityInfo">اطلاعات هویت مشترک</string>
+    <string name="DomainIdentityInfo" formatted="false">اطلاعات هویت برای %domain</string>
+    <string name="TpEditableAmounts">مبالغ را شما انتخاب می‌کنید</string>
+    <string name="TpSendingAssets">در حال ارسال دارایی‌ها</string>
+    <string name="TpNotEnoughFunds">موجودی در دسترس کافی نیست</string>
+    <string name="TpEnterAmountsToSend">مبالغ ارسالی را وارد کنید</string>
+    <string name="TpNotEnoughAssets" formatted="false">کافی نیست! حساب فقط %amounts دارد</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt از %assetName</string>
 </resources>

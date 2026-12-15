@@ -398,6 +398,39 @@ class ActionPermissionScreensTest : WallyUiTestBase()
         }
     }
 
+    /** The "Will Not Automatically Sign Because" card: a reason with a fix has its button, and when the last reason is fixed the card goes */
+    @Test
+    fun whyNotAutoCardGoesWhenEveryReasonIsFixed()
+    {
+        val account = mockAccount()
+        setSelectedAccount(account)
+        runComposeUiTest {
+            val tp = sendToSession()
+            tp.pill.account.value = account
+            tp.askReasons.clear()
+            tp.askReasons.add(i18n(S.TpAutomaticDisabled))
+            tp.askReasons.add(i18n(S.TpExceededMaxPer))
+            tp.askFixes[i18n(S.TpAutomaticDisabled)] = TdppAskFix.EnableAutomatic
+            tp.askFixes[i18n(S.TpExceededMaxPer)] = TdppAskFix.RaiseMaxPer(123456L)
+            setContent { SendToPermScreen(tp, ScreenNav()) }
+            settle()
+
+            onNodeWithTag("TpWhyNotAuto").assertIsDisplayed()
+            onNodeWithText(i18n(S.TpEnableAutomatic)).assertIsDisplayed()
+            onNodeWithText(i18n(S.TpIncreaseLimit)).assertIsDisplayed()
+
+            onNodeWithTag("TpAskFix0").performClick()
+            settle()
+            onNodeWithText(i18n(S.TpAutomaticDisabled)).assertDoesNotExist()
+            onNodeWithTag("TpWhyNotAuto").assertIsDisplayed()  // a reason is left
+
+            onNodeWithTag("TpAskFix1").performClick()
+            settle()
+            onNodeWithTag("TpWhyNotAuto").assertDoesNotExist()
+            onNodeWithText(i18n(S.TpWhyNotAuto)).assertDoesNotExist()
+        }
+    }
+
     @Test
     fun sendToPermScreenTest()
     {

@@ -1,5 +1,6 @@
 package info.bitcoinunlimited.www.wally
 
+import androidx.core.app.NotificationCompat
 import android.app.Activity
 import android.app.ActivityManager
 import android.content.ClipData
@@ -52,27 +53,76 @@ import kotlin.coroutines.resume
 var notificationId = -1
 private val LogIt = GetLog("BU.wally.utils_android")
 
-actual fun notify(title: String?, content: String, onlyIfBackground: Boolean): Int
+actual fun setInfoNotificationsQuiet(quiet: Boolean)
+{
+    wallyAndroidApp?.setInfoNotificationsQuiet(quiet)
+}
+
+actual fun notify(title: String?, content: String, onlyIfBackground: Boolean, replace: Boolean, informational: Boolean, approve: (() -> Boolean)?): Int
 {
     val t = title ?: i18n(S.app_long_name)
     val app = wallyAndroidApp
-    if (app != null)
+    if ((app != null) && !app.visible())
     {
-        if (!app.visible())
-        {
-            val intent = Intent(wallyAndroidApp, ComposeActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-            // The app, not an activity: there may be none (backgrounded, or device tests)
-            notificationId = app.notify(intent, t, content, app, overwrite = notificationId)
+        val intent = Intent(wallyAndroidApp, ComposeActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_RETURN_TO_PRIOR_APP, true)
         }
+        // The app, not an activity: there may be none (backgrounded, or device tests).
+        // High priority: it pops up over the app in front (e.g. the browser of a connected site whose request needs the user)
+        // Only telling the user something: quiet and grouped (its own notification, whatever [replace] says)
+        if (informational) return app.notifyInformational(intent, t, content, app)
+        val nid = app.notify(intent, t, content, app, overwrite = if (replace) notificationId else -1, priority = NotificationCompat.PRIORITY_HIGH,
+          approve = approve)
+        if (!replace) return nid  // its own notification: the replaceable one is left as it is
+        notificationId = nid
     }
-    return notificationId
+    return if (replace) notificationId else -1
+}
+
+/** Settings' Stop App: end Wally, and forget its connections, so that they are not reconnected when it starts again */
+actual fun stopApp()
+{
+    LogIt.info(sourceLoc() + ": stopping Wally (developer's Stop App)")
+    try { wallyApp?.accessHandler?.endAllConnections() } catch (e: Exception) { LogIt.info(sourceLoc() + ": cannot end its connections: $e") }
+    endProcess()
+}
+
+/**
+ * Wally was swiped away (see CLOSE_WALLY_WHEN_SWIPED_AWAY): end it, but keep its connections, so that they reconnect when it starts again
+ * (AccessHandler.restoreLongPolling).  Only Stop App forgets them.
+ */
+fun closeAppKeepingConnections()
+{
+    LogIt.info(sourceLoc() + ": closing Wally; its connections are kept, to reconnect when it starts again")
+    try { wallyApp?.accessHandler?.saveLongPollInfo(true) } catch (e: Exception) { LogIt.info(sourceLoc() + ": cannot save its connections: $e") }
+    endProcess()
+}
+
+/** Stop the connection service, take Wally out of the recent apps (so it looks closed), and end the process (so it starts afresh) */
+private fun endProcess()
+{
+    wallyAndroidApp?.let { WalletConnectionService.update(it, listOf()) }
+    currentActivity?.let { a -> try { a.finishAndRemoveTask() } catch (e: Exception) {} }
+    android.os.Process.killProcess(android.os.Process.myPid())
+}
+
+actual fun walletConnectionsChanged(hosts: List<String>)
+{
+    val app = wallyAndroidApp ?: return
+    WalletConnectionService.update(app, hosts)
 }
 
 actual fun denotify(id: Int): Boolean
 {
     if (id == -1) return false
+    // Approved from the notification itself (which leaves the request's screen): it stays, to say so, and removes itself after
+    if (NotificationApprovals.isApproving(id))
+    {
+        if (notificationId == id) notificationId = -1
+        return true
+    }
+    NotificationApprovals.forget(id)  // the user dealt with the request some other way
     wallyAndroidApp?.denotify(id)
     if (notificationId == id) notificationId = -1
     return true
@@ -102,6 +152,9 @@ actual fun makeImageBitmap(imageBytes: ByteArray, width: Int, height: Int, scale
     val sbmp = Bitmap.createScaledBitmap(imIn, newWidth, newHeight, true)
     return sbmp.asImageBitmap()
 }
+
+/** Each app has its own data directory on this platform already */
+actual fun useTestDataDirectory() {}
 
 actual fun convertOldAccounts(): Boolean
 {
@@ -201,6 +254,7 @@ fun AlertLevel.color(): Color
         level >= AlertLevel.ERROR.level -> colorError
         level >= AlertLevel.WARN.level -> colorWarning
         level >= AlertLevel.NOTICE.level -> colorNotice
+        level >= AlertLevel.SUCCESS.level -> colorNotice  // (not white: the title is white)
         else -> Color.White
     }
 }

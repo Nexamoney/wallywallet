@@ -112,6 +112,7 @@ internal fun setupTestEnv(openAllAccounts:Boolean = true)
     if (wallyApp == null)
     {
         LogIt.info(sourceLoc() + ": initializing libnexa")
+        useTestDataDirectory()  // before anything opens a database
         initializeLibNexa()
         org.nexa.libnexakotlin.contracts.initializeTimeLockVaultLibrary()
         BLOCKCHAIN_LOGGING = true

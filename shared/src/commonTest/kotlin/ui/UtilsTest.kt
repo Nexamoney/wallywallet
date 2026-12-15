@@ -40,6 +40,8 @@ import org.nexa.assets.AssetPerAccount
 import org.nexa.assets.NexaNFTv2
 import org.nexa.libnexakotlin.Bip44Wallet
 import org.nexa.libnexakotlin.Blockchain
+import org.nexa.libnexakotlin.BchBlockHeaderDb
+import org.nexa.libnexakotlin.NexaBlockHeaderDb
 import org.nexa.libnexakotlin.Callbacker
 import org.nexa.libnexakotlin.ChainSelector
 import org.nexa.libnexakotlin.CnxnMgr
@@ -308,6 +310,18 @@ fun deleteMockAccountDbs()
     {
         try { chain.db.close() }
         catch (e: Exception) { LogIt.info("could not close mock account db $name: $e") }
+        // libnexakotlin's NexaBlockHeaderDb/BchBlockHeaderDb.close() are no-ops, so the SQLite connection (5 fds) stayed open
+        // for every mock account; on iOS that ran the test process past FD_SETSIZE.  Close the driver directly.
+        try
+        {
+            when (val db = chain.db)
+            {
+                is NexaBlockHeaderDb -> db.sql.close()
+                is BchBlockHeaderDb -> db.sql.close()
+                else -> {}
+            }
+        }
+        catch (e: Exception) { LogIt.info("could not close mock account db driver $name: $e") }
         deleteDatabase(name)
     }
     mockAccountChains.clear()

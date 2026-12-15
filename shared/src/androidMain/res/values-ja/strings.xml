@@ -514,6 +514,8 @@
     <string name="TpAssetInfoNotXfer">このリクエストを承諾しても、所有権に関する情報がサービスに提供されるだけです。送金を許可するものではありません。</string>
     <string name="TpAssetInfoAsk">保有しているアセットの確認を求めています</string>
     <string name="TpAssetsYouOwn">保有アセット</string>
+    <string name="TpAssetAdminAsk">管理しているアセットの確認を求めています</string>
+    <string name="TpAssetsYouAdminister">管理アセット</string>
     <string name="ForAFeeOf" formatted="false">手数料 %fee %units を含みます</string>
     <string name="TpExchangingTokens" formatted="false">トークンを交換します（送金 %tokSnd、受取 %tokRcv）。</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal種類のトークンが開示されます（自分宛てに送金し、所有を証明します）。</string>
@@ -616,8 +618,6 @@
     <string name="Price">価格</string>
     <string name="NexaPrice">Nexa価格を入力</string>
     <string name="AssetAmountName" formatted="false">%amount %assetNameを保有しています</string>
-    <string name="scanToBuyOne">スキャンして%nameを購入</string>
-    <string name="scanToBuySeveral">スキャンして%amount %nameを購入</string>
     <string name="nexaOfferAmount" formatted="false">%amount NEXAで</string>
     <string name="purchaseComplete">購入完了</string>
     <string name="setTheNexaPrice">Nexa価格を設定</string>
@@ -770,4 +770,82 @@
     <string name="scanToBuy">スキャンして購入</string>
     <string name="nftFilesPerm">アセットファイルへのアクセス</string>
     <string name="signReservedMessage">署名を拒否しました：このメッセージはあなたとしてサイトにログインするために使われる可能性があります</string>
+    <string name="title_activity_asset_info">所有権情報</string>
+    <string name="TpOwnAssetInfo">このサービスのアセットの所有証明を要求しますか？</string>
+    <string name="TpOtherAssetInfo">他のアセットの所有証明を要求しますか？</string>
+    <string name="IdentityNotifDetail" formatted="false">%domain 用（アカウント %account）</string>
+    <string name="IdentityNotifDomain" formatted="false">%domain 用</string>
+    <string name="WalletConnectionNotifTitle">接続済み</string>
+    <string name="WalletConnectionNotif" formatted="false">%sites に接続済み</string>
+    <string name="TpRegistrationNotif">サービス登録リクエスト</string>
+    <string name="TpAddressNotif">アドレスリクエスト</string>
+    <string name="TpShareNotif">共有リクエスト</string>
+    <string name="TpServiceRequestNotif">サービスリクエスト</string>
+    <string name="TpRequestRejected" formatted="false">%op を拒否しました</string>
+    <string name="TpRequestDetail" formatted="false">%domain：%what</string>
+    <string name="TpNotifyAutoAccept">自動承認されたリクエストを通知する</string>
+    <string name="TpPayNotifTitle" formatted="false">%amt の支払いリクエスト</string>
+    <string name="TpPayNotifDetail" formatted="false">%domain 宛て</string>
+    <string name="SummaryAssetTypes" formatted="false">%num 種類のアセット</string>
+    <string name="TpDomainPublishedAssets">ドメインが公開しているアセット</string>
+    <string name="TpNoPublishedAssets">このサービスはどのアセットの管理も証明していません。</string>
+    <string name="TpAssetAuthorityProofNotif">アセット権限の証明</string>
+    <string name="TpAssetAuthorityProofRequestNotif">アセット権限の証明リクエスト</string>
+    <string name="TpProvedAuthorities" formatted="false">%num 件のアセット権限を証明しました</string>
+    <string name="TpNoAuthoritiesToProve">このウォレットには一致するアセット権限がありません</string>
+    <string name="TpProofProvesNothing">この証明はこのウォレットでは無効か、その権限はもう存在しません</string>
+    <string name="TpNoChallenge">証明するチャレンジがありません：先にこのサービスに登録してください</string>
+    <string name="ServiceConfiguration">サービス設定</string>
+    <string name="TpActivity">アクティビティ</string>
+    <string name="TpActivityDay">日</string>
+    <string name="TpActivityWeek">週</string>
+    <string name="TpActivityMonth">月</string>
+    <string name="TpNoActivity">なし</string>
+    <string name="TpToday" formatted="false">今日：%flow</string>
+    <string name="TpExceededPeriod" formatted="false">%period の支出：%cur / %max</string>
+    <string name="TpResetAndAccept">期間をリセットして承認</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op を自動承認しました</string>
+    <string name="TpApproveFailed" formatted="false">%op を承認できませんでした</string>
+    <string name="NotifApprove">承認</string>
+    <string name="NotifRequestWord">リクエスト</string>
+    <string name="NotifAcceptedWord">承認済み</string>
+    <string name="NotifActivityGroup">Wally のアクティビティ</string>
+    <string name="QuietInfoNotifications">情報通知をサイレントにする</string>
+    <string name="NotifUnlockToApprove">承認するには端末のロックを解除してください</string>
+    <string name="TpAutoPaid" formatted="false">%amt を支払いました</string>
+    <string name="TpAutoSignedTx" formatted="false">%amt を支出する取引に署名しました</string>
+    <string name="TpAutoSharedAssets" formatted="false">%num 件のアセットの所有記録を共有しました</string>
+    <string name="TpAutoSharedAddress">受取アドレスを共有しました</string>
+    <string name="TpAutoAcceptTx">取引を自動承認しました</string>
+    <string name="TpAutoAcceptPayment" formatted="false">%amt の支払いを自動承認しました</string>
+    <string name="SummaryAssets" formatted="false">%num 件のアセット</string>
+    <string name="SummaryOneAsset" formatted="false">%num 件のアセット</string>
+    <string name="SummaryAssetUnknown">アセット</string>
+    <string name="TpDeniedByServiceSettings">このサービスの設定では許可されていません</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally はこのリクエストに対応していません（%path）</string>
+    <string name="TpEnableAutomatic">有効にする</string>
+    <string name="TpIncreaseLimit">引き上げる</string>
+    <string name="TpIgnoredRepeatRegistration">重複した登録を無視しました</string>
+    <string name="TpWas" formatted="false">（以前は %amt）</string>
+    <string name="TpAcceptChanges">変更を承認</string>
+    <string name="MessageSignatureRequest">メッセージ署名リクエスト</string>
+    <string name="IdRequired">必須</string>
+    <string name="IdOptional">任意</string>
+    <string name="RequestedInformation">要求された情報</string>
+    <string name="IdProvideInfo">情報を入力</string>
+    <string name="IdInfoNeeded">このサービスには、まだ入力されていない情報が必要です</string>
+    <string name="LoginRequest">ログインリクエスト</string>
+    <string name="InformationRequest">情報リクエスト</string>
+    <string name="IdPhone">電話番号</string>
+    <string name="IdBirthday">誕生日</string>
+    <string name="IdAvatar">アバター</string>
+    <string name="IdAttestations">証明書</string>
+    <string name="CommonIdentityInfo">共通 ID 情報</string>
+    <string name="DomainIdentityInfo" formatted="false">%domain の ID 情報</string>
+    <string name="TpEditableAmounts">金額はあなたが選びます</string>
+    <string name="TpSendingAssets">アセットを送信中</string>
+    <string name="TpNotEnoughFunds">利用可能な資金が不足しています</string>
+    <string name="TpEnterAmountsToSend">送信する数量を入力してください</string>
+    <string name="TpNotEnoughAssets" formatted="false">足りません！アカウントには %amounts しかありません</string>
+    <string name="TpAssetAmountOf" formatted="false">%assetName %amt</string>
 </resources>

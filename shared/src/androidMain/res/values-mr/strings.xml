@@ -514,6 +514,8 @@
     <string name="TpAssetInfoNotXfer">ही विनंती स्वीकारल्याने सेवेला फक्त तुमच्या मालकीबद्दल माहिती मिळते. यामुळे कोणताही व्यवहार अधिकृत होत नाही.</string>
     <string name="TpAssetInfoAsk">तुमच्याकडे कोणते ॲसेट आहेत ते पाहू इच्छिते</string>
     <string name="TpAssetsYouOwn">तुमचे ॲसेट</string>
+    <string name="TpAssetAdminAsk">तुम्ही कोणत्या मालमत्तांचे व्यवस्थापन करता ते पाहू इच्छिते</string>
+    <string name="TpAssetsYouAdminister">तुम्ही व्यवस्थापित करत असलेल्या मालमत्ता</string>
     <string name="ForAFeeOf" formatted="false">%fee %units शुल्कासह</string>
     <string name="TpExchangingTokens" formatted="false">आणि टोकनची देवाणघेवाण (%tokSnd पाठवत आहे, %tokRcv मिळत आहे).</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal टोकन प्रकार उघड केले जातात (स्वतःलाच खर्च करून, ते तुमच्या मालकीचे असल्याचे सिद्ध करत).</string>
@@ -616,8 +618,6 @@
     <string name="Price">किंमत</string>
     <string name="NexaPrice">Nexa किंमत टाका</string>
     <string name="AssetAmountName" formatted="false">तुमच्याकडे %amount %assetName आहे</string>
-    <string name="scanToBuyOne">%name खरेदी करण्यासाठी स्कॅन करा</string>
-    <string name="scanToBuySeveral">%amount %name खरेदी करण्यासाठी स्कॅन करा</string>
     <string name="nexaOfferAmount" formatted="false">%amount NEXA साठी</string>
     <string name="purchaseComplete">खरेदी पूर्ण</string>
     <string name="setTheNexaPrice">Nexa किंमत ठरवा</string>
@@ -770,4 +770,82 @@
     <string name="scanToBuy">खरेदी करण्यासाठी स्कॅन करा</string>
     <string name="nftFilesPerm">मालमत्ता फाइल्समध्ये प्रवेश</string>
     <string name="signReservedMessage">स्वाक्षरी करण्यास नकार: हा संदेश तुमच्या नावाने एखाद्या साइटवर लॉग इन करण्यासाठी वापरला जाऊ शकतो</string>
+    <string name="title_activity_asset_info">मालकी माहिती</string>
+    <string name="TpOwnAssetInfo">या सेवेच्या मालमत्तेची मालकी दाखवण्याच्या विनंत्या?</string>
+    <string name="TpOtherAssetInfo">इतर मालमत्तेची मालकी दाखवण्याच्या विनंत्या?</string>
+    <string name="IdentityNotifDetail" formatted="false">खाते %account मध्ये %domain साठी</string>
+    <string name="IdentityNotifDomain" formatted="false">%domain साठी</string>
+    <string name="WalletConnectionNotifTitle">कनेक्ट केले</string>
+    <string name="WalletConnectionNotif" formatted="false">%sites शी कनेक्ट केले</string>
+    <string name="TpRegistrationNotif">सेवा नोंदणी विनंती</string>
+    <string name="TpAddressNotif">पत्ता विनंती</string>
+    <string name="TpShareNotif">शेअर विनंती</string>
+    <string name="TpServiceRequestNotif">सेवा विनंती</string>
+    <string name="TpRequestRejected" formatted="false">%op नाकारली</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">आपोआप स्वीकारलेल्या विनंत्यांची सूचना द्या</string>
+    <string name="TpPayNotifTitle" formatted="false">%amt पेमेंट विनंती</string>
+    <string name="TpPayNotifDetail" formatted="false">%domain ला</string>
+    <string name="SummaryAssetTypes" formatted="false">%num प्रकारची मालमत्ता</string>
+    <string name="TpDomainPublishedAssets">डोमेनने प्रकाशित केलेली मालमत्ता</string>
+    <string name="TpNoPublishedAssets">या सेवेने कोणत्याही मालमत्तेवर नियंत्रण सिद्ध केलेले नाही.</string>
+    <string name="TpAssetAuthorityProofNotif">मालमत्ता अधिकाराचा पुरावा</string>
+    <string name="TpAssetAuthorityProofRequestNotif">मालमत्ता अधिकार पुरावा विनंती</string>
+    <string name="TpProvedAuthorities" formatted="false">%num मालमत्ता अधिकार सिद्ध केले</string>
+    <string name="TpNoAuthoritiesToProve">या वॉलेटमध्ये जुळणारे मालमत्ता अधिकार नाहीत</string>
+    <string name="TpProofProvesNothing">हा पुरावा या वॉलेटसाठी वैध नाही, किंवा त्याचे अधिकार आता अस्तित्वात नाहीत</string>
+    <string name="TpNoChallenge">सिद्ध करण्यासाठी कोणतेही आव्हान नाही: आधी या सेवेत नोंदणी करा</string>
+    <string name="ServiceConfiguration">सेवा कॉन्फिगरेशन</string>
+    <string name="TpActivity">क्रियाकलाप</string>
+    <string name="TpActivityDay">दिवस</string>
+    <string name="TpActivityWeek">आठवडा</string>
+    <string name="TpActivityMonth">महिना</string>
+    <string name="TpNoActivity">काहीही नाही</string>
+    <string name="TpToday" formatted="false">आज: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">खर्च (%period): %max पैकी %cur</string>
+    <string name="TpResetAndAccept">कालावधी रीसेट करा आणि स्वीकारा</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op आपोआप मंजूर</string>
+    <string name="TpApproveFailed" formatted="false">%op मंजूर करता आली नाही</string>
+    <string name="NotifApprove">मंजूर करा</string>
+    <string name="NotifRequestWord">विनंती</string>
+    <string name="NotifAcceptedWord">स्वीकारली</string>
+    <string name="NotifActivityGroup">Wally क्रियाकलाप</string>
+    <string name="QuietInfoNotifications">शांत माहिती सूचना</string>
+    <string name="NotifUnlockToApprove">मंजूर करण्यासाठी फोन अनलॉक करा</string>
+    <string name="TpAutoPaid" formatted="false">%amt भरले</string>
+    <string name="TpAutoSignedTx" formatted="false">%amt खर्च करणाऱ्या व्यवहारावर स्वाक्षरी केली</string>
+    <string name="TpAutoSharedAssets" formatted="false">%num मालमत्तेच्या मालकी नोंदी शेअर केल्या</string>
+    <string name="TpAutoSharedAddress">प्राप्ती पत्ता शेअर केला</string>
+    <string name="TpAutoAcceptTx">व्यवहार आपोआप मंजूर</string>
+    <string name="TpAutoAcceptPayment" formatted="false">%amt पेमेंट आपोआप मंजूर</string>
+    <string name="SummaryAssets" formatted="false">%num मालमत्ता</string>
+    <string name="SummaryOneAsset" formatted="false">%num मालमत्ता</string>
+    <string name="SummaryAssetUnknown">मालमत्ता</string>
+    <string name="TpDeniedByServiceSettings">या सेवेसाठी तुमच्या सेटिंग्ज याची परवानगी देत नाहीत</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally ही विनंती समर्थित करत नाही (%path)</string>
+    <string name="TpEnableAutomatic">सक्षम करा</string>
+    <string name="TpIncreaseLimit">वाढवा</string>
+    <string name="TpIgnoredRepeatRegistration">पुन्हा केलेली नोंदणी दुर्लक्षित केली</string>
+    <string name="TpWas" formatted="false">(पूर्वी %amt)</string>
+    <string name="TpAcceptChanges">बदल स्वीकारा</string>
+    <string name="MessageSignatureRequest">संदेश स्वाक्षरी विनंती</string>
+    <string name="IdRequired">आवश्यक</string>
+    <string name="IdOptional">ऐच्छिक</string>
+    <string name="RequestedInformation">विनंती केलेली माहिती</string>
+    <string name="IdProvideInfo">माहिती द्या</string>
+    <string name="IdInfoNeeded">या सेवेला अशी काही माहिती हवी आहे जी तुम्ही अद्याप दिलेली नाही</string>
+    <string name="LoginRequest">लॉगिन विनंती</string>
+    <string name="InformationRequest">माहिती विनंती</string>
+    <string name="IdPhone">फोन</string>
+    <string name="IdBirthday">वाढदिवस</string>
+    <string name="IdAvatar">अवतार</string>
+    <string name="IdAttestations">साक्षांकने</string>
+    <string name="CommonIdentityInfo">सामायिक ओळख माहिती</string>
+    <string name="DomainIdentityInfo" formatted="false">%domain ओळख माहिती</string>
+    <string name="TpEditableAmounts">रक्कम तुम्ही निवडता</string>
+    <string name="TpSendingAssets">मालमत्ता पाठवत आहे</string>
+    <string name="TpNotEnoughFunds">पुरेसा उपलब्ध निधी नाही</string>
+    <string name="TpEnterAmountsToSend">पाठवायच्या रकमा प्रविष्ट करा</string>
+    <string name="TpNotEnoughAssets" formatted="false">पुरेसे नाही! खात्यात फक्त %amounts आहे</string>
+    <string name="TpAssetAmountOf" formatted="false">%assetName चे %amt</string>
 </resources>

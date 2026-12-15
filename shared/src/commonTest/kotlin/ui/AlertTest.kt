@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runComposeUiTest
 import info.bitcoinunlimited.www.wally.Alert
 import info.bitcoinunlimited.www.wally.AlertLevel
@@ -331,6 +333,28 @@ class AlertTest : WallyUiTestBase()
             waitUntil(timeoutMillis = 5000L) { onAllNodesWithText(msg).fetchSemanticsNodes().isNotEmpty() }
 
             clearScreenAlerts()
+            waitUntil(timeoutMillis = 5000L) { onAllNodesWithText(msg).fetchSemanticsNodes().isEmpty() }
+        }
+    }
+
+    @Test fun tappingAlertBar_dismissesAlert()
+    {
+        if (platform().hasNativeTitleBar) return
+        drainAlertChannel()
+        runComposeUiTest {
+            val pill = AccountPill(wallyApp!!.focusedAccount)
+            val unlock = UnlockViewModel(wallyApp!!.focusedAccount)
+            setContent { NavigationRoot(Modifier, WindowInsets(0, 0, 0, 0), pill, unlock = unlock) }
+            settle()
+            nav.switch(ScreenId.Home)
+            settle()
+
+            // Long enough that it cannot fit on one line even at the smallest font size
+            val msg = "AlertTest_tapDismiss " + "this is a very long alert message that must wrap ".repeat(4)
+            displayError(msg)
+            waitUntil(timeoutMillis = 5000L) { onAllNodesWithText(msg).fetchSemanticsNodes().isNotEmpty() }
+
+            onNodeWithTag("AlertBarText").performClick()
             waitUntil(timeoutMillis = 5000L) { onAllNodesWithText(msg).fetchSemanticsNodes().isEmpty() }
         }
     }

@@ -26,6 +26,8 @@ import info.bitcoinunlimited.www.wally.ui.ThinDataEntry
 import info.bitcoinunlimited.www.wally.ui.TitledBox
 import org.nexa.libnexakotlin.Bip44Wallet
 import org.nexa.libnexakotlin.ChainSelector
+import org.nexa.libnexakotlin.IdentityInfo
+import info.bitcoinunlimited.www.wally.ui.identityInfoFor
 import org.nexa.libnexakotlin.IdentityDomain as LibIdentityDomain
 import org.nexa.libnexakotlin.rem
 import kotlin.test.Test
@@ -184,6 +186,29 @@ class IdentityScreenTest : WallyUiTestBase(false)
             onNodeWithText(i18n(S.newDomainRequestingIdentity)).assertIsDisplayed()
             onNodeWithText("newservice.example").assertIsDisplayed()
             onNodeWithText(i18n(S.useUniqueIdentity)).assertIsDisplayed()
+        }
+    }
+
+    /** A registration request: what it says about the accounts, then the unique identity switch, then the "Requested Information" card
+     *  holding the sharing switches */
+    @Test
+    fun identityDomainViewRequestPutsTheSharingSwitchesInACard()
+    {
+        runComposeUiTest {
+            val domain = LibIdentityDomain("newservice.example", LibIdentityDomain.COMMON_IDENTITY)
+            domain.hdlR = 'r'
+            domain.emailR = 'm'
+            setContent {
+                IdentityDomainView(null, domain, newDomain = true) { Text("about the accounts") }
+            }
+            settle()
+            onNodeWithText(i18n(S.newDomainRequestingIdentity)).assertIsDisplayed()
+            onNodeWithText("newservice.example").assertIsDisplayed()
+            onNodeWithText("about the accounts").assertIsDisplayed()
+            onNodeWithText(i18n(S.useUniqueIdentity)).assertIsDisplayed()
+            onNodeWithText(i18n(S.RequestedInformation)).assertIsDisplayed()
+            onNode(hasText(i18n(S.provideAlias)) and hasAnyAncestor(hasTestTag("IdRequestedInfo"))).assertExists()
+            onNode(hasText(i18n(S.useUniqueIdentity)) and hasAnyAncestor(hasTestTag("IdRequestedInfo"))).assertDoesNotExist()
         }
     }
 
@@ -390,7 +415,7 @@ class IdentityScreenTest : WallyUiTestBase(false)
                 }
                 settle()
 
-                onNodeWithText(i18n(S.IdentityAssociatedWith)).assertIsDisplayed()
+                onNodeWithText(i18n(S.CommonIdentityInfo)).assertIsDisplayed()
                 onNodeWithText(i18n(S.UsernameOrAliasText)).assertIsDisplayed()
                 onNodeWithText(i18n(S.EmailText)).assertIsDisplayed()
                 onNodeWithText(i18n(S.NameText)).assertIsDisplayed()
@@ -455,8 +480,42 @@ class IdentityScreenTest : WallyUiTestBase(false)
         }
     }
 
+    /** A service's unique identity has information of its own: it starts as the common identity's, is edited under the service's title, and
+     *  is what that service is given (the common identity's is unchanged) */
     @Test
-    fun identityEditScreenClearButtonEmptiesIdentityInfoMap()
+    fun identityEditScreenEditsAUniqueIdentitysOwnInfo()
+    {
+        val account: Account = wallyApp!!.newAccount("idtst-uniq", 0U, "", ChainSelector.NEXA)!!
+        try
+        {
+            val commonAddr = account.wallet.destinationFor(Bip44Wallet.COMMON_IDENTITY_SEED).address!!
+            account.wallet.upsertIdentityInfo(IdentityInfo().apply { identity = commonAddr; realname = "Common Name" })
+            runComposeUiTest {
+                val nav = ScreenNav()
+                setContent { IdentityEditScreen(account, nav, null, "shop.example") }
+                settle()
+                onNodeWithText(i18n(S.DomainIdentityInfo) % mapOf("domain" to "shop.example")).assertIsDisplayed()
+                onNodeWithTag("IdEntry_realname").assertTextEquals("Common Name")  // (starting from the common identity's)
+                onNodeWithTag("IdEntry_realname").performTextClearance()
+                onNodeWithTag("IdEntry_realname").performTextInput("Shop Name")
+                settle()
+                nav.back()  // (leaving keeps it)
+                settle()
+            }
+            val unique = LibIdentityDomain("shop.example", LibIdentityDomain.IDENTITY_BY_HASH)
+            assertEquals("Shop Name", identityInfoFor(account, unique)?.realname)
+            assertEquals("Common Name", identityInfoFor(account, LibIdentityDomain("shop.example", LibIdentityDomain.COMMON_IDENTITY))?.realname)
+            assertEquals("Common Name", account.wallet.lookupIdentityInfo(commonAddr)?.realname)
+        }
+        finally
+        {
+            wallyApp!!.deleteAccount(account)
+        }
+    }
+
+    /** Clear empties only the field the cursor is in */
+    @Test
+    fun identityEditScreenClearButtonEmptiesTheFieldInUse()
     {
         val account: Account = wallyApp!!.newAccount("idtst-clear", 0U, "", ChainSelector.NEXA)!!
         try
@@ -466,21 +525,22 @@ class IdentityScreenTest : WallyUiTestBase(false)
                     IdentityEditScreen(account, ScreenNav())
                 }
                 settle()
+                // Nothing to clear until the cursor is in a field
+                onNodeWithTag("IdClearField").assertIsNotEnabled()
 
-                val fields = onAllNodes(hasSetTextAction())
-                fields[0].performTextInput("will-be-cleared")
+                onNodeWithTag("IdEntry_hdl").performTextInput("keep-me")
+                onNodeWithTag("IdEntry_email").performTextInput("will-be-cleared")  // (the cursor is now in the email field)
                 settle()
-
                 val addr = account.wallet.destinationFor(Bip44Wallet.COMMON_IDENTITY_SEED).address!!
-                assertEquals("will-be-cleared", account.wallet.lookupIdentityInfo(addr)?.hdl)
-                assertFalse(account.wallet.allIdentityInfo().isEmpty())
-                account.wallet.identityInfoChanged = false
+                assertEquals("will-be-cleared", account.wallet.lookupIdentityInfo(addr)?.email)
 
-                onNodeWithText(i18n(S.clear)).performClick()
+                onNodeWithTag("IdClearField").performClick()
                 settle()
 
-                assertTrue(account.wallet.allIdentityInfo().isEmpty())
-                assertTrue(account.wallet.identityInfoChanged)
+                val info = account.wallet.lookupIdentityInfo(addr)!!
+                assertEquals("", info.email)
+                assertEquals("keep-me", info.hdl)
+                onNodeWithTag("IdEntry_email").assertTextEquals("")
                 hideKeyboard()
             }
         }

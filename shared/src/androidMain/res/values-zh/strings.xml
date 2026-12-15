@@ -511,6 +511,8 @@
     <string name="TpAssetInfoNotXfer">接受此请求只会向该服务提供您的所有权信息，不会授权任何转账。</string>
     <string name="TpAssetInfoAsk">想查看您持有哪些资产</string>
     <string name="TpAssetsYouOwn">您持有的资产</string>
+    <string name="TpAssetAdminAsk">想查看您管理哪些资产</string>
+    <string name="TpAssetsYouAdminister">您管理的资产</string>
     <string name="ForAFeeOf" formatted="false">含手续费 %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">并兑换代币（发送 %tokSnd，接收 %tokRcv）。</string>
     <string name="TpShowingTokens" formatted="false">将披露 %tokReveal 种代币类型（支付给您自己，以证明您拥有这些代币）。</string>
@@ -613,8 +615,6 @@
     <string name="Price">价格</string>
     <string name="NexaPrice">输入 Nexa 价格</string>
     <string name="AssetAmountName" formatted="false">您拥有 %amount %assetName</string>
-    <string name="scanToBuyOne">扫码购买 %name</string>
-    <string name="scanToBuySeveral">扫码购买 %amount %name</string>
     <string name="nexaOfferAmount" formatted="false">售价 %amount NEXA</string>
     <string name="purchaseComplete">购买完成</string>
     <string name="setTheNexaPrice">设置 Nexa 价格</string>
@@ -767,4 +767,82 @@
     <string name="scanToBuy">扫码购买</string>
     <string name="nftFilesPerm">访问资产文件</string>
     <string name="signReservedMessage">已拒绝签名：此消息可能被用来以您的身份登录某个网站</string>
+    <string name="title_activity_asset_info">所有权信息</string>
+    <string name="TpOwnAssetInfo">请求证明拥有此服务的资产？</string>
+    <string name="TpOtherAssetInfo">请求证明拥有其他资产？</string>
+    <string name="IdentityNotifDetail" formatted="false">用于 %domain，账户 %account</string>
+    <string name="IdentityNotifDomain" formatted="false">用于 %domain</string>
+    <string name="WalletConnectionNotifTitle">已连接</string>
+    <string name="WalletConnectionNotif" formatted="false">已连接到 %sites</string>
+    <string name="TpRegistrationNotif">服务注册请求</string>
+    <string name="TpAddressNotif">地址请求</string>
+    <string name="TpShareNotif">共享请求</string>
+    <string name="TpServiceRequestNotif">服务请求</string>
+    <string name="TpRequestRejected" formatted="false">%op 已拒绝</string>
+    <string name="TpRequestDetail" formatted="false">%domain：%what</string>
+    <string name="TpNotifyAutoAccept">自动接受请求时通知</string>
+    <string name="TpPayNotifTitle" formatted="false">%amt 付款请求</string>
+    <string name="TpPayNotifDetail" formatted="false">付给 %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">%num 种资产</string>
+    <string name="TpDomainPublishedAssets">该域名发布的资产</string>
+    <string name="TpNoPublishedAssets">此服务尚未证明对任何资产的控制权。</string>
+    <string name="TpAssetAuthorityProofNotif">资产权限证明</string>
+    <string name="TpAssetAuthorityProofRequestNotif">资产权限证明请求</string>
+    <string name="TpProvedAuthorities" formatted="false">已证明 %num 项资产权限</string>
+    <string name="TpNoAuthoritiesToProve">此钱包没有匹配的资产权限</string>
+    <string name="TpProofProvesNothing">该证明对此钱包无效，或其权限已不存在</string>
+    <string name="TpNoChallenge">没有需要证明的挑战：请先注册此服务</string>
+    <string name="ServiceConfiguration">服务配置</string>
+    <string name="TpActivity">活动</string>
+    <string name="TpActivityDay">日</string>
+    <string name="TpActivityWeek">周</string>
+    <string name="TpActivityMonth">月</string>
+    <string name="TpNoActivity">无</string>
+    <string name="TpToday" formatted="false">今天：%flow</string>
+    <string name="TpExceededPeriod" formatted="false">%period支出：%cur / %max</string>
+    <string name="TpResetAndAccept">重置周期并接受</string>
+    <string name="TpRequestAutoAccepted" formatted="false">已自动批准 %op</string>
+    <string name="TpApproveFailed" formatted="false">无法批准 %op</string>
+    <string name="NotifApprove">批准</string>
+    <string name="NotifRequestWord">请求</string>
+    <string name="NotifAcceptedWord">已接受</string>
+    <string name="NotifActivityGroup">Wally 活动</string>
+    <string name="QuietInfoNotifications">静默信息通知</string>
+    <string name="NotifUnlockToApprove">解锁手机以批准</string>
+    <string name="TpAutoPaid" formatted="false">已支付 %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">已签署一笔花费 %amt 的交易</string>
+    <string name="TpAutoSharedAssets" formatted="false">已共享 %num 项资产的所有权记录</string>
+    <string name="TpAutoSharedAddress">已共享一个收款地址</string>
+    <string name="TpAutoAcceptTx">交易已自动批准</string>
+    <string name="TpAutoAcceptPayment" formatted="false">%amt 付款已自动批准</string>
+    <string name="SummaryAssets" formatted="false">%num 项资产</string>
+    <string name="SummaryOneAsset" formatted="false">%num 项资产</string>
+    <string name="SummaryAssetUnknown">资产</string>
+    <string name="TpDeniedByServiceSettings">您对此服务的设置不允许此操作</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally 不支持此请求（%path）</string>
+    <string name="TpEnableAutomatic">启用</string>
+    <string name="TpIncreaseLimit">提高</string>
+    <string name="TpIgnoredRepeatRegistration">已忽略重复注册</string>
+    <string name="TpWas" formatted="false">（原为 %amt）</string>
+    <string name="TpAcceptChanges">接受更改</string>
+    <string name="MessageSignatureRequest">消息签名请求</string>
+    <string name="IdRequired">必填</string>
+    <string name="IdOptional">可选</string>
+    <string name="RequestedInformation">请求的信息</string>
+    <string name="IdProvideInfo">提供信息</string>
+    <string name="IdInfoNeeded">此服务需要一些您尚未提供的信息</string>
+    <string name="LoginRequest">登录请求</string>
+    <string name="InformationRequest">信息请求</string>
+    <string name="IdPhone">电话</string>
+    <string name="IdBirthday">生日</string>
+    <string name="IdAvatar">头像</string>
+    <string name="IdAttestations">证明</string>
+    <string name="CommonIdentityInfo">通用身份信息</string>
+    <string name="DomainIdentityInfo" formatted="false">%domain 身份信息</string>
+    <string name="TpEditableAmounts">由您选择金额</string>
+    <string name="TpSendingAssets">正在发送资产</string>
+    <string name="TpNotEnoughFunds">可用资金不足</string>
+    <string name="TpEnterAmountsToSend">请输入要发送的数量</string>
+    <string name="TpNotEnoughAssets" formatted="false">不足！账户仅有 %amounts</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt %assetName</string>
 </resources>

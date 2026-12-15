@@ -75,10 +75,31 @@ val MAX_QR_LENGTH_BYTE_MODE = 2953
  * audible means of drawing the user's attention, a notification could be generated anyway.
  * @param title, if null, the app long name will be used -- "Wally Nexa Wallet"
  * @param content, notifications can have details
+ * @param replace, if true this replaces the previous replaceable notification (there is one at a time for the request awaiting the
+ * user's decision).  Pass false for a notification that must not hide, or be hidden by, that one (e.g. telling the user a request was rejected).
+ * @param informational, true for a notification that only tells the user something (e.g. a request was accepted automatically): it
+ * pops up, but has no buttons or color, is grouped with the others like it, and goes away by itself.  False for one that needs the user (a request awaiting their decision).
+ * @param approve, for a notification that needs the user: what approving the request does without opening Wally (its "Approve" button):
+ * true if it was approved.
+ * Null: it has none (tapping it opens Wally, to review the request).
  * */
-expect fun notify(title: String? = null, content: String = "", onlyIfBackground: Boolean=true): Int
+expect fun notify(title: String? = null, content: String = "", onlyIfBackground: Boolean=true, replace: Boolean = true,
+  informational: Boolean = false, approve: (() -> Boolean)? = null): Int
+/** Informational notifications (see [notify]) are [quiet] (they do not pop up), or pop up: the user's "quiet info notifications" setting */
+expect fun setInfoNotificationsQuiet(quiet: Boolean)
+
 /* Remove the notification returned by notify */
 expect fun denotify(id: Int): Boolean
+
+/**
+ * The wallet's connections to sites (long polls) are now to [hosts] (none: it has no connections).  On Android this keeps a foreground
+ * service running while there are any, so that the system does not stop them while another app (e.g. the site's browser) is in front.
+ */
+expect fun walletConnectionsChanged(hosts: List<String>)
+
+/** Close Wally completely (a developer's tool, e.g. to test starting it afresh): end its connections to sites and end its process.
+ * Not on iOS, where an app may not close itself. */
+expect fun stopApp()
 
 // For platforms that ktor can't do https on (ios)
 // expect fun loadhttps(url: String):ByteArray
@@ -374,15 +395,25 @@ var notInUIscope: CoroutineScope? = null
 /** Do whatever you pass but not within the user interface context, asynchronously */
 fun later(scope: CoroutineScope? = null, fn: suspend () -> Unit): Unit
 {
-    (scope ?: notInUIscope ?: GlobalScope).launch(exceptionHandler) {
-        try
-        {
-            fn()
-        } catch (e: Exception) // Uncaught exceptions will end the app
-        {
-            LogIt.info(sourceLoc(2) + ": General exception handler (should be caught earlier!)")
-            handleThreadException(e)
+    val s = scope ?: notInUIscope ?: GlobalScope
+    try
+    {
+        s.launch(exceptionHandler) {
+            try
+            {
+                fn()
+            } catch (e: Exception) // Uncaught exceptions will end the app
+            {
+                LogIt.info(sourceLoc(2) + ": General exception handler (should be caught earlier!)")
+                handleThreadException(e)
+            }
         }
+    }
+    catch (e: IllegalStateException)
+    {
+        // A scope that was cancelled and had its dispatcher closed (CommonApp.shutdown) throws on dispatch: the work is moot
+        if (s.coroutineContext[Job]?.isCancelled != true) throw e
+        LogIt.info(sourceLoc(2) + ": dropped coroutine launched into a shut down scope")
     }
 }
 

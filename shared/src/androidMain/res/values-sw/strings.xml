@@ -514,6 +514,8 @@
     <string name="TpAssetInfoNotXfer">Kukubali ombi hili kunaipa huduma taarifa za umiliki wako tu. Hakuidhinishi uhamisho wowote.</string>
     <string name="TpAssetInfoAsk">inataka kuona mali unazomiliki</string>
     <string name="TpAssetsYouOwn">Mali unazomiliki</string>
+    <string name="TpAssetAdminAsk">inataka kuona mali unazosimamia</string>
+    <string name="TpAssetsYouAdminister">Mali unazosimamia</string>
     <string name="ForAFeeOf" formatted="false">ikijumuisha ada ya %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">na kubadilishana tokeni (kutuma %tokSnd, kupokea %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">Aina %tokReveal za tokeni zinaonyeshwa (zinatumwa kwako mwenyewe, kuthibitisha unazimiliki).</string>
@@ -768,4 +770,82 @@ Asante na furahia pochi yako mpya!</string>
     <string name="tlvPublicOnChain">Urefu wa kufungua na kiasi ni vya wazi kwenye mnyororo tangu kasha hili lilipowekewa fedha — yeyote mwenye anwani anaweza kuvisoma.</string>
     <string name="nftFilesPerm">Fikia faili za mali</string>
     <string name="signReservedMessage">Imekataa kusaini: ujumbe huu unaweza kutumiwa kuingia kwenye tovuti kama wewe</string>
+    <string name="title_activity_asset_info">Taarifa za Umiliki</string>
+    <string name="TpOwnAssetInfo">Maombi ya kuonyesha umiliki wa rasilimali za huduma hii?</string>
+    <string name="TpOtherAssetInfo">Maombi ya kuonyesha umiliki wa rasilimali nyingine?</string>
+    <string name="IdentityNotifDetail" formatted="false">Kwa %domain kwenye akaunti %account</string>
+    <string name="IdentityNotifDomain" formatted="false">Kwa %domain</string>
+    <string name="WalletConnectionNotifTitle">Imeunganishwa</string>
+    <string name="WalletConnectionNotif" formatted="false">Imeunganishwa na %sites</string>
+    <string name="TpRegistrationNotif">Ombi la Usajili wa Huduma</string>
+    <string name="TpAddressNotif">Ombi la Anwani</string>
+    <string name="TpShareNotif">Ombi la Kushiriki</string>
+    <string name="TpServiceRequestNotif">Ombi la Huduma</string>
+    <string name="TpRequestRejected" formatted="false">%op Imekataliwa</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Arifu kuhusu maombi yaliyokubaliwa kiotomatiki</string>
+    <string name="TpPayNotifTitle" formatted="false">Ombi la Malipo la %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">Kwa %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">Aina %num za rasilimali</string>
+    <string name="TpDomainPublishedAssets">Rasilimali Zilizochapishwa na Kikoa</string>
+    <string name="TpNoPublishedAssets">Huduma hii haijathibitisha udhibiti wa rasilimali yoyote.</string>
+    <string name="TpAssetAuthorityProofNotif">Uthibitisho wa Mamlaka ya Rasilimali</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Ombi la Uthibitisho wa Mamlaka ya Rasilimali</string>
+    <string name="TpProvedAuthorities" formatted="false">Mamlaka %num ya rasilimali yamethibitishwa</string>
+    <string name="TpNoAuthoritiesToProve">Pochi hii haina mamlaka ya rasilimali yanayolingana</string>
+    <string name="TpProofProvesNothing">Uthibitisho si halali kwa pochi hii, au mamlaka yake hayapo tena</string>
+    <string name="TpNoChallenge">Hakuna changamoto ya kuthibitisha: sajili huduma hii kwanza</string>
+    <string name="ServiceConfiguration">Mipangilio ya Huduma</string>
+    <string name="TpActivity">Shughuli</string>
+    <string name="TpActivityDay">Siku</string>
+    <string name="TpActivityWeek">Wiki</string>
+    <string name="TpActivityMonth">Mwezi</string>
+    <string name="TpNoActivity">Hakuna</string>
+    <string name="TpToday" formatted="false">Leo: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Matumizi (%period): %cur kati ya %max</string>
+    <string name="TpResetAndAccept">Weka upya kipindi na Kubali</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op Imeidhinishwa Kiotomatiki</string>
+    <string name="TpApproveFailed" formatted="false">Imeshindwa kuidhinisha %op</string>
+    <string name="NotifApprove">Idhinisha</string>
+    <string name="NotifRequestWord">Ombi</string>
+    <string name="NotifAcceptedWord">Limekubaliwa</string>
+    <string name="NotifActivityGroup">Shughuli za Wally</string>
+    <string name="QuietInfoNotifications">Arifa za taarifa kimya</string>
+    <string name="NotifUnlockToApprove">Fungua simu yako ili kuidhinisha</string>
+    <string name="TpAutoPaid" formatted="false">Imelipa %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">Imetia saini muamala wa kutumia %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">Imeshiriki rekodi za umiliki wa rasilimali %num</string>
+    <string name="TpAutoSharedAddress">Imeshiriki anwani ya kupokea</string>
+    <string name="TpAutoAcceptTx">Muamala umeidhinishwa kiotomatiki</string>
+    <string name="TpAutoAcceptPayment" formatted="false">Malipo ya %amt Yameidhinishwa Kiotomatiki</string>
+    <string name="SummaryAssets" formatted="false">Rasilimali %num</string>
+    <string name="SummaryOneAsset" formatted="false">Rasilimali %num</string>
+    <string name="SummaryAssetUnknown">rasilimali</string>
+    <string name="TpDeniedByServiceSettings">Mipangilio yako ya huduma hii hairuhusu hilo</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally haiauni ombi hili (%path)</string>
+    <string name="TpEnableAutomatic">washa</string>
+    <string name="TpIncreaseLimit">ongeza</string>
+    <string name="TpIgnoredRepeatRegistration">Usajili uliorudiwa umepuuzwa</string>
+    <string name="TpWas" formatted="false">(ilikuwa %amt)</string>
+    <string name="TpAcceptChanges">Kubali Mabadiliko</string>
+    <string name="MessageSignatureRequest">Ombi la Sahihi ya Ujumbe</string>
+    <string name="IdRequired">Inahitajika</string>
+    <string name="IdOptional">Si lazima</string>
+    <string name="RequestedInformation">Taarifa Zilizoombwa</string>
+    <string name="IdProvideInfo">Toa Taarifa</string>
+    <string name="IdInfoNeeded">Huduma hii inahitaji taarifa ambazo bado hujatoa</string>
+    <string name="LoginRequest">Ombi la Kuingia</string>
+    <string name="InformationRequest">Ombi la Taarifa</string>
+    <string name="IdPhone">Simu</string>
+    <string name="IdBirthday">Siku ya kuzaliwa</string>
+    <string name="IdAvatar">Picha ya wasifu</string>
+    <string name="IdAttestations">Uthibitisho</string>
+    <string name="CommonIdentityInfo">Taarifa za Utambulisho wa Pamoja</string>
+    <string name="DomainIdentityInfo" formatted="false">Taarifa za Utambulisho wa %domain</string>
+    <string name="TpEditableAmounts">Wewe unachagua kiasi</string>
+    <string name="TpSendingAssets">Inatuma rasilimali</string>
+    <string name="TpNotEnoughFunds">Fedha zinazopatikana hazitoshi</string>
+    <string name="TpEnterAmountsToSend">Weka kiasi cha kutuma</string>
+    <string name="TpNotEnoughAssets" formatted="false">Haitoshi! Akaunti ina %amounts tu</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt ya %assetName</string>
 </resources>

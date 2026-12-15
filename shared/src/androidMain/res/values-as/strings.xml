@@ -511,6 +511,8 @@
     <string name="TpAssetInfoNotXfer">এই অনুৰোধ গ্ৰহণ কৰিলে সেৱাটোৱে কেৱল আপোনাৰ মালিকীস্বত্বৰ তথ্য পাব। ই কোনো স্থানান্তৰৰ অনুমোদন নিদিয়ে।</string>
     <string name="TpAssetInfoAsk">আপুনি কোনবোৰ এছেট ৰাখিছে চাব বিচাৰে</string>
     <string name="TpAssetsYouOwn">আপোনাৰ এছেটসমূহ</string>
+    <string name="TpAssetAdminAsk">আপুনি কোনবোৰ সম্পদ পৰিচালনা কৰে চাব বিচাৰে</string>
+    <string name="TpAssetsYouAdminister">আপুনি পৰিচালনা কৰা সম্পদ</string>
     <string name="ForAFeeOf" formatted="false">%fee %units মাচুলসহ</string>
     <string name="TpExchangingTokens" formatted="false">আৰু টোকেন বিনিময় কৰি (পঠোৱা %tokSnd, গ্ৰহণ %tokRcv)।</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal টা টোকেন প্ৰকাৰ প্ৰকাশ কৰা হয় (নিজলৈ খৰচ কৰি, আপুনিয়েই মালিক বুলি প্ৰমাণ কৰি)।</string>
@@ -613,8 +615,6 @@
     <string name="Price">দাম</string>
     <string name="NexaPrice">Nexa দাম দিয়ক</string>
     <string name="AssetAmountName" formatted="false">আপোনাৰ %amount %assetName আছে</string>
-    <string name="scanToBuyOne">%name কিনিবলৈ স্কেন কৰক</string>
-    <string name="scanToBuySeveral">%amount %name কিনিবলৈ স্কেন কৰক</string>
     <string name="nexaOfferAmount" formatted="false">%amount NEXA ৰ বাবে</string>
     <string name="purchaseComplete">ক্ৰয় সম্পূৰ্ণ</string>
     <string name="setTheNexaPrice">Nexa দাম নিৰ্ধাৰণ কৰক</string>
@@ -767,4 +767,82 @@
     <string name="scanToBuy">কিনিবলৈ স্কেন কৰক</string>
     <string name="nftFilesPerm">সম্পদৰ ফাইলসমূহ চাওক</string>
     <string name="signReservedMessage">স্বাক্ষৰ কৰিবলৈ অস্বীকাৰ কৰা হ’ল: এই বাৰ্তাটো আপোনাৰ নামত কোনো ছাইটত লগ ইন কৰিবলৈ ব্যৱহাৰ কৰিব পাৰি</string>
+    <string name="title_activity_asset_info">মালিকীস্বত্বৰ তথ্য</string>
+    <string name="TpOwnAssetInfo">এই সেৱাৰ সম্পদৰ মালিকীস্বত্ব দেখুওৱাৰ অনুৰোধ?</string>
+    <string name="TpOtherAssetInfo">অন্য সম্পদৰ মালিকীস্বত্ব দেখুওৱাৰ অনুৰোধ?</string>
+    <string name="IdentityNotifDetail" formatted="false">একাউণ্ট %account ত %domain ৰ বাবে</string>
+    <string name="IdentityNotifDomain" formatted="false">%domain ৰ বাবে</string>
+    <string name="WalletConnectionNotifTitle">সংযোগ হ\'ল</string>
+    <string name="WalletConnectionNotif" formatted="false">%sites ৰ সৈতে সংযোগ হ\'ল</string>
+    <string name="TpRegistrationNotif">সেৱা পঞ্জীয়নৰ অনুৰোধ</string>
+    <string name="TpAddressNotif">ঠিকনাৰ অনুৰোধ</string>
+    <string name="TpShareNotif">শ্বেয়াৰৰ অনুৰোধ</string>
+    <string name="TpServiceRequestNotif">সেৱাৰ অনুৰোধ</string>
+    <string name="TpRequestRejected" formatted="false">%op প্ৰত্যাখ্যাত</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">স্বয়ংক্ৰিয়ভাৱে গ্ৰহণ কৰা অনুৰোধৰ জাননী দিয়ক</string>
+    <string name="TpPayNotifTitle" formatted="false">%amt পৰিশোধৰ অনুৰোধ</string>
+    <string name="TpPayNotifDetail" formatted="false">%domain লৈ</string>
+    <string name="SummaryAssetTypes" formatted="false">%num প্ৰকাৰৰ সম্পদ</string>
+    <string name="TpDomainPublishedAssets">ডমেইনে প্ৰকাশ কৰা সম্পদ</string>
+    <string name="TpNoPublishedAssets">এই সেৱাই কোনো সম্পদৰ ওপৰত নিয়ন্ত্ৰণ প্ৰমাণ কৰা নাই।</string>
+    <string name="TpAssetAuthorityProofNotif">সম্পদ কৰ্তৃত্বৰ প্ৰমাণ</string>
+    <string name="TpAssetAuthorityProofRequestNotif">সম্পদ কৰ্তৃত্বৰ প্ৰমাণৰ অনুৰোধ</string>
+    <string name="TpProvedAuthorities" formatted="false">%num সম্পদ কৰ্তৃত্ব প্ৰমাণিত</string>
+    <string name="TpNoAuthoritiesToProve">এই ৱালেটত মিল থকা কোনো সম্পদ কৰ্তৃত্ব নাই</string>
+    <string name="TpProofProvesNothing">প্ৰমাণটো এই ৱালেটৰ বাবে বৈধ নহয়, বা ইয়াৰ কৰ্তৃত্ব এতিয়া নাই</string>
+    <string name="TpNoChallenge">প্ৰমাণ কৰিবলৈ কোনো প্ৰত্যাহ্বান নাই: প্ৰথমে এই সেৱাত পঞ্জীয়ন কৰক</string>
+    <string name="ServiceConfiguration">সেৱা কনফিগাৰেচন</string>
+    <string name="TpActivity">কাৰ্যকলাপ</string>
+    <string name="TpActivityDay">দিন</string>
+    <string name="TpActivityWeek">সপ্তাহ</string>
+    <string name="TpActivityMonth">মাহ</string>
+    <string name="TpNoActivity">একো নাই</string>
+    <string name="TpToday" formatted="false">আজি: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">খৰচ (%period): %max ৰ ভিতৰত %cur</string>
+    <string name="TpResetAndAccept">সময়সীমা ৰিছেট কৰি গ্ৰহণ কৰক</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op স্বয়ংক্ৰিয়ভাৱে অনুমোদিত</string>
+    <string name="TpApproveFailed" formatted="false">%op অনুমোদন কৰিব পৰা নগ\'ল</string>
+    <string name="NotifApprove">অনুমোদন কৰক</string>
+    <string name="NotifRequestWord">অনুৰোধ</string>
+    <string name="NotifAcceptedWord">গৃহীত</string>
+    <string name="NotifActivityGroup">Wally কাৰ্যকলাপ</string>
+    <string name="QuietInfoNotifications">নীৰৱ তথ্য জাননী</string>
+    <string name="NotifUnlockToApprove">অনুমোদন কৰিবলৈ ফোন আনলক কৰক</string>
+    <string name="TpAutoPaid" formatted="false">%amt পৰিশোধ কৰা হ\'ল</string>
+    <string name="TpAutoSignedTx" formatted="false">%amt খৰচ কৰা লেনদেনত স্বাক্ষৰ কৰা হ\'ল</string>
+    <string name="TpAutoSharedAssets" formatted="false">%num সম্পদৰ মালিকীস্বত্বৰ ৰেকৰ্ড শ্বেয়াৰ কৰা হ\'ল</string>
+    <string name="TpAutoSharedAddress">এটা প্ৰাপ্তি ঠিকনা শ্বেয়াৰ কৰা হ\'ল</string>
+    <string name="TpAutoAcceptTx">লেনদেন স্বয়ংক্ৰিয়ভাৱে অনুমোদিত</string>
+    <string name="TpAutoAcceptPayment" formatted="false">%amt পৰিশোধ স্বয়ংক্ৰিয়ভাৱে অনুমোদিত</string>
+    <string name="SummaryAssets" formatted="false">%num সম্পদ</string>
+    <string name="SummaryOneAsset" formatted="false">%num সম্পদ</string>
+    <string name="SummaryAssetUnknown">সম্পদ</string>
+    <string name="TpDeniedByServiceSettings">এই সেৱাৰ বাবে আপোনাৰ ছেটিংছে ইয়াৰ অনুমতি নিদিয়ে</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally য়ে এই অনুৰোধ সমৰ্থন নকৰে (%path)</string>
+    <string name="TpEnableAutomatic">সক্ষম কৰক</string>
+    <string name="TpIncreaseLimit">বৃদ্ধি কৰক</string>
+    <string name="TpIgnoredRepeatRegistration">পুনৰাবৃত্ত পঞ্জীয়ন আওকাণ কৰা হ\'ল</string>
+    <string name="TpWas" formatted="false">(আগতে %amt)</string>
+    <string name="TpAcceptChanges">সলনিসমূহ গ্ৰহণ কৰক</string>
+    <string name="MessageSignatureRequest">বাৰ্তা স্বাক্ষৰৰ অনুৰোধ</string>
+    <string name="IdRequired">আৱশ্যক</string>
+    <string name="IdOptional">বৈকল্পিক</string>
+    <string name="RequestedInformation">অনুৰোধ কৰা তথ্য</string>
+    <string name="IdProvideInfo">তথ্য দিয়ক</string>
+    <string name="IdInfoNeeded">এই সেৱাক আপুনি এতিয়াও নিদিয়া কিছু তথ্যৰ প্ৰয়োজন</string>
+    <string name="LoginRequest">লগইনৰ অনুৰোধ</string>
+    <string name="InformationRequest">তথ্যৰ অনুৰোধ</string>
+    <string name="IdPhone">ফোন</string>
+    <string name="IdBirthday">জন্মদিন</string>
+    <string name="IdAvatar">অৱতাৰ</string>
+    <string name="IdAttestations">প্ৰমাণপত্ৰ</string>
+    <string name="CommonIdentityInfo">সাধাৰণ পৰিচয়ৰ তথ্য</string>
+    <string name="DomainIdentityInfo" formatted="false">%domain পৰিচয়ৰ তথ্য</string>
+    <string name="TpEditableAmounts">পৰিমাণ আপুনি বাছনি কৰে</string>
+    <string name="TpSendingAssets">সম্পদ পঠিওৱা হৈছে</string>
+    <string name="TpNotEnoughFunds">পৰ্যাপ্ত উপলব্ধ ধন নাই</string>
+    <string name="TpEnterAmountsToSend">পঠিয়াবলগীয়া পৰিমাণ দিয়ক</string>
+    <string name="TpNotEnoughAssets" formatted="false">পৰ্যাপ্ত নহয়! একাউণ্টত কেৱল %amounts আছে</string>
+    <string name="TpAssetAmountOf" formatted="false">%assetName ৰ %amt</string>
 </resources>

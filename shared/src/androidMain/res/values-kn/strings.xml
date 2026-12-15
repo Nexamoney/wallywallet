@@ -514,6 +514,8 @@
     <string name="TpAssetInfoNotXfer">ಈ ವಿನಂತಿಯನ್ನು ಒಪ್ಪಿಕೊಂಡರೆ ನಿಮ್ಮ ಮಾಲೀಕತ್ವದ ಮಾಹಿತಿಯನ್ನಷ್ಟೇ ಸೇವೆಗೆ ನೀಡಲಾಗುತ್ತದೆ.  ಇದು ಯಾವುದೇ ವರ್ಗಾವಣೆಗೆ ಅನುಮೋದನೆ ನೀಡುವುದಿಲ್ಲ.</string>
     <string name="TpAssetInfoAsk">ನೀವು ಯಾವ ಆಸ್ತಿಗಳನ್ನು ಹೊಂದಿದ್ದೀರಿ ಎಂದು ನೋಡಲು ಬಯಸುತ್ತದೆ</string>
     <string name="TpAssetsYouOwn">ನಿಮ್ಮ ಆಸ್ತಿಗಳು</string>
+    <string name="TpAssetAdminAsk">ನೀವು ಯಾವ ಆಸ್ತಿಗಳನ್ನು ನಿರ್ವಹಿಸುತ್ತೀರಿ ಎಂದು ನೋಡಲು ಬಯಸುತ್ತದೆ</string>
+    <string name="TpAssetsYouAdminister">ನೀವು ನಿರ್ವಹಿಸುವ ಆಸ್ತಿಗಳು</string>
     <string name="ForAFeeOf" formatted="false">%fee %units ಶುಲ್ಕ ಸೇರಿದಂತೆ</string>
     <string name="TpExchangingTokens" formatted="false">ಮತ್ತು ಟೋಕನ್‌ಗಳ ವಿನಿಮಯ (%tokSnd ಕಳುಹಿಸುವುದು, %tokRcv ಸ್ವೀಕರಿಸುವುದು).</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal ಟೋಕನ್ ಪ್ರಕಾರಗಳನ್ನು ಬಹಿರಂಗಪಡಿಸಲಾಗುತ್ತದೆ (ನಿಮಗೇ ಖರ್ಚು ಮಾಡಿ, ಅವು ನಿಮ್ಮವೆಂದು ಸಾಬೀತುಪಡಿಸಲಾಗುತ್ತದೆ).</string>
@@ -616,8 +618,6 @@
     <string name="Price">ಬೆಲೆ</string>
     <string name="NexaPrice">Nexa ಬೆಲೆ ನಮೂದಿಸಿ</string>
     <string name="AssetAmountName" formatted="false">ನಿಮ್ಮಲ್ಲಿ %amount %assetName ಇದೆ</string>
-    <string name="scanToBuyOne">%name ಖರೀದಿಸಲು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
-    <string name="scanToBuySeveral">%amount %name ಖರೀದಿಸಲು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
     <string name="nexaOfferAmount" formatted="false">%amount NEXA ಗೆ</string>
     <string name="purchaseComplete">ಖರೀದಿ ಪೂರ್ಣಗೊಂಡಿದೆ</string>
     <string name="setTheNexaPrice">Nexa ಬೆಲೆ ಹೊಂದಿಸಿ</string>
@@ -770,4 +770,82 @@
     <string name="scanToBuy">ಖರೀದಿಸಲು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>
     <string name="nftFilesPerm">ಆಸ್ತಿ ಫೈಲ್‌ಗಳನ್ನು ಪ್ರವೇಶಿಸಿ</string>
     <string name="signReservedMessage">ಸಹಿ ಮಾಡಲು ನಿರಾಕರಿಸಲಾಗಿದೆ: ಈ ಸಂದೇಶವನ್ನು ನಿಮ್ಮಂತೆ ಸೈಟ್‌ಗೆ ಲಾಗ್ ಇನ್ ಮಾಡಲು ಬಳಸಬಹುದು</string>
+    <string name="title_activity_asset_info">ಮಾಲೀಕತ್ವದ ಮಾಹಿತಿ</string>
+    <string name="TpOwnAssetInfo">ಈ ಸೇವೆಯ ಸ್ವತ್ತುಗಳ ಮಾಲೀಕತ್ವ ತೋರಿಸುವ ವಿನಂತಿಗಳು?</string>
+    <string name="TpOtherAssetInfo">ಇತರ ಸ್ವತ್ತುಗಳ ಮಾಲೀಕತ್ವ ತೋರಿಸುವ ವಿನಂತಿಗಳು?</string>
+    <string name="IdentityNotifDetail" formatted="false">ಖಾತೆ %account ನಲ್ಲಿ %domain ಗಾಗಿ</string>
+    <string name="IdentityNotifDomain" formatted="false">%domain ಗಾಗಿ</string>
+    <string name="WalletConnectionNotifTitle">ಸಂಪರ್ಕಗೊಂಡಿದೆ</string>
+    <string name="WalletConnectionNotif" formatted="false">%sites ಗೆ ಸಂಪರ್ಕಗೊಂಡಿದೆ</string>
+    <string name="TpRegistrationNotif">ಸೇವಾ ನೋಂದಣಿ ವಿನಂತಿ</string>
+    <string name="TpAddressNotif">ವಿಳಾಸ ವಿನಂತಿ</string>
+    <string name="TpShareNotif">ಹಂಚಿಕೆ ವಿನಂತಿ</string>
+    <string name="TpServiceRequestNotif">ಸೇವಾ ವಿನಂತಿ</string>
+    <string name="TpRequestRejected" formatted="false">%op ತಿರಸ್ಕರಿಸಲಾಗಿದೆ</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಸ್ವೀಕರಿಸಿದ ವಿನಂತಿಗಳ ಬಗ್ಗೆ ತಿಳಿಸಿ</string>
+    <string name="TpPayNotifTitle" formatted="false">%amt ಪಾವತಿ ವಿನಂತಿ</string>
+    <string name="TpPayNotifDetail" formatted="false">%domain ಗೆ</string>
+    <string name="SummaryAssetTypes" formatted="false">%num ಬಗೆಯ ಸ್ವತ್ತುಗಳು</string>
+    <string name="TpDomainPublishedAssets">ಡೊಮೇನ್ ಪ್ರಕಟಿಸಿದ ಸ್ವತ್ತುಗಳು</string>
+    <string name="TpNoPublishedAssets">ಈ ಸೇವೆ ಯಾವುದೇ ಸ್ವತ್ತಿನ ಮೇಲೆ ನಿಯಂತ್ರಣವನ್ನು ಸಾಬೀತುಪಡಿಸಿಲ್ಲ.</string>
+    <string name="TpAssetAuthorityProofNotif">ಸ್ವತ್ತು ಅಧಿಕಾರದ ಪುರಾವೆ</string>
+    <string name="TpAssetAuthorityProofRequestNotif">ಸ್ವತ್ತು ಅಧಿಕಾರ ಪುರಾವೆ ವಿನಂತಿ</string>
+    <string name="TpProvedAuthorities" formatted="false">%num ಸ್ವತ್ತು ಅಧಿಕಾರಗಳು ಸಾಬೀತಾಗಿವೆ</string>
+    <string name="TpNoAuthoritiesToProve">ಈ ವಾಲೆಟ್‌ನಲ್ಲಿ ಹೊಂದಾಣಿಕೆಯಾಗುವ ಸ್ವತ್ತು ಅಧಿಕಾರಗಳಿಲ್ಲ</string>
+    <string name="TpProofProvesNothing">ಈ ಪುರಾವೆ ಈ ವಾಲೆಟ್‌ಗೆ ಮಾನ್ಯವಲ್ಲ, ಅಥವಾ ಅದರ ಅಧಿಕಾರಗಳು ಇನ್ನು ಇಲ್ಲ</string>
+    <string name="TpNoChallenge">ಸಾಬೀತುಪಡಿಸಲು ಯಾವುದೇ ಸವಾಲಿಲ್ಲ: ಮೊದಲು ಈ ಸೇವೆಯಲ್ಲಿ ನೋಂದಾಯಿಸಿ</string>
+    <string name="ServiceConfiguration">ಸೇವಾ ಕಾನ್ಫಿಗರೇಶನ್</string>
+    <string name="TpActivity">ಚಟುವಟಿಕೆ</string>
+    <string name="TpActivityDay">ದಿನ</string>
+    <string name="TpActivityWeek">ವಾರ</string>
+    <string name="TpActivityMonth">ತಿಂಗಳು</string>
+    <string name="TpNoActivity">ಯಾವುದೂ ಇಲ್ಲ</string>
+    <string name="TpToday" formatted="false">ಇಂದು: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">ವೆಚ್ಚ (%period): %max ರಲ್ಲಿ %cur</string>
+    <string name="TpResetAndAccept">ಅವಧಿಯನ್ನು ಮರುಹೊಂದಿಸಿ ಸ್ವೀಕರಿಸಿ</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಅನುಮೋದಿಸಲಾಗಿದೆ</string>
+    <string name="TpApproveFailed" formatted="false">%op ಅನುಮೋದಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
+    <string name="NotifApprove">ಅನುಮೋದಿಸಿ</string>
+    <string name="NotifRequestWord">ವಿನಂತಿ</string>
+    <string name="NotifAcceptedWord">ಸ್ವೀಕರಿಸಲಾಗಿದೆ</string>
+    <string name="NotifActivityGroup">Wally ಚಟುವಟಿಕೆ</string>
+    <string name="QuietInfoNotifications">ಮೌನ ಮಾಹಿತಿ ಅಧಿಸೂಚನೆಗಳು</string>
+    <string name="NotifUnlockToApprove">ಅನುಮೋದಿಸಲು ಫೋನ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿ</string>
+    <string name="TpAutoPaid" formatted="false">%amt ಪಾವತಿಸಲಾಗಿದೆ</string>
+    <string name="TpAutoSignedTx" formatted="false">%amt ಖರ್ಚು ಮಾಡುವ ವಹಿವಾಟಿಗೆ ಸಹಿ ಮಾಡಲಾಗಿದೆ</string>
+    <string name="TpAutoSharedAssets" formatted="false">%num ಸ್ವತ್ತುಗಳ ಮಾಲೀಕತ್ವ ದಾಖಲೆಗಳನ್ನು ಹಂಚಲಾಗಿದೆ</string>
+    <string name="TpAutoSharedAddress">ಸ್ವೀಕರಿಸುವ ವಿಳಾಸವನ್ನು ಹಂಚಲಾಗಿದೆ</string>
+    <string name="TpAutoAcceptTx">ವಹಿವಾಟು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಅನುಮೋದಿಸಲಾಗಿದೆ</string>
+    <string name="TpAutoAcceptPayment" formatted="false">%amt ಪಾವತಿ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಅನುಮೋದಿಸಲಾಗಿದೆ</string>
+    <string name="SummaryAssets" formatted="false">%num ಸ್ವತ್ತುಗಳು</string>
+    <string name="SummaryOneAsset" formatted="false">%num ಸ್ವತ್ತು</string>
+    <string name="SummaryAssetUnknown">ಸ್ವತ್ತು</string>
+    <string name="TpDeniedByServiceSettings">ಈ ಸೇವೆಗಾಗಿ ನಿಮ್ಮ ಸೆಟ್ಟಿಂಗ್‌ಗಳು ಇದನ್ನು ಅನುಮತಿಸುವುದಿಲ್ಲ</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally ಈ ವಿನಂತಿಯನ್ನು ಬೆಂಬಲಿಸುವುದಿಲ್ಲ (%path)</string>
+    <string name="TpEnableAutomatic">ಸಕ್ರಿಯಗೊಳಿಸಿ</string>
+    <string name="TpIncreaseLimit">ಹೆಚ್ಚಿಸಿ</string>
+    <string name="TpIgnoredRepeatRegistration">ಪುನರಾವರ್ತಿತ ನೋಂದಣಿಯನ್ನು ನಿರ್ಲಕ್ಷಿಸಲಾಗಿದೆ</string>
+    <string name="TpWas" formatted="false">(ಹಿಂದೆ %amt)</string>
+    <string name="TpAcceptChanges">ಬದಲಾವಣೆಗಳನ್ನು ಸ್ವೀಕರಿಸಿ</string>
+    <string name="MessageSignatureRequest">ಸಂದೇಶ ಸಹಿ ವಿನಂತಿ</string>
+    <string name="IdRequired">ಅಗತ್ಯ</string>
+    <string name="IdOptional">ಐಚ್ಛಿಕ</string>
+    <string name="RequestedInformation">ವಿನಂತಿಸಿದ ಮಾಹಿತಿ</string>
+    <string name="IdProvideInfo">ಮಾಹಿತಿ ನೀಡಿ</string>
+    <string name="IdInfoNeeded">ನೀವು ಇನ್ನೂ ನೀಡದ ಕೆಲವು ಮಾಹಿತಿ ಈ ಸೇವೆಗೆ ಬೇಕು</string>
+    <string name="LoginRequest">ಲಾಗಿನ್ ವಿನಂತಿ</string>
+    <string name="InformationRequest">ಮಾಹಿತಿ ವಿನಂತಿ</string>
+    <string name="IdPhone">ಫೋನ್</string>
+    <string name="IdBirthday">ಹುಟ್ಟುಹಬ್ಬ</string>
+    <string name="IdAvatar">ಅವತಾರ್</string>
+    <string name="IdAttestations">ದೃಢೀಕರಣಗಳು</string>
+    <string name="CommonIdentityInfo">ಸಾಮಾನ್ಯ ಗುರುತಿನ ಮಾಹಿತಿ</string>
+    <string name="DomainIdentityInfo" formatted="false">%domain ಗುರುತಿನ ಮಾಹಿತಿ</string>
+    <string name="TpEditableAmounts">ಮೊತ್ತಗಳನ್ನು ನೀವೇ ಆಯ್ಕೆ ಮಾಡುತ್ತೀರಿ</string>
+    <string name="TpSendingAssets">ಸ್ವತ್ತುಗಳನ್ನು ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ</string>
+    <string name="TpNotEnoughFunds">ಸಾಕಷ್ಟು ಲಭ್ಯ ಹಣವಿಲ್ಲ</string>
+    <string name="TpEnterAmountsToSend">ಕಳುಹಿಸಬೇಕಾದ ಮೊತ್ತಗಳನ್ನು ನಮೂದಿಸಿ</string>
+    <string name="TpNotEnoughAssets" formatted="false">ಸಾಕಾಗುವುದಿಲ್ಲ! ಖಾತೆಯಲ್ಲಿ %amounts ಮಾತ್ರ ಇದೆ</string>
+    <string name="TpAssetAmountOf" formatted="false">%assetName %amt</string>
 </resources>

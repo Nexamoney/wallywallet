@@ -13,6 +13,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -20,6 +21,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertFails
 import kotlin.test.assertNotNull
 import kotlin.test.fail
+
+/** One handle for the whole run (test classes are instantiated per test, so this is top level): opening one per
+ * call leaked 2 fds each (see [wallyDataDb]) */
+private val tdppDomainStoreTestDb: KvpDatabase by lazy { openKvpDB("tdppDomainStoreTest")!! }
 
 @OptIn(ExperimentalUnsignedTypes::class)
 class TricklePaySessionTest
@@ -50,7 +55,7 @@ class TricklePaySessionTest
     {
         try
         {
-            openKvpDB("wallyData")?.delete("tdppDomains".encodeToByteArray())
+            wallyDataDb()?.delete("tdppDomains".encodeToByteArray())
         }
         catch (_: Throwable)
         {
@@ -326,7 +331,7 @@ class TricklePaySessionTest
 
     private fun storeHolding(vararg stored: Pair<String, String>): KvpDatabase
     {
-        val db = openKvpDB("tdppDomainStoreTest")!!
+        val db = tdppDomainStoreTestDb
         try
         {
             db.delete("tdppDomains".encodeToByteArray())
@@ -583,6 +588,38 @@ class TricklePaySessionTest
         assertTrue(session.askReasons.any { it == i18n(S.TpAutomaticDisabled) })
     }
 
+    /** "enable" and "increase" (TdppAskReasons) change the domain's settings so that the request would be paid automatically.  They
+     * are not "Reset and Accept", which restarts the periods' tallies: the periods this request exceeds are left for it. */
+    @Test
+    fun askFixesRaiseTheLimitsOnly()
+    {
+        val session = makeSession()
+        session.activityWallets = { listOf() }  // nothing paid yet in any period
+        session.totalNexaSpent = 800
+        val domain = makeDomain(maxper = 100, maxday = 500, maxweek = 2000, maxmonth = 5000, automaticEnabled = false)
+        session.domain = domain
+        assertEquals(TdppAction.ASK, session.determineAction(domain))
+
+        val disabled = assertIs<TdppAskFix.EnableAutomatic>(session.askFixes[i18n(S.TpAutomaticDisabled)])
+        val maxper = assertIs<TdppAskFix.RaiseMaxPer>(session.askFixes[i18n(S.TpExceededMaxPer)])
+        val day = session.askFixes.values.filterIsInstance<TdppAskFix.RaisePeriodMax>().single()
+        assertEquals(TdppPeriod.DAY, day.period)
+        assertEquals(setOf(TdppPeriod.DAY), session.exceededPeriods)
+
+        session.applyAskFix(disabled)
+        session.applyAskFix(maxper)
+        session.applyAskFix(day)
+        assertTrue(domain.automaticEnabled)
+        assertEquals(800, domain.maxper)
+        assertEquals(800, domain.maxday)
+        assertEquals(2000, domain.maxweek, "a limit this request does not exceed is not changed")
+        assertEquals(setOf(TdppPeriod.DAY), session.exceededPeriods, "Reset and Accept still resets the day's tally")
+        assertEquals(0L, domain.resetDay, "no tally is reset")
+
+        // With the limits raised, the same request is paid automatically
+        assertEquals(TdppAction.ACCEPT, session.determineAction(domain))
+    }
+
     @Test
     fun determineActionSpendingTokensReturnsAsk()
     {
@@ -591,6 +628,25 @@ class TricklePaySessionTest
         // The faker sets imSpendingTokenTypes = 42
         val domain = makeDomain(maxper = 99999, automaticEnabled = true)
         assertEquals(TdppAction.ASK, session.determineAction(domain))
+        assertEquals(listOf(i18n(S.TpSendingAssets)), session.askReasons, "the user is not told why it was not signed automatically")
+    }
+
+    @Test
+    fun determineActionNotEnoughFundsSaysSo()
+    {
+        val account = mockAccount()
+        val session = tricklePaySessionFaker(account)
+        val pa = assertNotNull(session.proposalAnalysis.value)
+        // A proposal the wallet cannot fund, that spends no tokens: otherwise it would be accepted automatically
+        session.proposalAnalysis.value = pa.copy(imSpendingTokenTypes = 0, completionException = WalletNotEnoughBalanceException("not enough"))
+        val domain = makeDomain(maxper = 99999, automaticEnabled = true)
+        assertEquals(TdppAction.ASK, session.determineAction(domain))
+        assertEquals(listOf(i18n(S.TpNotEnoughFunds)), session.askReasons)
+
+        // and with tokens too, both are given
+        session.proposalAnalysis.value = pa.copy(completionException = WalletNotEnoughBalanceException("not enough"))
+        assertEquals(TdppAction.ASK, session.determineAction(domain))
+        assertEquals(listOf(i18n(S.TpNotEnoughFunds), i18n(S.TpSendingAssets)), session.askReasons)
     }
 
     // --- TricklePaySession.rejectSendToRequest tests ---
@@ -735,6 +791,163 @@ class TricklePaySessionTest
         // thrown exception as the expected "signature is not valid" outcome.
         val result = try { VerifyTdppSignature(uri) } catch (e: LibNexaException) { false }
         assertEquals(false, result)
+    }
+
+    // --- asset control (spec dpp.md, Registration Response and Asset Control Proof) ---
+
+    private fun aGroup(cs: ChainSelector = ChainSelector.NEXA) = GroupId(cs, kotlin.random.Random.nextBytes(32).also { it[31] = 0 })
+
+    @Test
+    fun domainAssetControlFieldsAreStored()
+    {
+        val d = makeDomain("store.example", "t")
+        assertEquals(TdppAction.ACCEPT, d.ownAssetInfo)  // the defaults: own assets automatic, others ask
+        assertEquals(TdppAction.ASK, d.assetInfo)
+        val g = aGroup()
+        val s = aGroup()
+        d.ownAssetInfo = TdppAction.DENY
+        d.domainchal = newDomainChallenge()
+        d.controlledGroups = listOf(ControlledGroup(g, true), ControlledGroup(s, false))
+        val back = TdppDomain(BCHserialized(d.BCHserializeAll(SerializationType.DISK).toByteArray(), SerializationType.DISK), 2)
+        assertEquals(TdppAction.DENY, back.ownAssetInfo)
+        assertEquals(d.domainchal, back.domainchal)
+        assertEquals(d.controlledGroups, back.controlledGroups)
+        assertEquals("store.example", back.domain)
+        // As stored before these fields (version 1): their defaults
+        val old = TdppDomain(BCHserialized(d.BCHserialize(SerializationType.DISK).toByteArray(), SerializationType.DISK), 1)
+        assertEquals(TdppAction.ACCEPT, old.ownAssetInfo)
+        assertEquals("", old.domainchal)
+        assertTrue(old.controlledGroups.isEmpty())
+    }
+
+    @Test
+    fun notifyAutoAcceptIsStoredAndDefaultsOn()
+    {
+        val d = makeDomain("notify.example", "t")
+        assertTrue(d.notifyAutoAccept)
+        d.notifyAutoAccept = false
+        val back = TdppDomain(BCHserialized(d.BCHserializeAll(SerializationType.DISK).toByteArray(), SerializationType.DISK), 3)
+        assertFalse(back.notifyAutoAccept)
+        assertEquals("notify.example", back.domain)
+        // As stored before this field (versions 1 and 2): on
+        val v2 = TdppDomain(BCHserialized(d.BCHserializeAll(SerializationType.DISK).toByteArray(), SerializationType.DISK), 2)
+        assertTrue(v2.notifyAutoAccept)
+        val v1 = TdppDomain(BCHserialized(d.BCHserialize(SerializationType.DISK).toByteArray(), SerializationType.DISK), 1)
+        assertTrue(v1.notifyAutoAccept)
+    }
+
+    @Test
+    fun ownAssetsAreTheProvenGroups()
+    {
+        val d = makeDomain("own.example")
+        val g = aGroup()
+        val sft = aGroup()
+        d.controlledGroups = listOf(ControlledGroup(g, true), ControlledGroup(sft.subgroup("a".encodeToByteArray()), false))
+        assertTrue(d.ownsAsset(g))
+        assertTrue(d.ownsAsset(g.subgroup("anything".encodeToByteArray())))
+        assertTrue(d.ownsAsset(sft.subgroup("a".encodeToByteArray())))
+        assertFalse(d.ownsAsset(sft.subgroup("b".encodeToByteArray())))
+        assertFalse(d.ownsAsset(sft))
+        assertFalse(d.ownsAsset(aGroup()))
+
+        // The group an asset filter names (a filter for one group: its id, then anything)
+        val f = SatoshiScript(ChainSelector.NEXA, SatoshiScript.Type.SATOSCRIPT, OP.push(g.toByteArray()), OP.TMPL_DATA)
+        assertEquals(g, filterGroup(f))
+        assertNull(filterGroup(SatoshiScript(ChainSelector.NEXA, SatoshiScript.Type.SATOSCRIPT, OP.TMPL_DATA, OP.TMPL_DATA)))
+    }
+
+    @Test
+    fun replacingAnEqualDomainRecordKeepsTheNewOne()
+    {
+        // TdppDomain equality is only its constructor fields, so these two are "equal", but their challenges differ
+        val domains = TricklePayDomains()
+        domains.domainsLoaded = true
+        val a = makeDomain("eq.example", "t").also { it.domainchal = "FIRSTCHALLENGE12" }
+        val b = makeDomain("eq.example", "t").also { it.domainchal = "SECONDCHALLENGE1" }
+        assertEquals(a, b)
+        domains.insert(a)
+        domains.insert(b)
+        assertTrue(b === domains.loadDomain("eq.example", "t"))
+        assertEquals(1, domains.domains.value.size)
+    }
+
+    @Test
+    fun acceptingARegistrationRepliesWithTheDomainsChallenge()
+    {
+        clearPersistedTdppDomains()
+        var reply: Triple<String, String, Boolean?>? = null
+        val sess = TricklePaySession(wallyApp!!.tpDomains) { url, body, ok -> reply = Triple(url, body, ok) }
+        sess.host = "reg.example"
+        sess.port = -1
+        sess.cookie = "C00KIE"
+        sess.rproto = "https"
+        val d = makeDomain("reg.example", "t")
+        // What an earlier registration proved is kept
+        val g = aGroup()
+        val earlier = makeDomain("reg.example", "t").also { it.controlledGroups = listOf(ControlledGroup(g, true)); it.domainchal = "OLDCHALLENGE1234" }
+        wallyApp!!.tpDomains.insert(earlier)
+
+        sess.acceptRegistration(d)
+        // Registering a domain this wallet already has keeps its challenge (it may have proven things with it)
+        assertEquals("OLDCHALLENGE1234", d.domainchal)
+        assertEquals(listOf(ControlledGroup(g, true)), d.controlledGroups)
+        assertEquals("https://reg.example/reg?cookie=C00KIE&resultcode=200&domainchal=${d.domainchal}&topic=t", reply?.first)
+        assertEquals(true, reply?.third)
+        assertEquals(d.domainchal, wallyApp!!.tpDomains.loadDomain("reg.example", "t")?.domainchal)
+
+        sess.rejectRegistration()
+        assertEquals("https://reg.example/reg?cookie=C00KIE&resultcode=300", reply?.first)
+        assertEquals(false, reply?.third)
+
+        // A domain this wallet did not have gets a new challenge
+        clearPersistedTdppDomains()
+        val fresh = makeDomain("reg.example", "t")
+        sess.acceptRegistration(fresh)
+        assertTrue(isDomainChallenge(fresh.domainchal))
+        assertEquals("https://reg.example/reg?cookie=C00KIE&resultcode=200&domainchal=${fresh.domainchal}&topic=t", reply?.first)
+    }
+
+    // --- asset information request filters (af, af0, af1, ...) ---
+
+    @Test
+    fun assetFiltersAreReadFromAfAndNumberedAf()
+    {
+        assertEquals(listOf("aa"), assetFilterParameters(Uri.parse("tdpp://example.com/assets?chain=nexa&af=aa")))
+        assertEquals(listOf("aa", "bb", "cc"), assetFilterParameters(Uri.parse("tdpp://example.com/assets?chain=nexa&af1=bb&af0=aa&af2=cc")))
+        // Both forms together, and a repeated af (before af0, ...)
+        assertEquals(listOf("aa", "bb", "cc"), assetFilterParameters(Uri.parse("tdpp://example.com/assets?af=aa&af=bb&af0=cc")))
+        // Numbered from 0, ending at the first missing number
+        assertEquals(listOf("aa"), assetFilterParameters(Uri.parse("tdpp://example.com/assets?af0=aa&af2=cc")))
+        assertEquals(listOf(), assetFilterParameters(Uri.parse("tdpp://example.com/assets?af1=bb")))
+        assertEquals(listOf(), assetFilterParameters(Uri.parse("tdpp://example.com/assets?chain=nexa")))
+    }
+
+    /** A request signed as a server signs it (Java's form URL encoding: ~ is %7E, a space is +) verifies on every platform, e.g. a faucet
+     * payment request whose cookie names its QR code ("<session>~pay1").  (iOS once encoded ~ as ~, so these failed there.) */
+    @Test
+    fun aSignedRequestWithATildeCookieVerifies()
+    {
+        val secret = ByteArray(32) { (it + 7).toByte() }
+        val addr = PayAddress(ChainSelector.NEXA, PayAddressType.P2PKH, libnexa.hash160(libnexa.getPubKey(secret)))
+        val params = mapOf("addr" to addr.toString(), "addr0" to "nexa:nqtsq5g5faf9dj54hv2c8kjpp84jy09twxnt7rpd0y0azwtl", "amt0" to "100000",
+          "chain" to "nexa", "cookie" to "PgLG8kaz86NJmyB1~pay1", "topic" to "example", "reason" to "a coffee *and* a bun")
+        val signed = "tdpp://example.com/sendto?" + params.entries.sortedBy { it.key }.joinToString("&") { it.key + "=" + xwwwFormUrlencodedCompatibleEncode(it.value) }
+        assertTrue(signed.contains("cookie=PgLG8kaz86NJmyB1%7Epay1") && signed.contains("reason=a+coffee+*and*+a+bun"), signed)
+        val sig = Codec.encode64(libnexa.signMessage(signed.toByteArray(), secret)!!)
+        assertEquals(true, VerifyTdppSignature(Uri.parse("$signed&sig=${xwwwFormUrlencodedCompatibleEncode(sig)}")))
+    }
+
+    @Test
+    fun aSignedRequestWithNumberedAssetFiltersVerifies()
+    {
+        val secret = ByteArray(32) { (it + 1).toByte() }
+        val addr = PayAddress(ChainSelector.NEXA, PayAddressType.P2PKH, libnexa.hash160(libnexa.getPubKey(secret)))
+        // Signed as a site signs it: keys sorted, values form encoded, no sig (spec dpp.md)
+        val signed = "tdpp://example.com/assets?addr=${addr.toString().urlEncode()}&af0=aa&af1=bb&chain=nexa"
+        val sig = Codec.encode64(libnexa.signMessage(signed.toByteArray(), secret)!!)
+        assertEquals(true, VerifyTdppSignature(Uri.parse("$signed&sig=${sig.urlEncode()}")))
+        // A filter added after signing is caught
+        assertEquals(false, VerifyTdppSignature(Uri.parse("$signed&af2=cc&sig=${sig.urlEncode()}")))
     }
 
     // --- makeChallengeTx tests ---
@@ -1292,7 +1505,8 @@ class TricklePaySessionTest
         clearPersistedTdppDomains()
         val domains = TricklePayDomains()
         domains.domainsLoaded = true
-        val d = makeDomain(domain = "example.com", maxper = 99999, automaticEnabled = true)
+        // Limits that the requests here are within: per request, and (now enforced) per day, week and month
+        val d = makeDomain(domain = "example.com", maxper = 99999, maxday = 999999, maxweek = 999999, maxmonth = 999999, automaticEnabled = true)
         d.addr = "nexa:nqtsq5g5fxz9qyup04g288qy2pxf9aemxjysnzqnn2nky4xw"
         domains.insert(d)
         val session = TricklePaySession(domains)

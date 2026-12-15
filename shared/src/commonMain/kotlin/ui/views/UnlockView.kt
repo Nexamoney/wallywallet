@@ -40,8 +40,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.nexa.libnexakotlin.GetLog
+import org.nexa.threads.Mutex
+import kotlin.math.abs
 
 private val LogIt = GetLog("BU.wally.unlockview")
+
+/** The size of the fully open PIN tile */
+private const val UNLOCK_TILE_SIZE = 300
+/** How long the PIN tile takes to open or close completely */
+private const val UNLOCK_TILE_ANIMATION_MS = 300
 
 class UnlockViewModel(val account:MutableStateFlow<Account?>): ViewModel()
 {
@@ -53,6 +60,25 @@ class UnlockViewModel(val account:MutableStateFlow<Account?>): ViewModel()
 
     val pin = MutableStateFlow<String>("")
 
+    // Which animation of the tile's size is the latest.  Only that one may change the size: closing the tile while it is still opening
+    // (or the reverse) would otherwise leave it open if the opening animation happened to finish last.
+    private val animationLock = Mutex()
+    private var animation = 0
+
+    private fun animateTileTo(size: Int)
+    {
+        val (mine, from) = animationLock.lock { Pair(++animation, unlockTileSize.value) }
+        // Always at the same speed: reversing a partly done animation takes only as long as the distance it has to go back
+        val timeMs = UNLOCK_TILE_ANIMATION_MS * abs(size - from) / UNLOCK_TILE_SIZE
+        unlockTileSize.interpolate(timeMs, from, size) { set ->
+            animationLock.lock {
+                val current = (animation == mine)
+                if (current) set()
+                current
+            }
+        }
+    }
+
     fun triggerUnlockDialog(show: Boolean = true, then: (() -> Unit)? = {})
     {
         if (show)
@@ -60,12 +86,12 @@ class UnlockViewModel(val account:MutableStateFlow<Account?>): ViewModel()
             clearAlerts()
             unlockThen = then
             requestedOnScreen = nav.currentScreen.value
-            unlockTileSize.interpolate(300, null, 300)
+            animateTileTo(UNLOCK_TILE_SIZE)
         }
         else
         {
             requestedOnScreen = null
-            unlockTileSize.interpolate(300, null, 0)
+            animateTileTo(0)
         }
     }
 

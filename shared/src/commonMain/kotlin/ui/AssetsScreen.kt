@@ -23,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.eygraber.uri.Uri
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import info.bitcoinunlimited.www.wally.*
 import info.bitcoinunlimited.www.wally.ui.theme.*
@@ -513,14 +515,14 @@ fun AssetScreen(account: Account, onAssetDetail: () -> Unit)
                     }
 
                 // if the asset has invoke functionality
-                if ((a.assetInfo.nft?.appuri ?: "") != "")
+                if (a.assetInfo.appUri != null)
                     IconTextButton(
                       icon = Icons.Outlined.Bolt,
                       modifier = Modifier.weight(1f),
                       description = i18n(S.AssetApplication),
                       color = wallyPurple,
                     ) {
-                        onInvokeButton(a.assetInfo)
+                        onInvokeButton(a.assetInfo, account)
                     }
             }
 
@@ -688,27 +690,52 @@ fun onTradeButton(a: AssetInfo?)
     }
 }
 
-fun onInvokeButton(a: AssetInfo?)
+/**
+ * Invoke the token [a] (spec tokens/nft.md, Invocation Rules): open its appconnect connection, if it has one, then launch its appuri (each
+ * from its NFT info.json, else its token description document: see [AssetInfo.appUri]),
+ * passing it the token's id, (if [account] holds the token) a proof that we own it, and the connection's cookie.
+ */
+fun onInvokeButton(a: AssetInfo?, account: Account? = null)
 {
-    if (a!=null)
-    {
-        var appuri = a.nft?.appuri
-
-        if (appuri != null && appuri.length > 0)
+    if (a == null) return
+    var appuri = a.appUri ?: return
+    if (!appuri.contains(":")) appuri = "http://" + appuri
+    val connect = a.appConnect
+    tlater("invokeToken") {
+        // The app's connection first, so that it is there when the app starts.  Its cookie is ours, new for each invocation, and the app
+        // learns it from the cookie parameter (spec tokens/nft.md, App Connection)
+        var appCookie: String? = null
+        if (connect != null)
         {
-            if (!appuri.contains(":")) appuri = "http://" + appuri
-            LogIt.info("launching " + appuri)
-
-            // TODO create Challenge Transaction proof-of-ownership
-
-            if (appuri.lowercase().startsWith("http"))
+            if (isTokenAppConnection(connect))
             {
-                if (appuri.contains("?")) appuri = appuri + "&" + "tokenid=" + a.groupId.toStringNoPrefix()
-                else appuri = appuri + "?" + "tokenid=" + a.groupId.toStringNoPrefix()
+                val cookie = newTokenAppCookie()
+                val cnx = tokenAppConnectUri(connect, cookie)
+                LogIt.info(sourceLoc() + ": connecting to the token's app: $cnx")
+                try
+                {
+                    wallyApp?.handlePaste(cnx)
+                    appCookie = cookie
+                }
+                catch (e: Exception) { LogIt.info(sourceLoc() + ": cannot connect to $cnx: $e") }
             }
-
-            openUrl(appuri)
+            else LogIt.info(sourceLoc() + ": ignoring the token's appconnect: it is not a wallet connection: $connect")
         }
+
+        var uri = appuri
+        if (uri.lowercase().startsWith("http"))
+        {
+            val params = mutableListOf("tokenid=" + a.groupId.toStringNoPrefix())
+            val host = try { Uri.parse(uri).host } catch (_: Exception) { null }
+            val proof = if ((account != null) && (host != null))
+                try { tokenInvocationProof(account.wallet, a.groupId, host) } catch (e: Exception) { LogIt.info(sourceLoc() + ": no invocation proof: $e"); null }
+            else null
+            if (proof != null) params.add("proof=" + proof.toHex())
+            if (appCookie != null) params.add("cookie=$appCookie")
+            uri += (if (uri.contains("?")) "&" else "?") + params.joinToString("&")
+        }
+        LogIt.info(sourceLoc() + ": launching " + uri)
+        MainScope().launch { openUrl(uri) }
     }
 }
 

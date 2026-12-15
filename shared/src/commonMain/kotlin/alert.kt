@@ -40,6 +40,9 @@ val alerts = arrayListOf<Alert>()
 
 val defaultIgnoreFiles = mutableListOf<String>("ZygoteInit.java", "RuntimeInit.java", "ActivityThread.java", "Looper.java", "Handler.java", "DispatchedTask.kt")
 
+/** Smallest an alert in the title bar may shrink to, as a fraction of its normal font size */
+const val ALERT_TEXT_MIN_SCALE = 0.4
+
 fun clearAlert(msg: String)
 {
     val alert = Alert(msg, null, AlertLevel.CLEAR, null, 1, 0)
@@ -199,3 +202,53 @@ fun displayUnexpectedError(e: Error)
         launch { alertChannel.send(alert) }
     }
 }
+
+/**
+ * What the "Approve" button of each notification that has one does (see [notify]), by notification id: it approves the request the
+ * notification is about, without opening Wally.  An approval is forgotten when its notification is removed (see [denotify]): the user
+ * dealt with the request some other way.
+ */
+object NotificationApprovals
+{
+    private val lock = org.nexa.threads.Mutex("notifApprovals")
+    private val approvals = mutableMapOf<Int, () -> Boolean>()
+
+    /** [approve] approves the request of notification [id]: true if it was */
+    fun register(id: Int, approve: () -> Boolean) = lock.lock { approvals[id] = approve }
+
+    fun forget(id: Int) = lock.lock { approvals.remove(id) }
+
+    /** The notifications being approved from their Approve button now: they stay, to say how it went (see [isApproving]) */
+    private val approving = mutableSetOf<Int>()
+
+    /** Take (and forget) the approval of notification [id], if it still has one.  It is then being approved, until [done] */
+    fun take(id: Int): (() -> Boolean)? = lock.lock { approvals.remove(id)?.also { approving.add(id) } }
+
+    /**
+     * Is notification [id]'s request being approved from it now?  Then leaving its screen (which approving does) does not remove it: it
+     * stays, to say that it was accepted, and is removed after that.
+     */
+    fun isApproving(id: Int): Boolean = lock.lock { id in approving }
+
+    /** Notification [id] is done saying how its approval went */
+    fun done(id: Int) = lock.lock { approving.remove(id) }
+}
+
+/** A request notification's [title] once the user approved it from the notification: its word "Request" becomes "Accepted" (e.g. "1,000.00
+ * NEXA Payment Request" becomes "1,000.00 NEXA Payment Accepted"), or "Accepted" is added */
+fun acceptedNotificationTitle(title: String): String
+{
+    val req = i18n(S.NotifRequestWord)
+    val idx = title.lastIndexOf(req)
+    return if (idx >= 0) title.substring(0, idx) + i18n(S.NotifAcceptedWord) + title.substring(idx + req.length)
+    else title + " " + i18n(S.NotifAcceptedWord)
+}
+
+/** How long a notification says its request was approved before it goes */
+const val APPROVED_NOTIFICATION_SHOWN_MS = 2500L
+
+/** How long an informational notification stays */
+const val INFO_NOTIFICATION_TIMEOUT_MS = 30L * 60 * 1000
+
+/** Is the "quiet info notifications" setting on (informational notifications do not pop up)? */
+fun infoNotificationsQuietSetting(): Boolean = try { wallyApp?.preferenceDB?.getBoolean(QUIET_INFO_NOTIFICATIONS_PREF, false) ?: false } catch (e: Exception) { false }

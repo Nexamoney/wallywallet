@@ -511,6 +511,8 @@
     <string name="TpAssetInfoNotXfer">การยอมรับคำขอนี้เป็นเพียงการให้ข้อมูลความเป็นเจ้าของแก่บริการ ไม่ได้อนุมัติการโอนใดๆ</string>
     <string name="TpAssetInfoAsk">ต้องการดูว่าคุณถือสินทรัพย์ใดบ้าง</string>
     <string name="TpAssetsYouOwn">สินทรัพย์ของคุณ</string>
+    <string name="TpAssetAdminAsk">ต้องการดูว่าคุณดูแลสินทรัพย์ใดบ้าง</string>
+    <string name="TpAssetsYouAdminister">สินทรัพย์ที่คุณดูแล</string>
     <string name="ForAFeeOf" formatted="false">รวมค่าธรรมเนียม %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">และแลกเปลี่ยนโทเคน (ส่ง %tokSnd รับ %tokRcv)</string>
     <string name="TpShowingTokens" formatted="false">เปิดเผยโทเคน %tokReveal ประเภท (ส่งกลับหาตัวเองเพื่อพิสูจน์ว่าคุณเป็นเจ้าของ)</string>
@@ -613,8 +615,6 @@
     <string name="Price">ราคา</string>
     <string name="NexaPrice">กรอกราคา Nexa</string>
     <string name="AssetAmountName" formatted="false">คุณมี %amount %assetName</string>
-    <string name="scanToBuyOne">สแกนเพื่อซื้อ %name</string>
-    <string name="scanToBuySeveral">สแกนเพื่อซื้อ %amount %name</string>
     <string name="nexaOfferAmount" formatted="false">ในราคา %amount NEXA</string>
     <string name="purchaseComplete">ซื้อสำเร็จ</string>
     <string name="setTheNexaPrice">ตั้งราคา Nexa</string>
@@ -767,4 +767,82 @@
     <string name="scanToBuy">สแกนเพื่อซื้อ</string>
     <string name="nftFilesPerm">เข้าถึงไฟล์สินทรัพย์</string>
     <string name="signReservedMessage">ปฏิเสธการลงนาม: ข้อความนี้อาจถูกใช้เพื่อเข้าสู่ระบบเว็บไซต์ในนามของคุณ</string>
+    <string name="title_activity_asset_info">ข้อมูลความเป็นเจ้าของ</string>
+    <string name="TpOwnAssetInfo">คำขอให้แสดงความเป็นเจ้าของสินทรัพย์ของบริการนี้?</string>
+    <string name="TpOtherAssetInfo">คำขอให้แสดงความเป็นเจ้าของสินทรัพย์อื่น?</string>
+    <string name="IdentityNotifDetail" formatted="false">สำหรับ %domain ในบัญชี %account</string>
+    <string name="IdentityNotifDomain" formatted="false">สำหรับ %domain</string>
+    <string name="WalletConnectionNotifTitle">เชื่อมต่อแล้ว</string>
+    <string name="WalletConnectionNotif" formatted="false">เชื่อมต่อกับ %sites แล้ว</string>
+    <string name="TpRegistrationNotif">คำขอลงทะเบียนบริการ</string>
+    <string name="TpAddressNotif">คำขอที่อยู่</string>
+    <string name="TpShareNotif">คำขอแชร์</string>
+    <string name="TpServiceRequestNotif">คำขอจากบริการ</string>
+    <string name="TpRequestRejected" formatted="false">ปฏิเสธ%opแล้ว</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">แจ้งเตือนคำขอที่ยอมรับอัตโนมัติ</string>
+    <string name="TpPayNotifTitle" formatted="false">คำขอชำระเงิน %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">ถึง %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">สินทรัพย์ %num ประเภท</string>
+    <string name="TpDomainPublishedAssets">สินทรัพย์ที่โดเมนเผยแพร่</string>
+    <string name="TpNoPublishedAssets">บริการนี้ยังไม่ได้พิสูจน์การควบคุมสินทรัพย์ใดๆ</string>
+    <string name="TpAssetAuthorityProofNotif">หลักฐานสิทธิ์ในสินทรัพย์</string>
+    <string name="TpAssetAuthorityProofRequestNotif">คำขอหลักฐานสิทธิ์ในสินทรัพย์</string>
+    <string name="TpProvedAuthorities" formatted="false">พิสูจน์สิทธิ์ในสินทรัพย์แล้ว %num รายการ</string>
+    <string name="TpNoAuthoritiesToProve">กระเป๋านี้ไม่มีสิทธิ์ในสินทรัพย์ที่ตรงกัน</string>
+    <string name="TpProofProvesNothing">หลักฐานนี้ใช้ไม่ได้กับกระเป๋านี้ หรือสิทธิ์ของมันไม่มีอยู่แล้ว</string>
+    <string name="TpNoChallenge">ไม่มีโจทย์ให้พิสูจน์: โปรดลงทะเบียนบริการนี้ก่อน</string>
+    <string name="ServiceConfiguration">การกำหนดค่าบริการ</string>
+    <string name="TpActivity">กิจกรรม</string>
+    <string name="TpActivityDay">วัน</string>
+    <string name="TpActivityWeek">สัปดาห์</string>
+    <string name="TpActivityMonth">เดือน</string>
+    <string name="TpNoActivity">ไม่มี</string>
+    <string name="TpToday" formatted="false">วันนี้: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">ค่าใช้จ่าย (%period): %cur จาก %max</string>
+    <string name="TpResetAndAccept">รีเซ็ตช่วงเวลาและยอมรับ</string>
+    <string name="TpRequestAutoAccepted" formatted="false">อนุมัติ%opโดยอัตโนมัติ</string>
+    <string name="TpApproveFailed" formatted="false">ไม่สามารถอนุมัติ%op</string>
+    <string name="NotifApprove">อนุมัติ</string>
+    <string name="NotifRequestWord">คำขอ</string>
+    <string name="NotifAcceptedWord">ยอมรับแล้ว</string>
+    <string name="NotifActivityGroup">กิจกรรมของ Wally</string>
+    <string name="QuietInfoNotifications">การแจ้งเตือนข้อมูลแบบเงียบ</string>
+    <string name="NotifUnlockToApprove">ปลดล็อกโทรศัพท์เพื่ออนุมัติ</string>
+    <string name="TpAutoPaid" formatted="false">ชำระ %amt แล้ว</string>
+    <string name="TpAutoSignedTx" formatted="false">ลงนามธุรกรรมที่ใช้ %amt แล้ว</string>
+    <string name="TpAutoSharedAssets" formatted="false">แชร์บันทึกความเป็นเจ้าของสินทรัพย์ %num รายการแล้ว</string>
+    <string name="TpAutoSharedAddress">แชร์ที่อยู่รับเงินแล้ว</string>
+    <string name="TpAutoAcceptTx">อนุมัติธุรกรรมโดยอัตโนมัติ</string>
+    <string name="TpAutoAcceptPayment" formatted="false">อนุมัติการชำระเงิน %amt โดยอัตโนมัติ</string>
+    <string name="SummaryAssets" formatted="false">สินทรัพย์ %num รายการ</string>
+    <string name="SummaryOneAsset" formatted="false">สินทรัพย์ %num รายการ</string>
+    <string name="SummaryAssetUnknown">สินทรัพย์</string>
+    <string name="TpDeniedByServiceSettings">การตั้งค่าของคุณสำหรับบริการนี้ไม่อนุญาต</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally ไม่รองรับคำขอนี้ (%path)</string>
+    <string name="TpEnableAutomatic">เปิดใช้</string>
+    <string name="TpIncreaseLimit">เพิ่ม</string>
+    <string name="TpIgnoredRepeatRegistration">ละเว้นการลงทะเบียนซ้ำ</string>
+    <string name="TpWas" formatted="false">(เดิม %amt)</string>
+    <string name="TpAcceptChanges">ยอมรับการเปลี่ยนแปลง</string>
+    <string name="MessageSignatureRequest">คำขอลงนามข้อความ</string>
+    <string name="IdRequired">จำเป็น</string>
+    <string name="IdOptional">ไม่บังคับ</string>
+    <string name="RequestedInformation">ข้อมูลที่ร้องขอ</string>
+    <string name="IdProvideInfo">ให้ข้อมูล</string>
+    <string name="IdInfoNeeded">บริการนี้ต้องการข้อมูลบางอย่างที่คุณยังไม่ได้ให้</string>
+    <string name="LoginRequest">คำขอเข้าสู่ระบบ</string>
+    <string name="InformationRequest">คำขอข้อมูล</string>
+    <string name="IdPhone">โทรศัพท์</string>
+    <string name="IdBirthday">วันเกิด</string>
+    <string name="IdAvatar">รูปประจำตัว</string>
+    <string name="IdAttestations">การรับรอง</string>
+    <string name="CommonIdentityInfo">ข้อมูลตัวตนร่วม</string>
+    <string name="DomainIdentityInfo" formatted="false">ข้อมูลตัวตนสำหรับ %domain</string>
+    <string name="TpEditableAmounts">คุณเป็นผู้เลือกจำนวน</string>
+    <string name="TpSendingAssets">กำลังส่งสินทรัพย์</string>
+    <string name="TpNotEnoughFunds">เงินที่ใช้ได้ไม่เพียงพอ</string>
+    <string name="TpEnterAmountsToSend">ป้อนจำนวนที่จะส่ง</string>
+    <string name="TpNotEnoughAssets" formatted="false">ไม่พอ! บัญชีมีเพียง %amounts</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt %assetName</string>
 </resources>

@@ -511,6 +511,8 @@
     <string name="TpAssetInfoNotXfer">Sprejem te zahteve preprosto posreduje storitvi informacije o vašem lastništvu. Ne dovoljuje nobenih prenosov.</string>
     <string name="TpAssetInfoAsk">želi videti, katera sredstva imate</string>
     <string name="TpAssetsYouOwn">Vaša sredstva</string>
+    <string name="TpAssetAdminAsk">želi videti, katera sredstva upravljate</string>
+    <string name="TpAssetsYouAdminister">Sredstva, ki jih upravljate</string>
     <string name="ForAFeeOf" formatted="false">vključno s provizijo %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">in izmenjava žetonov (pošiljanje %tokSnd, prejemanje %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">Razkritih je %tokReveal vrst žetonov (porabljenih sebi, kar dokazuje vaše lastništvo).</string>
@@ -767,4 +769,82 @@ Hvala in uživajte v novi denarnici!</string>
     <string name="tlvPublicOnChain">Višina odklepa in znesek sta na verigi javna od trenutka, ko je bil trezor financiran — vsakdo z naslovom ju lahko prebere.</string>
     <string name="nftFilesPerm">Dostop do datotek sredstev</string>
     <string name="signReservedMessage">Podpis zavrnjen: s tem sporočilom bi se lahko nekdo prijavil na spletno mesto kot vi</string>
+    <string name="title_activity_asset_info">Podatki o lastništvu</string>
+    <string name="TpOwnAssetInfo">Zahteve za prikaz lastništva sredstev te storitve?</string>
+    <string name="TpOtherAssetInfo">Zahteve za prikaz lastništva drugih sredstev?</string>
+    <string name="IdentityNotifDetail" formatted="false">Za %domain v računu %account</string>
+    <string name="IdentityNotifDomain" formatted="false">Za %domain</string>
+    <string name="WalletConnectionNotifTitle">Povezano</string>
+    <string name="WalletConnectionNotif" formatted="false">Povezano z %sites</string>
+    <string name="TpRegistrationNotif">Zahteva za registracijo storitve</string>
+    <string name="TpAddressNotif">Zahteva za naslov</string>
+    <string name="TpShareNotif">Zahteva za deljenje</string>
+    <string name="TpServiceRequestNotif">Zahteva storitve</string>
+    <string name="TpRequestRejected" formatted="false">%op zavrnjena</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Obvesti o samodejno sprejetih zahtevah</string>
+    <string name="TpPayNotifTitle" formatted="false">Zahteva za plačilo %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">Za %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">Vrste sredstev: %num</string>
+    <string name="TpDomainPublishedAssets">Sredstva, ki jih je objavila domena</string>
+    <string name="TpNoPublishedAssets">Ta storitev ni dokazala nadzora nad nobenim sredstvom.</string>
+    <string name="TpAssetAuthorityProofNotif">Dokaz pooblastila za sredstva</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Zahteva za dokaz pooblastila za sredstva</string>
+    <string name="TpProvedAuthorities" formatted="false">Dokazana pooblastila za sredstva: %num</string>
+    <string name="TpNoAuthoritiesToProve">Ta denarnica nima ustreznih pooblastil za sredstva</string>
+    <string name="TpProofProvesNothing">Dokaz za to denarnico ni veljaven ali pa njena pooblastila ne obstajajo več</string>
+    <string name="TpNoChallenge">Ni izziva za dokazovanje: najprej registrirajte to storitev</string>
+    <string name="ServiceConfiguration">Nastavitve storitve</string>
+    <string name="TpActivity">Dejavnost</string>
+    <string name="TpActivityDay">Dan</string>
+    <string name="TpActivityWeek">Teden</string>
+    <string name="TpActivityMonth">Mesec</string>
+    <string name="TpNoActivity">Brez</string>
+    <string name="TpToday" formatted="false">Danes: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Poraba (%period): %cur od %max</string>
+    <string name="TpResetAndAccept">Ponastavi obdobje in sprejmi</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op samodejno odobrena</string>
+    <string name="TpApproveFailed" formatted="false">Ni bilo mogoče odobriti: %op</string>
+    <string name="NotifApprove">Odobri</string>
+    <string name="NotifRequestWord">Zahteva</string>
+    <string name="NotifAcceptedWord">Sprejeto</string>
+    <string name="NotifActivityGroup">Dejavnost Wally</string>
+    <string name="QuietInfoNotifications">Tiha informativna obvestila</string>
+    <string name="NotifUnlockToApprove">Za odobritev odklenite telefon</string>
+    <string name="TpAutoPaid" formatted="false">Plačano %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">Podpisana transakcija, ki porabi %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">Deljeni zapisi o lastništvu sredstev: %num</string>
+    <string name="TpAutoSharedAddress">Deljen prejemni naslov</string>
+    <string name="TpAutoAcceptTx">Transakcija samodejno odobrena</string>
+    <string name="TpAutoAcceptPayment" formatted="false">Plačilo %amt samodejno odobreno</string>
+    <string name="SummaryAssets" formatted="false">Sredstva: %num</string>
+    <string name="SummaryOneAsset" formatted="false">%num sredstvo</string>
+    <string name="SummaryAssetUnknown">sredstvo</string>
+    <string name="TpDeniedByServiceSettings">Vaše nastavitve za to storitev tega ne dovoljujejo</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally ne podpira te zahteve (%path)</string>
+    <string name="TpEnableAutomatic">omogoči</string>
+    <string name="TpIncreaseLimit">povečaj</string>
+    <string name="TpIgnoredRepeatRegistration">Ponovna registracija prezrta</string>
+    <string name="TpWas" formatted="false">(prej %amt)</string>
+    <string name="TpAcceptChanges">Sprejmi spremembe</string>
+    <string name="MessageSignatureRequest">Zahteva za podpis sporočila</string>
+    <string name="IdRequired">Obvezno</string>
+    <string name="IdOptional">Neobvezno</string>
+    <string name="RequestedInformation">Zahtevani podatki</string>
+    <string name="IdProvideInfo">Vnesi podatke</string>
+    <string name="IdInfoNeeded">Ta storitev zahteva podatke, ki jih še niste vnesli</string>
+    <string name="LoginRequest">Zahteva za prijavo</string>
+    <string name="InformationRequest">Zahteva za podatke</string>
+    <string name="IdPhone">Telefon</string>
+    <string name="IdBirthday">Rojstni dan</string>
+    <string name="IdAvatar">Avatar</string>
+    <string name="IdAttestations">Potrdila</string>
+    <string name="CommonIdentityInfo">Podatki skupne identitete</string>
+    <string name="DomainIdentityInfo" formatted="false">Podatki identitete za %domain</string>
+    <string name="TpEditableAmounts">Zneske izberete vi</string>
+    <string name="TpSendingAssets">Pošiljanje sredstev</string>
+    <string name="TpNotEnoughFunds">Ni dovolj razpoložljivih sredstev</string>
+    <string name="TpEnterAmountsToSend">Vnesite zneske za pošiljanje</string>
+    <string name="TpNotEnoughAssets" formatted="false">Ni dovolj! Račun vsebuje samo %amounts</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt od %assetName</string>
 </resources>

@@ -255,8 +255,10 @@ class SettingsScreenTest: WallyUiTestBase()
         settle()
 
         // Now TNexa and RNexa rows should appear
+        // (each scrolled to: the RNexa row is below TNexa, and may be off the bottom when TNexa is just on screen)
         onNodeWithTag("SettingsScreenScrollable").performScrollToNode(hasText("TNexa"))
         onNodeWithText("TNexa").assertIsDisplayed()
+        onNodeWithTag("SettingsScreenScrollable").performScrollToNode(hasText("RNexa"))
         onNodeWithText("RNexa").assertIsDisplayed()
 
         // Toggle dev mode off — rows should disappear

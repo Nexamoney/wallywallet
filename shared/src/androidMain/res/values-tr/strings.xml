@@ -513,6 +513,8 @@
     <string name="TpAssetInfoNotXfer">Bu isteği kabul etmek, hizmete yalnızca sahipliğiniz hakkında bilgi verir. Herhangi bir transferi yetkilendirmez.</string>
     <string name="TpAssetInfoAsk">hangi varlıklara sahip olduğunuzu görmek istiyor</string>
     <string name="TpAssetsYouOwn">Sahip olduğunuz varlıklar</string>
+    <string name="TpAssetAdminAsk">hangi varlıkları yönettiğinizi görmek istiyor</string>
+    <string name="TpAssetsYouAdminister">Yönettiğiniz varlıklar</string>
     <string name="ForAFeeOf" formatted="false">%fee %units ücret dahil</string>
     <string name="TpExchangingTokens" formatted="false">ve token takas ediliyor (%tokSnd gönderiliyor, %tokRcv alınıyor).</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal tür token açığa çıkarılır (kendinize harcanarak sahip olduğunuz kanıtlanır).</string>
@@ -769,4 +771,82 @@ Teşekkürler, yeni cüzdanınızın keyfini çıkarın!</string>
     <string name="tlvPublicOnChain">Kilit açma yüksekliği ve tutar, kasa fonlandığı andan itibaren zincirde herkese açıktır — adrese sahip olan herkes okuyabilir.</string>
     <string name="nftFilesPerm">Varlık dosyalarına erişim</string>
     <string name="signReservedMessage">İmzalama reddedildi: bu mesaj sizin adınıza bir siteye giriş yapmak için kullanılabilir</string>
+    <string name="title_activity_asset_info">Sahiplik Bilgisi</string>
+    <string name="TpOwnAssetInfo">Bu hizmetin varlıklarının sahipliğini gösterme istekleri?</string>
+    <string name="TpOtherAssetInfo">Diğer varlıkların sahipliğini gösterme istekleri?</string>
+    <string name="IdentityNotifDetail" formatted="false">%account hesabında %domain için</string>
+    <string name="IdentityNotifDomain" formatted="false">%domain için</string>
+    <string name="WalletConnectionNotifTitle">Bağlandı</string>
+    <string name="WalletConnectionNotif" formatted="false">%sites ile bağlantı kuruldu</string>
+    <string name="TpRegistrationNotif">Hizmet Kayıt İsteği</string>
+    <string name="TpAddressNotif">Adres İsteği</string>
+    <string name="TpShareNotif">Paylaşım İsteği</string>
+    <string name="TpServiceRequestNotif">Hizmet İsteği</string>
+    <string name="TpRequestRejected" formatted="false">%op Reddedildi</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Otomatik kabul edilen istekleri bildir</string>
+    <string name="TpPayNotifTitle" formatted="false">%amt Ödeme İsteği</string>
+    <string name="TpPayNotifDetail" formatted="false">Alıcı: %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">%num varlık türü</string>
+    <string name="TpDomainPublishedAssets">Alan Adının Yayımladığı Varlıklar</string>
+    <string name="TpNoPublishedAssets">Bu hizmet hiçbir varlığın kontrolünü kanıtlamadı.</string>
+    <string name="TpAssetAuthorityProofNotif">Varlık Yetkisi Kanıtı</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Varlık Yetkisi Kanıtı İsteği</string>
+    <string name="TpProvedAuthorities" formatted="false">%num varlık yetkisi kanıtlandı</string>
+    <string name="TpNoAuthoritiesToProve">Bu cüzdanda eşleşen varlık yetkisi yok</string>
+    <string name="TpProofProvesNothing">Kanıt bu cüzdan için geçerli değil veya yetkileri artık mevcut değil</string>
+    <string name="TpNoChallenge">Kanıtlanacak bir sınama yok: önce bu hizmete kaydolun</string>
+    <string name="ServiceConfiguration">Hizmet Yapılandırması</string>
+    <string name="TpActivity">Etkinlik</string>
+    <string name="TpActivityDay">Gün</string>
+    <string name="TpActivityWeek">Hafta</string>
+    <string name="TpActivityMonth">Ay</string>
+    <string name="TpNoActivity">Yok</string>
+    <string name="TpToday" formatted="false">Bugün: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Harcama (%period): %cur / %max</string>
+    <string name="TpResetAndAccept">Dönemi sıfırla ve kabul et</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op Otomatik Onaylandı</string>
+    <string name="TpApproveFailed" formatted="false">%op onaylanamadı</string>
+    <string name="NotifApprove">Onayla</string>
+    <string name="NotifRequestWord">İstek</string>
+    <string name="NotifAcceptedWord">Kabul Edildi</string>
+    <string name="NotifActivityGroup">Wally etkinliği</string>
+    <string name="QuietInfoNotifications">Sessiz bilgi bildirimleri</string>
+    <string name="NotifUnlockToApprove">Onaylamak için telefonunuzun kilidini açın</string>
+    <string name="TpAutoPaid" formatted="false">%amt ödendi</string>
+    <string name="TpAutoSignedTx" formatted="false">%amt harcayan bir işlem imzalandı</string>
+    <string name="TpAutoSharedAssets" formatted="false">%num varlığın sahiplik kayıtları paylaşıldı</string>
+    <string name="TpAutoSharedAddress">Bir alıcı adresi paylaşıldı</string>
+    <string name="TpAutoAcceptTx">İşlem otomatik onaylandı</string>
+    <string name="TpAutoAcceptPayment" formatted="false">%amt ödeme otomatik onaylandı</string>
+    <string name="SummaryAssets" formatted="false">%num varlık</string>
+    <string name="SummaryOneAsset" formatted="false">%num varlık</string>
+    <string name="SummaryAssetUnknown">varlık</string>
+    <string name="TpDeniedByServiceSettings">Bu hizmet için ayarlarınız buna izin vermiyor</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally bu isteği desteklemiyor (%path)</string>
+    <string name="TpEnableAutomatic">etkinleştir</string>
+    <string name="TpIncreaseLimit">artır</string>
+    <string name="TpIgnoredRepeatRegistration">Tekrarlanan kayıt yok sayıldı</string>
+    <string name="TpWas" formatted="false">(önceki: %amt)</string>
+    <string name="TpAcceptChanges">Değişiklikleri Kabul Et</string>
+    <string name="MessageSignatureRequest">Mesaj İmzalama İsteği</string>
+    <string name="IdRequired">Zorunlu</string>
+    <string name="IdOptional">İsteğe bağlı</string>
+    <string name="RequestedInformation">İstenen Bilgiler</string>
+    <string name="IdProvideInfo">Bilgi Ver</string>
+    <string name="IdInfoNeeded">Bu hizmet henüz vermediğiniz bazı bilgileri gerektiriyor</string>
+    <string name="LoginRequest">Giriş İsteği</string>
+    <string name="InformationRequest">Bilgi İsteği</string>
+    <string name="IdPhone">Telefon</string>
+    <string name="IdBirthday">Doğum günü</string>
+    <string name="IdAvatar">Avatar</string>
+    <string name="IdAttestations">Onaylar</string>
+    <string name="CommonIdentityInfo">Ortak Kimlik Bilgileri</string>
+    <string name="DomainIdentityInfo" formatted="false">%domain Kimlik Bilgileri</string>
+    <string name="TpEditableAmounts">Tutarları siz seçersiniz</string>
+    <string name="TpSendingAssets">Varlıklar gönderiliyor</string>
+    <string name="TpNotEnoughFunds">Yeterli kullanılabilir bakiye yok</string>
+    <string name="TpEnterAmountsToSend">Gönderilecek tutarları girin</string>
+    <string name="TpNotEnoughAssets" formatted="false">Yetersiz! Hesapta yalnızca %amounts var</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt %assetName</string>
 </resources>

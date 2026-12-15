@@ -1,9 +1,9 @@
 [versions]
 # Wally Wallet version. On version bump: run ./gradlew generateVersionFile and commit the updated iosApp/iosApp/Info.plist file
-wallyApp = "3.40.03"
+wallyApp = "3.40.06"
 
-androidSdk = "37" # compileSdk; libnexakotlin >= 0.6.0 AARs declare minCompileSdk=37
-androidTargetSdk = "36" # targetSdk and managed-device image; bump separately from compileSdk
+androidSdk = "37" # compileSdk (dotted "MAJOR.MINOR" allowed); libnexakotlin >= 0.6.0 AARs declare minCompileSdk=37
+androidTargetSdk = "37.2" # targetSdk and managed-device image; bump separately from compileSdk. Dotted "MAJOR.MINOR" allowed: targetSdk/device use MAJOR, compileSdk is raised to MAJOR.MINOR if lower
 androidMinSdk = "29" # Android 10 (Q). Don't increase this because it will break support for older Android versions.
 
 androidsvgAar = "1.4"
@@ -12,13 +12,13 @@ atomicfu = "0.33.0"  # https://github.com/Kotlin/kotlinx-atomicfu/releases
 barcodeScanning = "17.3.0"
 bigNumVersion = "0.4.0" # https://github.com/ionspin/kotlin-multiplatform-bignum
 
-bu_libnexakotlin = "0.7.6" # https://gitlab.com/nexa/libnexakotlin
+bu_libnexakotlin = "0.7.10" # https://gitlab.com/nexa/libnexakotlin
 bu_mpthreads = "0.5.13" # https://gitlab.com/nexa/mpthreads
 bu_nexacli = "0.2.5" # https://gitlab.com/nexa/libnexakotlin; the @cli annotations libnexakotlin 0.7.x split out
 bu_nexaRpc = "1.6.9" # https://gitlab.com/nexa/nexarpckotlin
 
 cameraCamera2 = "1.7.0" # https://developer.android.com/jetpack/androidx/releases/camera
-compottie = "2.3.3"
+compottie = "2.4.0"
 coreKtx = "1.7.0" # https://mvnrepository.com/artifact/androidx.test/core
 coreSplashscreen = "1.2.0"
 coroutinesVersion = "1.11.0" # https://github.com/Kotlin/kotlinx.coroutines
@@ -33,11 +33,11 @@ material = "1.14.0"
 materialIconsExtended = "1.7.8"
 media3Exoplayer = "1.11.1"
 nativeDriver = "2.4.1"
-kotlin = "2.4.21" # https://github.com/JetBrains/kotlin/releases
-compose = "1.12.2" # https://github.com/JetBrains/compose-multiplatform/releases
-composeAndroid = "1.13.0" # The Android-only version of compose. This version occasionally deviates from the multiplatform version of compose.
-composeJunitAndroid = "1.13.0"
-mat3 = "1.9.0"
+kotlin = "2.5.0" # https://github.com/JetBrains/kotlin/releases
+compose = "1.13.0" # https://github.com/JetBrains/compose-multiplatform/releases
+composeAndroid = "1.13.1" # The Android-only version of compose. This version occasionally deviates from the multiplatform version of compose.
+composeJunitAndroid = "1.13.1"
+mat3 = "1.13.0"
 android-gradle-plugin = "9.5.3" # Tied to IDE version so do not just bump forward. https://developer.android.com/build/releases/gradle-plugin
 kover = "0.9.11"
 okio = "3.18.2" # libnexakotlin 0.7.1 requires this
@@ -49,13 +49,13 @@ task-tree = "4.0.2"
 # https://github.com/JetBrains/skiko/releases  (needs to be aligned with compose skiko dependency for JVM to work)
 # use ./gradlew src:checkJvmMainComposeLibrariesCompatibility
 # and ./gradlew src:checkIosSimulatorArm64TestComposeLibrariesCompatibility
-skiko = "0.150.2"
+skiko = "0.156.1"
 tracing = "2.0.5"
 uriKmpVersion = "0.0.21" # https://github.com/eygraber/uri-kmp
 wear = "1.4.0"
 workVersion = "2.12.0" # https://developer.android.com/jetpack/androidx/releases/work
 zxingAndroidEmbedded = "4.3.0"
-mokkery = "3.6.0" # https://github.com/lupuuss/Mokkery
+mokkery = "3.7.0" # https://github.com/lupuuss/Mokkery
 junitPlatformLauncher = "6.1.3"
 junitPlatformEngine = "6.1.3"
 journeysJunitEngine = "0.3.0"
@@ -120,6 +120,9 @@ play-services-base = { module = "com.google.android.gms:play-services-base", ver
 play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "playReview" }
 qrose = { module = "io.github.alexzhirkevich:qrose", version.ref = "qrose" }
 skiko = { module = "org.jetbrains.skiko:skiko", version.ref = "skiko" }
+# Skottie (Lottie animations on skia): no longer part of skiko itself (since 0.156); its own artifact, and for the desktop its native library
+skiko-skottie = { module = "org.jetbrains.skiko:skiko-skottie", version.ref = "skiko" }
+skiko-skottie-awt-runtime-all = { module = "org.jetbrains.skiko:skiko-skottie-awt-runtime-all", version.ref = "skiko" }
 ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest", version.ref = "composeAndroid" }
 uri-kmp = { module = "com.eygraber:uri-kmp", version.ref = "uriKmpVersion" }
 zxing-android-embedded = { module = "com.journeyapps:zxing-android-embedded", version.ref = "zxingAndroidEmbedded" }

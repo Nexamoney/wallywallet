@@ -8,6 +8,10 @@ package info.bitcoinunlimited.www.wally
 import android.app.*
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.view.View
+import android.widget.RemoteViews
+import androidx.compose.ui.graphics.toArgb
+import info.bitcoinunlimited.www.wally.ui.theme.wallyPurpleLight
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Configuration
@@ -29,6 +33,20 @@ const val DEBUG_VM = true
 
 const val NORMAL_NOTIFICATION_CHANNEL_ID = "n"
 const val PRIORITY_NOTIFICATION_CHANNEL_ID = "p"
+/** An older channel of informational notifications: deleted (see INFO_NOTIFICATION_CHANNEL_ID) */
+const val OLD_ACTIVITY_NOTIFICATION_CHANNEL_ID = "a"
+const val ACTIVITY_NOTIFICATION_GROUP = "wallyActivity"
+/**
+ * Informational notifications (e.g. a payment made automatically, or a request that could not be done): grouped, and they go away by
+ * themselves.  Their channel, "Wally activity", pops them up, or (the "quiet info notifications" setting) keeps them quiet.  Android does not
+ * let an app change a channel's importance, so these are two channels, only one of which exists at a time (see setInfoNotificationsQuiet).
+ */
+const val INFO_NOTIFICATION_CHANNEL_ID = "i"
+const val QUIET_INFO_NOTIFICATION_CHANNEL_ID = "q"
+/** The summary of the group of informational notifications */
+const val ACTIVITY_SUMMARY_NOTIFICATION_ID = 0x7a11e7
+/** How long an informational notification stays */
+const val ACTIVITY_NOTIFICATION_TIMEOUT_MS = INFO_NOTIFICATION_TIMEOUT_MS
 const val BACKGROUND_PERIOD_MSEC = MIN_PERIODIC_INTERVAL_MILLIS
 
 private val LogIt = GetLog("BU.wally.app")
@@ -244,6 +262,27 @@ class WallyApp : Application.ActivityLifecycleCallbacks, Application()
     var appDefocusedAtTime = millinow()
     val screenState = ScreenStateReceiver()
 
+    private fun notificationManager0(c: Context): NotificationManager = c.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+
+    /** The "quiet info notifications" setting (read directly: this is needed before the app's preferences are loaded) */
+    private fun infoNotificationsQuiet(): Boolean =
+      getSharedPreferences(TEST_PREF + PREFERENCE_FILE_NAME, MODE_PRIVATE).getBoolean(QUIET_INFO_NOTIFICATIONS_PREF, false)
+
+    /** The channel of informational notifications: the quiet one, or the one that pops them up (see INFO_NOTIFICATION_CHANNEL_ID) */
+    private fun infoChannelId(): String = if (infoNotificationsQuiet()) QUIET_INFO_NOTIFICATION_CHANNEL_ID else INFO_NOTIFICATION_CHANNEL_ID
+
+    /** Informational notifications are [quiet], or pop up: make that channel ("Wally activity"), and delete the other */
+    fun setInfoNotificationsQuiet(quiet: Boolean)
+    {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val nm = notificationManager0(this)
+        nm.deleteNotificationChannel(if (quiet) INFO_NOTIFICATION_CHANNEL_ID else QUIET_INFO_NOTIFICATION_CHANNEL_ID)
+        nm.createNotificationChannel(NotificationChannel(if (quiet) QUIET_INFO_NOTIFICATION_CHANNEL_ID else INFO_NOTIFICATION_CHANNEL_ID, "Wally activity",
+          if (quiet) NotificationManager.IMPORTANCE_LOW else NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Requests Wally approved automatically (such as payments), and ones it could not do"
+        })
+    }
+
     private fun createNotificationChannel()
     {
         // Create the NotificationChannel, but only on API 26+ because
@@ -256,15 +295,22 @@ class WallyApp : Application.ActivityLifecycleCallbacks, Application()
             val channel = NotificationChannel(NORMAL_NOTIFICATION_CHANNEL_ID, name, importance).apply {
                 description = descriptionText
             }
-            val channelp = NotificationChannel(PRIORITY_NOTIFICATION_CHANNEL_ID, name, NotificationManager.IMPORTANCE_HIGH).apply {
-                description = descriptionText
+            // Requests that need the user: they pop up over the screen.  (Named before the translations load, as the others are.)
+            val channelp = NotificationChannel(PRIORITY_NOTIFICATION_CHANNEL_ID, "Requests needing your approval", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "A site asks for a payment, a signature, or information, and Wally needs you to approve it"
             }
+            // What Wally did, for your information: requests it approved automatically (such as payments), and ones it could not do
+            notificationManager0(this).deleteNotificationChannel(OLD_ACTIVITY_NOTIFICATION_CHANNEL_ID)
+            setInfoNotificationsQuiet(infoNotificationsQuiet())
             // Register the channel with the system
             val notificationManager: NotificationManager =
               applicationContext.getSystemService(NOTIFICATION_SERVICE) as NotificationManager
 
             notificationManager.createNotificationChannel(channel)
             notificationManager.createNotificationChannel(channelp)
+            // The ongoing notification while connected to sites (see WalletConnectionService): quiet
+            notificationManager.createNotificationChannel(NotificationChannel(CONNECTION_NOTIFICATION_CHANNEL_ID, "Wally Wallet connections",  // (like the others, named before the translations load)
+              NotificationManager.IMPORTANCE_LOW))
         }
     }
 
@@ -343,28 +389,159 @@ class WallyApp : Application.ActivityLifecycleCallbacks, Application()
     fun denotify(id: Int)
     {
         notifs.removeIf { it.first == id }  // clear out our local record of this intent
+        requestNotifs.remove(id)
         with(NotificationManagerCompat.from(this))
         {
             cancel(id)
         }
     }
 
+    /**
+     * A notification that only tells the user something ([title], [content]): it pops up (unless the "quiet info notifications" setting is
+     * on), is in the "Wally activity" group, and goes away by itself.  It has no buttons or color (those mark a request that needs the user).
+     * Tapping it opens Wally ([intent]).
+     */
+    fun notifyInformational(intent: Intent, title: String, content: String, context: Context): Int
+    {
+        val nid = notifId++
+        intent.putExtra(NOTIFICATION_ID_EXTRA, nid)
+        val pendingIntent = PendingIntent.getActivity(context, nid, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val quiet = infoNotificationsQuiet()
+        val n = NotificationCompat.Builder(context, infoChannelId())
+          .setSmallIcon(R.mipmap.icon2024)
+          .setContentTitle(title)
+          .setContentText(content)
+          .setStyle(NotificationCompat.BigTextStyle().bigText(content))
+          .setPriority(if (quiet) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH)
+          .setCategory(NotificationCompat.CATEGORY_STATUS)
+          .setSilent(quiet)
+          .setGroup(ACTIVITY_NOTIFICATION_GROUP)
+          .setTimeoutAfter(ACTIVITY_NOTIFICATION_TIMEOUT_MS)
+          .setContentIntent(pendingIntent)
+          .setAutoCancel(true)
+          .build()
+        // The group's summary, which Android shows when it bundles them
+        val summary = NotificationCompat.Builder(context, infoChannelId())
+          .setSmallIcon(R.mipmap.icon2024)
+          .setContentTitle(i18n(S.NotifActivityGroup))
+          .setPriority(NotificationCompat.PRIORITY_LOW)
+          .setSilent(true)
+          .setGroup(ACTIVITY_NOTIFICATION_GROUP)
+          .setGroupSummary(true)
+          .setTimeoutAfter(ACTIVITY_NOTIFICATION_TIMEOUT_MS)
+          .setAutoCancel(true)
+          .build()
+        try
+        {
+            with(NotificationManagerCompat.from(this))
+            {
+                notify(nid, n)
+                notify(ACTIVITY_SUMMARY_NOTIFICATION_ID, summary)
+            }
+        }
+        catch (e: SecurityException) { }  // We don't have permission to send notifications
+        return nid
+    }
+
+    /**
+     * The views of a notification of a request that needs the user: [title] and [content] on the left, and on the right its Approve button
+     * (a checkmark: [approve], if not null).  Tapping the rest opens Wally, to review the request.  [lines]: how many lines of [content] it shows.
+     */
+    private fun requestViews(title: String, content: String, approve: PendingIntent?, lines: Int): RemoteViews
+    {
+        val v = RemoteViews(packageName, R.layout.notification_request)
+        v.setTextViewText(R.id.notifTitle, title)
+        v.setTextViewText(R.id.notifText, content)
+        v.setInt(R.id.notifText, "setMaxLines", lines)
+        v.setContentDescription(R.id.notifApprove, i18n(S.NotifApprove))
+        if (approve != null) v.setOnClickPendingIntent(R.id.notifApprove, approve)
+        else v.setViewVisibility(R.id.notifApprove, View.GONE)
+        return v
+    }
+
+    /** Each shown request notification's priority and tap action, by id: to update it (see showApproved) with nothing else changed */
+    private val requestNotifs = mutableMapOf<Int, Pair<Int, PendingIntent>>()
+
+    /**
+     * The user approved the request of notification [nid] ([title], [content]) from it: say so in the same notification right away ("Request"
+     * in its title becomes "Accepted", and its checkmark goes; everything else stays the same, so that it is updated, not replaced).
+     * Returns false if it is not one of this Wally's request notifications.  See [dismissApproved].
+     */
+    fun showApproved(nid: Int, title: String, content: String): Boolean
+    {
+        val accepted = acceptedNotificationTitle(title)
+        val (priority, tap) = requestNotifs[nid] ?: return false
+        try { NotificationManagerCompat.from(this).notify(nid, requestNotification(this, priority, accepted, content, tap, null).build()) }
+        catch (e: SecurityException) { }
+        return true
+    }
+
+    /** Remove notification [nid], whose request was approved from it (see [showApproved]), [afterMs] from now */
+    fun dismissApproved(nid: Int, afterMs: Long)
+    {
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            NotificationManagerCompat.from(this).cancel(nid)
+            requestNotifs.remove(nid)
+            NotificationApprovals.done(nid)
+        }, afterMs)
+    }
+
+    /**
+     * A notification of a request that needs the user ([title], [content]): tapping it opens Wally ([tap]), and on the right is its
+     * Approve checkmark ([approve], if not null).
+     */
+    private fun requestNotification(context: Context, priority: Int, title: String, content: String, tap: PendingIntent, approve: PendingIntent?): NotificationCompat.Builder =
+      NotificationCompat.Builder(context, if (priority == NotificationCompat.PRIORITY_DEFAULT) NORMAL_NOTIFICATION_CHANNEL_ID else PRIORITY_NOTIFICATION_CHANNEL_ID)
+        .setSmallIcon(R.mipmap.icon2024)
+        .setContentTitle(title)
+        .setContentText(content)
+        .setPriority(priority)
+        .setContentIntent(tap)
+        .setAutoCancel(true)
+        .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+        .setCustomContentView(requestViews(title, content, approve, 2))
+        .setCustomHeadsUpContentView(requestViews(title, content, approve, 2))
+        .setCustomBigContentView(requestViews(title, content, approve, 8))
+        .setCategory(NotificationCompat.CATEGORY_REMINDER)
+        // Updating it (e.g. to say it was accepted) does not sound or pop up again
+        .setOnlyAlertOnce(true)
+        // Light Wally purple marks a request that needs the user (informational ones have no color)
+        .setColor(wallyPurpleLight.toArgb())
+
     /** Create a notification of a pending intent */
-    fun notify(intent: Intent, title: String, content: String, context: Context, actionRequired: Boolean = true, overwrite: Int = -1, priority: Int = NotificationCompat.PRIORITY_DEFAULT): Int
+    fun notify(intent: Intent, title: String, content: String, context: Context, actionRequired: Boolean = true, overwrite: Int = -1,
+      priority: Int = NotificationCompat.PRIORITY_DEFAULT, approve: (() -> Boolean)? = null): Int
     {
         // Save the notification id into the Intent so we can remove it when needed
         val nid = if (overwrite == -1) notifId++ else overwrite  // reminder: this is a post-increment!
         intent.putExtra("wallyNotificationId", nid)
 
-        val pendingIntent = PendingIntent.getActivity(context, nid, intent, PendingIntent.FLAG_IMMUTABLE)
-        val builder = NotificationCompat.Builder(context, if (priority == NotificationCompat.PRIORITY_DEFAULT) NORMAL_NOTIFICATION_CHANNEL_ID else PRIORITY_NOTIFICATION_CHANNEL_ID)
+        // UPDATE_CURRENT: a notification id is reused, and without it Android would give back the earlier PendingIntent, with its old extras
+        val pendingIntent = PendingIntent.getActivity(context, nid, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        var builder = NotificationCompat.Builder(context, if (priority == NotificationCompat.PRIORITY_DEFAULT) NORMAL_NOTIFICATION_CHANNEL_ID else PRIORITY_NOTIFICATION_CHANNEL_ID)
           //.setSmallIcon(R.drawable.ic_notifications_black_24dp)
           .setSmallIcon(R.mipmap.icon2024)
           .setContentTitle(title)
           .setContentText(content)
+          // Expanded, the whole text is shown (e.g. a full address), not cut off with an ellipsis
+          .setStyle(NotificationCompat.BigTextStyle().bigText(content))
           .setPriority(priority)
           .setContentIntent(pendingIntent)
           .setAutoCancel(true)
+        if (actionRequired)
+        {
+            // It needs the user: an Approve checkmark on the right (if it can be approved without opening Wally); tapping it otherwise opens Wally
+            val approveIntent = if (approve == null) null else
+            {
+                NotificationApprovals.register(nid, approve)
+                val i = Intent(context, NotificationActionReceiver::class.java).setAction(NOTIFICATION_APPROVE_ACTION).putExtra(NOTIFICATION_ID_EXTRA, nid)
+                  .putExtra(NOTIFICATION_TITLE_EXTRA, title).putExtra(NOTIFICATION_TEXT_EXTRA, content)
+                PendingIntent.getBroadcast(context, nid, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            }
+            if (approve == null) NotificationApprovals.forget(nid)  // (a reused id's earlier approval)
+            builder = requestNotification(context, priority, title, content, pendingIntent, approveIntent)
+            requestNotifs[nid] = Pair(priority, pendingIntent)
+        }
 
         notifs.add(Triple(nid,pendingIntent, intent))
         with(NotificationManagerCompat.from(this))

@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipboardManager
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontStyle
@@ -1188,6 +1189,12 @@ fun WallyInputField(
     )
 }
 
+/**
+ * An OutlinedTextField with a label reserves this much space above its box, for the label to rise into.  Add it as top padding to something
+ * vertically centered beside such a field, to center it on the box rather than on the whole field (which looks too high).
+ */
+val OUTLINED_LABEL_INSET = 8.dp
+
 /*
     This is a temporary workaround because compose does not support Done button for iOS numeric keyboard
     I think it is possible to a native iOS input in the iosMain module that adds a Done button
@@ -1196,6 +1203,7 @@ fun WallyInputField(
 fun DoneButtonOptional(mod: Modifier = Modifier, onClick: () -> Unit = {})
 {
     val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
     val hasDoneButton = platform().hasDoneButton
 
     if (hasDoneButton)
@@ -1204,8 +1212,9 @@ fun DoneButtonOptional(mod: Modifier = Modifier, onClick: () -> Unit = {})
         Button(
           modifier = mod,
           onClick = {
-              // Also manually dismiss the keyboard on Done button click
+              // Done editing: dismiss the keyboard, and take the focus off the field too
               keyboardController?.hide()
+              focusManager.clearFocus(true)
               onClick()
           }
         ) {
@@ -1233,6 +1242,7 @@ fun WallyNumericInputFieldAsset(
 {
     val isIos = !platform().hasGallery
     val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
 
     // Validate input and allow max decimals decimal places
     fun validateInput(input: String): String?
@@ -1284,10 +1294,11 @@ fun WallyNumericInputFieldAsset(
         {
             Spacer(Modifier.width(2.dp))
             Button(
-              modifier = Modifier.align(Alignment.CenterVertically),
+              modifier = Modifier.align(Alignment.CenterVertically).padding(top = OUTLINED_LABEL_INSET),
               onClick = {
-                  // Also manually dismiss the keyboard on Done button click
+                  // Done editing: dismiss the keyboard, and take the focus off the field too
                   keyboardController?.hide()
+                  focusManager.clearFocus(true)
               }
             ) {
                 Text(text = i18n(S.done))

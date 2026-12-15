@@ -1,5 +1,6 @@
 package info.bitcoinunlimited.www.wally
 
+import androidx.compose.ui.input.key.*
 import androidx.compose.foundation.layout.WindowInsets
 import org.nexa.libnexakotlin.*
 import androidx.compose.ui.window.application
@@ -147,9 +148,43 @@ fun guiNewPanel()
             val w = Window(
               onCloseRequest = { isOpen = false },
               title = nav.title(),
-              state = windowState
+              state = windowState,
+              // Ctrl+V (Cmd+V on a Mac) anywhere but a text field (which pastes into itself first): as the screen's paste button would
+              onKeyEvent = { e ->
+                  if ((e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) && (e.key == androidx.compose.ui.input.key.Key.V) &&
+                    (e.isCtrlPressed || e.isMetaPressed) && !e.isAltPressed && !e.isShiftPressed)
+                  {
+                      val clip = try
+                      {
+                          java.awt.Toolkit.getDefaultToolkit().systemClipboard.getData(java.awt.datatransfer.DataFlavor.stringFlavor) as? String
+                      }
+                      catch (ex: Exception) { null }  // nothing, or not text
+                      info.bitcoinunlimited.www.wally.ui.pasteFromKeyboard(clip)
+                      true
+                  }
+                  else false
+              }
             )
             {
+                // Notifications (see notify) are shown when this window is not in front; clicking one brings it forward
+                DisposableEffect(window) {
+                    val focus = object : java.awt.event.WindowFocusListener
+                    {
+                        override fun windowGainedFocus(e: java.awt.event.WindowEvent?) { desktopWindowActive = true }
+                        override fun windowLostFocus(e: java.awt.event.WindowEvent?) { desktopWindowActive = false }
+                    }
+                    window.addWindowFocusListener(focus)
+                    desktopWindowActive = window.isFocused
+                    desktopBringToFront = {
+                        java.awt.EventQueue.invokeLater {
+                            windowState.isMinimized = false
+                            window.isVisible = true
+                            window.toFront()
+                            window.requestFocus()
+                        }
+                    }
+                    onDispose { window.removeWindowFocusListener(focus); desktopBringToFront = null }
+                }
                 UiRoot(Modifier,  WindowInsets(0,0,0,0), unlock)
             }
         }

@@ -514,6 +514,8 @@
     <string name="TpAssetInfoNotXfer">ይህን ጥያቄ ማጽደቅ ለአገልግሎቱ ስለ ባለቤትነትዎ መረጃ ብቻ ይሰጣል። ምንም ዝውውር አይፈቅድም።</string>
     <string name="TpAssetInfoAsk">የትኞቹን ንብረቶች እንደያዙ ማየት ይፈልጋል</string>
     <string name="TpAssetsYouOwn">የእርስዎ ንብረቶች</string>
+    <string name="TpAssetAdminAsk">የትኞቹን ንብረቶች እንደሚያስተዳድሩ ማየት ይፈልጋል</string>
+    <string name="TpAssetsYouAdminister">የሚያስተዳድሯቸው ንብረቶች</string>
     <string name="ForAFeeOf" formatted="false">የ%fee %units ክፍያን ጨምሮ</string>
     <string name="TpExchangingTokens" formatted="false">እና ቶከኖችን መለዋወጥ (%tokSnd መላክ፣ %tokRcv መቀበል)።</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal የቶከን ዓይነቶች ይገለጣሉ (ለራስዎ ወጪ ተደርገው፣ ባለቤትነትዎን በማረጋገጥ)።</string>
@@ -616,8 +618,6 @@
     <string name="Price">ዋጋ</string>
     <string name="NexaPrice">የNexa ዋጋ ያስገቡ</string>
     <string name="AssetAmountName" formatted="false">%amount %assetName አለዎት</string>
-    <string name="scanToBuyOne">%name ለመግዛት ይቃኙ</string>
-    <string name="scanToBuySeveral">%amount %name ለመግዛት ይቃኙ</string>
     <string name="nexaOfferAmount" formatted="false">በ%amount NEXA</string>
     <string name="purchaseComplete">ግዢ ተጠናቋል</string>
     <string name="setTheNexaPrice">የNexa ዋጋን ይወስኑ</string>
@@ -770,4 +770,82 @@
     <string name="scanToBuy">ለመግዛት ይቃኙ</string>
     <string name="nftFilesPerm">የንብረት ፋይሎችን ይድረሱ</string>
     <string name="signReservedMessage">ለመፈረም ተከልክሏል፦ ይህ መልእክት በእርስዎ ስም ወደ አንድ ጣቢያ ለመግባት ሊያገለግል ይችላል</string>
+    <string name="title_activity_asset_info">የባለቤትነት መረጃ</string>
+    <string name="TpOwnAssetInfo">የዚህን አገልግሎት ንብረቶች ባለቤትነት ለማሳየት ጥያቄዎች?</string>
+    <string name="TpOtherAssetInfo">የሌሎች ንብረቶችን ባለቤትነት ለማሳየት ጥያቄዎች?</string>
+    <string name="IdentityNotifDetail" formatted="false">ለ%domain በ%account መለያ</string>
+    <string name="IdentityNotifDomain" formatted="false">ለ%domain</string>
+    <string name="WalletConnectionNotifTitle">ተገናኝቷል</string>
+    <string name="WalletConnectionNotif" formatted="false">ከ%sites ጋር ተገናኝቷል</string>
+    <string name="TpRegistrationNotif">የአገልግሎት ምዝገባ ጥያቄ</string>
+    <string name="TpAddressNotif">የአድራሻ ጥያቄ</string>
+    <string name="TpShareNotif">የማጋራት ጥያቄ</string>
+    <string name="TpServiceRequestNotif">የአገልግሎት ጥያቄ</string>
+    <string name="TpRequestRejected" formatted="false">%op ውድቅ ተደርጓል</string>
+    <string name="TpRequestDetail" formatted="false">%domain፦ %what</string>
+    <string name="TpNotifyAutoAccept">በራስ-ሰር ተቀባይነት ያገኙ ጥያቄዎችን አሳውቅ</string>
+    <string name="TpPayNotifTitle" formatted="false">የ%amt ክፍያ ጥያቄ</string>
+    <string name="TpPayNotifDetail" formatted="false">ወደ %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">%num የንብረት ዓይነቶች</string>
+    <string name="TpDomainPublishedAssets">ጎራው ያተማቸው ንብረቶች</string>
+    <string name="TpNoPublishedAssets">ይህ አገልግሎት በየትኛውም ንብረት ላይ ቁጥጥር እንዳለው አላረጋገጠም።</string>
+    <string name="TpAssetAuthorityProofNotif">የንብረት ሥልጣን ማረጋገጫ</string>
+    <string name="TpAssetAuthorityProofRequestNotif">የንብረት ሥልጣን ማረጋገጫ ጥያቄ</string>
+    <string name="TpProvedAuthorities" formatted="false">%num የንብረት ሥልጣኖች ተረጋግጠዋል</string>
+    <string name="TpNoAuthoritiesToProve">ይህ ቦርሳ የሚዛመድ የንብረት ሥልጣን የለውም</string>
+    <string name="TpProofProvesNothing">ማረጋገጫው ለዚህ ቦርሳ የሚሰራ አይደለም፣ ወይም ሥልጣኖቹ ከአሁን በኋላ የሉም</string>
+    <string name="TpNoChallenge">የሚረጋገጥ ፈተና የለም፦ መጀመሪያ በዚህ አገልግሎት ይመዝገቡ</string>
+    <string name="ServiceConfiguration">የአገልግሎት ውቅር</string>
+    <string name="TpActivity">እንቅስቃሴ</string>
+    <string name="TpActivityDay">ቀን</string>
+    <string name="TpActivityWeek">ሳምንት</string>
+    <string name="TpActivityMonth">ወር</string>
+    <string name="TpNoActivity">የለም</string>
+    <string name="TpToday" formatted="false">ዛሬ፦ %flow</string>
+    <string name="TpExceededPeriod" formatted="false">ወጪ (%period)፦ %cur ከ%max</string>
+    <string name="TpResetAndAccept">ጊዜውን ዳግም አስጀምር እና ተቀበል</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op በራስ-ሰር ጸድቋል</string>
+    <string name="TpApproveFailed" formatted="false">%op ማጽደቅ አልተቻለም</string>
+    <string name="NotifApprove">አጽድቅ</string>
+    <string name="NotifRequestWord">ጥያቄ</string>
+    <string name="NotifAcceptedWord">ተቀባይነት አግኝቷል</string>
+    <string name="NotifActivityGroup">የWally እንቅስቃሴ</string>
+    <string name="QuietInfoNotifications">ጸጥ ያሉ የመረጃ ማሳወቂያዎች</string>
+    <string name="NotifUnlockToApprove">ለማጽደቅ ስልክዎን ይክፈቱ</string>
+    <string name="TpAutoPaid" formatted="false">%amt ተከፍሏል</string>
+    <string name="TpAutoSignedTx" formatted="false">%amt የሚያወጣ ግብይት ተፈርሟል</string>
+    <string name="TpAutoSharedAssets" formatted="false">የ%num ንብረቶች የባለቤትነት መዛግብት ተጋርተዋል</string>
+    <string name="TpAutoSharedAddress">የመቀበያ አድራሻ ተጋርቷል</string>
+    <string name="TpAutoAcceptTx">ግብይቱ በራስ-ሰር ጸድቋል</string>
+    <string name="TpAutoAcceptPayment" formatted="false">የ%amt ክፍያ በራስ-ሰር ጸድቋል</string>
+    <string name="SummaryAssets" formatted="false">%num ንብረቶች</string>
+    <string name="SummaryOneAsset" formatted="false">%num ንብረት</string>
+    <string name="SummaryAssetUnknown">ንብረት</string>
+    <string name="TpDeniedByServiceSettings">ለዚህ አገልግሎት ያሉት ቅንብሮችዎ ይህን አይፈቅዱም</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally ይህን ጥያቄ አይደግፍም (%path)</string>
+    <string name="TpEnableAutomatic">አንቃ</string>
+    <string name="TpIncreaseLimit">ጨምር</string>
+    <string name="TpIgnoredRepeatRegistration">የተደጋገመ ምዝገባ ችላ ተብሏል</string>
+    <string name="TpWas" formatted="false">(ቀድሞ %amt)</string>
+    <string name="TpAcceptChanges">ለውጦችን ተቀበል</string>
+    <string name="MessageSignatureRequest">የመልእክት ፊርማ ጥያቄ</string>
+    <string name="IdRequired">ያስፈልጋል</string>
+    <string name="IdOptional">አማራጭ</string>
+    <string name="RequestedInformation">የተጠየቀ መረጃ</string>
+    <string name="IdProvideInfo">መረጃ ያቅርቡ</string>
+    <string name="IdInfoNeeded">ይህ አገልግሎት እስካሁን ያላቀረቡትን መረጃ ይፈልጋል</string>
+    <string name="LoginRequest">የመግቢያ ጥያቄ</string>
+    <string name="InformationRequest">የመረጃ ጥያቄ</string>
+    <string name="IdPhone">ስልክ</string>
+    <string name="IdBirthday">የልደት ቀን</string>
+    <string name="IdAvatar">አምሳያ</string>
+    <string name="IdAttestations">ማረጋገጫዎች</string>
+    <string name="CommonIdentityInfo">የጋራ ማንነት መረጃ</string>
+    <string name="DomainIdentityInfo" formatted="false">የ%domain ማንነት መረጃ</string>
+    <string name="TpEditableAmounts">መጠኖቹን እርስዎ ይመርጣሉ</string>
+    <string name="TpSendingAssets">ንብረቶች እየተላኩ ነው</string>
+    <string name="TpNotEnoughFunds">በቂ የሚገኝ ገንዘብ የለም</string>
+    <string name="TpEnterAmountsToSend">የሚላኩ መጠኖችን ያስገቡ</string>
+    <string name="TpNotEnoughAssets" formatted="false">በቂ አይደለም! መለያው %amounts ብቻ ይዟል</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt %assetName</string>
 </resources>

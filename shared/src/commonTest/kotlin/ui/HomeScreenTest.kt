@@ -355,6 +355,14 @@ class HomeScreenTest: WallyUiTestBase()
 
                 // Verify that the Home Screen is displayed
                 onNodeWithTag("AccountPillAccountName").assertTextEquals(account.name)
+                // On the desktop (a mouse platform) the pill has Paste, right after Receive; elsewhere it does not
+                if (info.bitcoinunlimited.www.wally.platform().usesMouse)
+                {
+                    val receive = onNodeWithTag("ReceiveButton").fetchSemanticsNode().boundsInRoot
+                    val paste = onNodeWithTag("PasteButton").assertExists().fetchSemanticsNode().boundsInRoot
+                    kotlin.test.assertTrue(paste.left >= receive.right, "Paste should follow Receive: $receive $paste")
+                }
+                else onNodeWithTag("PasteButton").assertDoesNotExist()
 
                 // Simulate clicking the "Receive" button to navigate to the Receive Screen
                 onNodeWithTag("ReceiveButton").performClick()
