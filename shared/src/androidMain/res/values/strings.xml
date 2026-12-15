@@ -141,7 +141,7 @@ Good luck!
     <string name="Processing">processing...</string>
     <string name="receiving">receiving</string>
     <string name="sending">sending</string>
-    <string name="sharing">sharing</string>
+    <string name="sharing">Sharing</string>
     <string name="noAdditionalDetails">no additional details</string>
     <!-- User didn't enter any value into this field but that's ok -->
     <string name="unspecified">unspecified</string>
@@ -609,6 +609,7 @@ Good luck!
     <string name="title_activity_shopping">Links</string>
     <string name="ecosystem">Ecosystem</string>
     <string name="title_activity_trickle_pay">Trickle Pay</string>
+    <string name="title_activity_asset_info">Ownership Information</string>
     <string name="title_home">Home</string>
     <string name="title_dashboard">Test</string>
     <string name="title_notifications">Notifications</string>
@@ -670,6 +671,8 @@ Good luck!
     <string name="AcceptTpRegistrationTopic">Purpose:</string>
     <string name="TpMaxSpendHint">enter max auto-spend</string>
     <string name="TpAssetInfoRequest">Asset information requests</string>
+    <string name="TpOwnAssetInfo">Requests to show ownership of this service\'s assets?</string>
+    <string name="TpOtherAssetInfo">Requests to show ownership of other assets?</string>
     <string name="TpAssociatedAccount" formatted="false">Associated With: %act</string>
     <string name="TpAssociatedAddress" formatted="false">%addr</string>
 
@@ -677,6 +680,11 @@ Good luck!
     <string name="AssetNotif">Asset Information Request</string>
     <string name="PaymentRequest">Payment Request</string>
     <string name="IdentityNotif">Identity/Login Request</string>
+    <!-- The second line of that notification: the site asking, and the account it would use, e.g. "For example.com in account Main" -->
+    <string name="IdentityNotifDetail" formatted="false">For %domain in account %account</string>
+    <string name="IdentityNotifDomain" formatted="false">For %domain</string>
+    <string name="WalletConnectionNotifTitle">Connected</string>
+    <string name="WalletConnectionNotif" formatted="false">Connected to %sites</string>
 
     <string name="TpMaxHeading">Autopay Limits</string>
     <string name="TpMaxPer">Max per request</string>
@@ -696,6 +704,78 @@ Good luck!
     <string name="TpRegUnchanged">Registration unchanged</string>
     <string name="TpRequestAutoDeny">Denied request (automatic)</string>
     <string name="TpRequestAutoAccept">Accepted request (automatic)</string>
+    <!-- Notification titles naming the kind of request a connected service made -->
+    <string name="TpRegistrationNotif">Service Registration Request</string>
+    <string name="TpAddressNotif">Address Request</string>
+    <string name="TpShareNotif">Share Request</string>
+    <string name="TpServiceRequestNotif">Service Request</string>
+    <!-- Notification title when a service's request is refused without asking the user.  %op is one of the request kinds above, e.g. "Payment Request" -->
+    <string name="TpRequestRejected" formatted="false">%op Rejected</string>
+    <!-- Notification text: which service made the request (%domain), and what happened: why it was refused, or what was done -->
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <!-- Service configuration switch: notify the user whenever a request from this service is accepted without asking them -->
+    <string name="TpNotifyAutoAccept">Notify on auto-accepted requests</string>
+    <!-- Notification title when a service's request is accepted without asking the user.  %op is one of the request kinds above -->
+    <!-- The notification asking the user to authorize a payment: its title (how much, e.g. "1,000.00 NEXA Payment Request"), and who asks
+         (domain:topic, e.g. "To example.com:shop") -->
+    <string name="TpPayNotifTitle" formatted="false">%amt Payment Request</string>
+    <string name="TpPayNotifDetail" formatted="false">To %domain</string>
+    <!-- In a payment's summary: how many different assets (token types) it sends, when it sends more than one, e.g. "3 asset types" -->
+    <string name="SummaryAssetTypes" formatted="false">%num asset types</string>
+    <!-- Section of a service's settings listing the assets the service (domain) has proven it controls -->
+    <string name="TpDomainPublishedAssets">Domain\'s Published Assets</string>
+    <string name="TpNoPublishedAssets">This service has not proven control of any assets.</string>
+    <!-- TDPP Asset Authority Proof (spec dpp.md): a service proves it holds the authorities of some assets (it issues them), or asks this wallet to prove its own -->
+    <string name="TpAssetAuthorityProofNotif">Asset Authority Proof</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Asset Authority Proof Request</string>
+    <string name="TpProvedAuthorities" formatted="false">Proved %num asset authorities</string>
+    <string name="TpNoAuthoritiesToProve">This wallet holds no matching asset authorities</string>
+    <string name="TpProofProvesNothing">The proof is not valid for this wallet, or its authorities no longer exist</string>
+    <string name="TpNoChallenge">There is no challenge to prove: register this service first</string>
+    <!-- A service's settings, below its activity -->
+    <string name="ServiceConfiguration">Service Configuration</string>
+    <!-- A service's activity with this wallet (payments and assets) in the last day, week and month -->
+    <string name="TpActivity">Activity</string>
+    <string name="TpActivityDay">Day</string>
+    <string name="TpActivityWeek">Week</string>
+    <string name="TpActivityMonth">Month</string>
+    <string name="TpNoActivity">None</string>
+    <!-- In the services list: how a service changed this wallet today, e.g. "Today: -3K Nexa, +1 TOK" -->
+    <string name="TpToday" formatted="false">Today: %flow</string>
+    <!-- Why a payment is not made automatically: what it brings the period's automatic spending to, and the period's limit, e.g. "Day spend is 3,500.00 tNEX of 3,000.00 tNEX" -->
+    <string name="TpExceededPeriod" formatted="false">%period spend is %cur of %max</string>
+    <!-- Restart the counting of the automatic payment periods (day, week, month) whose limits a payment exceeds, and make the payment -->
+    <string name="TpResetAndAccept">Reset timeline and Accept</string>
+    <string name="TpRequestAutoAccepted" formatted="false">Auto-Approved %op</string>
+    <!-- A request the user tried to approve from its notification could not be done, e.g. "Could not approve Payment Request" -->
+    <string name="TpApproveFailed" formatted="false">Could not approve %op</string>
+    <!-- The (checkmark) button of a notification of a request that needs the user, for screen readers: approve it without opening Wally -->
+    <string name="NotifApprove">Approve</string>
+    <!-- When the user approves a request from its notification, its title's word "Request" becomes "Accepted" (e.g. "1,000.00 NEXA Payment
+         Request" becomes "1,000.00 NEXA Payment Accepted") until the notification goes away.  These are those two words, as the titles use them -->
+    <string name="NotifRequestWord">Request</string>
+    <string name="NotifAcceptedWord">Accepted</string>
+    <!-- The summary of the group of Wally's informational notifications (e.g. requests approved automatically) -->
+    <string name="NotifActivityGroup">Wally activity</string>
+    <!-- Setting: informational notifications (e.g. requests approved automatically) wait quietly in the notification shade rather than popping up -->
+    <string name="QuietInfoNotifications">Quiet info notifications</string>
+    <!-- Shown when the user taps Approve on a notification while the phone is locked -->
+    <string name="NotifUnlockToApprove">Unlock your phone to approve</string>
+    <string name="TpAutoPaid" formatted="false">Paid %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">Signed a transaction spending %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">Shared ownership records of %num assets</string>
+    <string name="TpAutoSharedAddress">Shared a receiving address</string>
+    <!-- Short notification titles: a transaction, or a payment, that a service asked for was signed without asking the user -->
+    <string name="TpAutoAcceptTx">Approved Transaction automatically</string>
+    <!-- The notification of a payment made automatically: how much it paid (a payment pays out, so there is no minus sign), e.g. "1K Nexa Payment Auto-approved" -->
+    <string name="TpAutoAcceptPayment" formatted="false">%amt Payment Auto-approved</string>
+    <!-- Transaction summary line: how many kinds of assets it sends or receives, e.g. "+3 assets" (the sign is added in front) -->
+    <string name="SummaryAssets" formatted="false">%num assets</string>
+    <string name="SummaryOneAsset" formatted="false">%num asset</string>
+    <!-- Transaction summary line: an asset without a ticker or name, e.g. "+5 asset" -->
+    <string name="SummaryAssetUnknown">asset</string>
+    <string name="TpDeniedByServiceSettings">Your settings for this service do not allow it</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally does not support this request (%path)</string>
     <string name="TpTxDenied">Denied transaction</string>
     <string name="TpTxAccepted">Accepted transaction</string>
     <string name="TpNetworkTimeout">Transaction timeout</string>
@@ -722,6 +802,8 @@ Good luck!
     <string name="TpAssetInfoNotXfer">Accepting this request simply gives the service information about your ownership.  It does not authorize any transfers.</string>
     <string name="TpAssetInfoAsk">wants to see which assets you hold</string>
     <string name="TpAssetsYouOwn">Assets you own</string>
+    <string name="TpAssetAdminAsk">wants to see which assets you administer</string>
+    <string name="TpAssetsYouAdminister">Assets you administer</string>
     <string name="ForAFeeOf" formatted="false">including a fee of %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">and exchanging tokens (sending %tokSnd, receiving %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal token types are revealed (spent to yourself, proving you own them).</string>
@@ -733,12 +815,53 @@ Good luck!
     <string name="TpSendToTitle">Payment Requested By</string>
     <string name="TpSpends">Spends</string>
     <string name="TpSendRequestDenied">Payment denied</string>
-    <string name="TpSendAutoReject">Payment automatically rejected</string>
+    <string name="TpSendAutoReject">Auto-rejected Payment</string>
     <string name="TpSendRequestAccepted">Payment accepted</string>
     <string name="TpWhyNotAuto">Will Not Automatically Sign Because</string>
 
     <string name="TpAutomaticDisabled">Automatic payments disabled</string>
     <string name="TpExceededMaxPer">Exceeds per request maximum</string>
+    <!-- Button beside "Automatic payments disabled", on a payment request: turns automatic payments on for the service -->
+    <string name="TpEnableAutomatic">enable</string>
+    <!-- Button beside a limit a payment request exceeds: raises that limit to what the request needs -->
+    <string name="TpIncreaseLimit">increase</string>
+    <!-- A service registered again, asking for nothing it does not already have: nothing changed -->
+    <string name="TpIgnoredRepeatRegistration">Ignored repeat registration</string>
+    <!-- After a setting a service's registration (again) changes, e.g. "Maximum per request (was 100 NEX)" -->
+    <string name="TpWas" formatted="false">(was %amt)</string>
+    <!-- On a service's registration (again): store the changes it proposes -->
+    <string name="TpAcceptChanges">Accept Changes</string>
+    <!-- The title of the notification of a request to sign a message or data -->
+    <string name="MessageSignatureRequest">Message Signature Request</string>
+    <!-- Beside an identity field: the service asking for it must have it -->
+    <string name="IdRequired">Required</string>
+    <!-- Beside an identity field: the service asks for it, but need not have it -->
+    <string name="IdOptional">Optional</string>
+    <!-- The title of the card of the information a service asks to be given when registering -->
+    <string name="RequestedInformation">Requested Information</string>
+    <!-- The registration button, when the user must first give information the service asks for -->
+    <string name="IdProvideInfo">Provide Info</string>
+    <!-- Above that button -->
+    <string name="IdInfoNeeded">This service requires some information that you have not yet provided</string>
+    <!-- Notification titles of identity requests -->
+    <string name="LoginRequest">Login Request</string>
+    <string name="InformationRequest">Information Request</string>
+    <!-- Names of identity information -->
+    <string name="IdPhone">Phone</string>
+    <string name="IdBirthday">Birthday</string>
+    <string name="IdAvatar">Avatar</string>
+    <string name="IdAttestations">Attestations</string>
+    <!-- Titles of the identity information editor: the common identity's, or a service's unique identity's (e.g. "example.com Identity Info") -->
+    <string name="CommonIdentityInfo">Common Identity Info</string>
+    <string name="DomainIdentityInfo" formatted="false">%domain Identity Info</string>
+    <string name="TpEditableAmounts">You choose the amounts</string>
+    <!-- A reason a request is not signed automatically: it sends some of the user's assets (tokens) -->
+    <string name="TpSendingAssets">Sending assets</string>
+    <!-- A reason a request is not signed automatically: the wallet cannot fund it (yet) -->
+    <string name="TpNotEnoughFunds">Not enough available funds</string>
+    <string name="TpEnterAmountsToSend">Enter some amounts to send</string>
+    <string name="TpNotEnoughAssets" formatted="false">Not enough!  Account contains only %amounts</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt of %assetName</string>
     <string name="TpExceededMaxDaily">Exceeds per day maximum</string>
     <string name="TpExceededMaxWeekly">Exceeds per week maximum</string>
     <string name="TpExceededMaxMonthly">Exceeds per month maximum</string>
@@ -854,7 +977,7 @@ Thank you and enjoy your new wallet!</string>
     <string name="publishOnline">Publish offer online</string>
     <string name="offerCreated">Offer created!</string>
     <string name="ConfigureService">Configure Service</string>
-    <string name="AcceptOrRejectService">Accept or reject Service</string>
+    <string name="AcceptOrRejectService">Accept or Reject Service</string>
     <string name="Domain">Domain</string>
     <string name="Services">Services</string>
     <string name="Purpose">Purpose</string>

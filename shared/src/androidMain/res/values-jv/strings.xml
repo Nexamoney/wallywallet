@@ -514,6 +514,8 @@
     <string name="TpAssetInfoNotXfer">Nampi panjaluk iki mung menehi informasi bab kepemilikan panjenengan marang layanan kasebut. Iki ora ngotorisasi transfer apa wae.</string>
     <string name="TpAssetInfoAsk">kepengin ndeleng aset apa wae sing sampeyan duweni</string>
     <string name="TpAssetsYouOwn">Aset sampeyan</string>
+    <string name="TpAssetAdminAsk">kepengin weruh aset endi sing sampeyan kelola</string>
+    <string name="TpAssetsYouAdminister">Aset sing sampeyan kelola</string>
     <string name="ForAFeeOf" formatted="false">kalebu biaya %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">lan ijol token (ngirim %tokSnd, nampi %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal jinis token dituduhake (dikirim menyang panjenengan dhewe, mbuktekake yen iku duweke panjenengan).</string>
@@ -616,8 +618,6 @@ Matur nuwun lan sugeng nganggo dompet anyar panjenengan!</string>
     <string name="Price">Rega</string>
     <string name="NexaPrice">Lebokna rega Nexa</string>
     <string name="AssetAmountName" formatted="false">Panjenengan duwe %amount %assetName</string>
-    <string name="scanToBuyOne">Pindai kanggo tuku %name</string>
-    <string name="scanToBuySeveral">Pindai kanggo tuku %amount %name</string>
     <string name="nexaOfferAmount" formatted="false">Kanggo %amount NEXA</string>
     <string name="purchaseComplete">Tuku Rampung</string>
     <string name="setTheNexaPrice">Setel rega Nexa</string>
@@ -770,4 +770,82 @@ Matur nuwun lan sugeng nganggo dompet anyar panjenengan!</string>
     <string name="scanToBuy">Pindai kanggo tuku</string>
     <string name="nftFilesPerm">Akses berkas aset</string>
     <string name="signReservedMessage">Ora gelem tandha tangan: pesen iki bisa digunakake kanggo mlebu situs minangka sampeyan</string>
+    <string name="title_activity_asset_info">Informasi Kepemilikan</string>
+    <string name="TpOwnAssetInfo">Panjaluk kanggo nuduhake kepemilikan aset layanan iki?</string>
+    <string name="TpOtherAssetInfo">Panjaluk kanggo nuduhake kepemilikan aset liyane?</string>
+    <string name="IdentityNotifDetail" formatted="false">Kanggo %domain ing akun %account</string>
+    <string name="IdentityNotifDomain" formatted="false">Kanggo %domain</string>
+    <string name="WalletConnectionNotifTitle">Kasambung</string>
+    <string name="WalletConnectionNotif" formatted="false">Kasambung menyang %sites</string>
+    <string name="TpRegistrationNotif">Panjaluk Registrasi Layanan</string>
+    <string name="TpAddressNotif">Panjaluk Alamat</string>
+    <string name="TpShareNotif">Panjaluk Nuduhake</string>
+    <string name="TpServiceRequestNotif">Panjaluk Layanan</string>
+    <string name="TpRequestRejected" formatted="false">%op Ditolak</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Kabari panjaluk sing ditampa otomatis</string>
+    <string name="TpPayNotifTitle" formatted="false">Panjaluk Pambayaran %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">Menyang %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">%num jinis aset</string>
+    <string name="TpDomainPublishedAssets">Aset sing Diterbitake Domain</string>
+    <string name="TpNoPublishedAssets">Layanan iki durung mbuktekake kontrol marang aset apa wae.</string>
+    <string name="TpAssetAuthorityProofNotif">Bukti Wewenang Aset</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Panjaluk Bukti Wewenang Aset</string>
+    <string name="TpProvedAuthorities" formatted="false">%num wewenang aset wis dibuktekake</string>
+    <string name="TpNoAuthoritiesToProve">Dompet iki ora duwe wewenang aset sing cocog</string>
+    <string name="TpProofProvesNothing">Bukti iki ora sah kanggo dompet iki, utawa wewenange wis ora ana</string>
+    <string name="TpNoChallenge">Ora ana tantangan sing kudu dibuktekake: daftar layanan iki dhisik</string>
+    <string name="ServiceConfiguration">Konfigurasi Layanan</string>
+    <string name="TpActivity">Aktivitas</string>
+    <string name="TpActivityDay">Dina</string>
+    <string name="TpActivityWeek">Minggu</string>
+    <string name="TpActivityMonth">Sasi</string>
+    <string name="TpNoActivity">Ora ana</string>
+    <string name="TpToday" formatted="false">Dina iki: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Pengeluaran (%period): %cur saka %max</string>
+    <string name="TpResetAndAccept">Reset periode lan Tampa</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op Disetujoni Otomatis</string>
+    <string name="TpApproveFailed" formatted="false">Ora bisa nyetujoni %op</string>
+    <string name="NotifApprove">Setujoni</string>
+    <string name="NotifRequestWord">Panjaluk</string>
+    <string name="NotifAcceptedWord">Ditampa</string>
+    <string name="NotifActivityGroup">Aktivitas Wally</string>
+    <string name="QuietInfoNotifications">Notifikasi info meneng</string>
+    <string name="NotifUnlockToApprove">Bukak kunci telpon kanggo nyetujoni</string>
+    <string name="TpAutoPaid" formatted="false">Mbayar %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">Nandhatangani transaksi sing mbuwang %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">Nuduhake cathetan kepemilikan %num aset</string>
+    <string name="TpAutoSharedAddress">Nuduhake alamat panampa</string>
+    <string name="TpAutoAcceptTx">Transaksi disetujoni otomatis</string>
+    <string name="TpAutoAcceptPayment" formatted="false">Pambayaran %amt Disetujoni Otomatis</string>
+    <string name="SummaryAssets" formatted="false">%num aset</string>
+    <string name="SummaryOneAsset" formatted="false">%num aset</string>
+    <string name="SummaryAssetUnknown">aset</string>
+    <string name="TpDeniedByServiceSettings">Setelan sampeyan kanggo layanan iki ora ngidini</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally ora ndhukung panjaluk iki (%path)</string>
+    <string name="TpEnableAutomatic">aktifake</string>
+    <string name="TpIncreaseLimit">tambah</string>
+    <string name="TpIgnoredRepeatRegistration">Registrasi baleni diabaikan</string>
+    <string name="TpWas" formatted="false">(sadurunge %amt)</string>
+    <string name="TpAcceptChanges">Tampa Owahan</string>
+    <string name="MessageSignatureRequest">Panjaluk Tandha Tangan Pesen</string>
+    <string name="IdRequired">Wajib</string>
+    <string name="IdOptional">Opsional</string>
+    <string name="RequestedInformation">Informasi sing Dijaluk</string>
+    <string name="IdProvideInfo">Wenehi Info</string>
+    <string name="IdInfoNeeded">Layanan iki mbutuhake informasi sing durung sampeyan wenehake</string>
+    <string name="LoginRequest">Panjaluk Mlebu</string>
+    <string name="InformationRequest">Panjaluk Informasi</string>
+    <string name="IdPhone">Telpon</string>
+    <string name="IdBirthday">Ulang taun</string>
+    <string name="IdAvatar">Avatar</string>
+    <string name="IdAttestations">Atestasi</string>
+    <string name="CommonIdentityInfo">Info Identitas Umum</string>
+    <string name="DomainIdentityInfo" formatted="false">Info Identitas %domain</string>
+    <string name="TpEditableAmounts">Sampeyan sing milih jumlahe</string>
+    <string name="TpSendingAssets">Ngirim aset</string>
+    <string name="TpNotEnoughFunds">Dana sing kasedhiya ora cukup</string>
+    <string name="TpEnterAmountsToSend">Lebokake jumlah sing arep dikirim</string>
+    <string name="TpNotEnoughAssets" formatted="false">Ora cukup! Akun mung isi %amounts</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt %assetName</string>
 </resources>

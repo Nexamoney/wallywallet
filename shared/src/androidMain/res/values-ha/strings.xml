@@ -514,6 +514,8 @@
     <string name="TpAssetInfoNotXfer">Amincewa da wannan buƙata kawai yana ba sabis ɗin bayanin mallakarku.  Ba ya ba da izinin kowace turawa.</string>
     <string name="TpAssetInfoAsk">yana so ya ga kadarorin da kake da su</string>
     <string name="TpAssetsYouOwn">Kadarorinka</string>
+    <string name="TpAssetAdminAsk">yana son ganin kadarorin da kake gudanarwa</string>
+    <string name="TpAssetsYouAdminister">Kadarorin da kake gudanarwa</string>
     <string name="ForAFeeOf" formatted="false">haɗe da caji na %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">da canza token (ana aika %tokSnd, ana karɓa %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">An bayyana nauʼikan token %tokReveal (an kashe zuwa ga kanku, don tabbatar da mallakarsu).</string>
@@ -768,4 +770,82 @@ Na gode, ku ji daɗin sabon walat ɗinku!</string>
     <string name="tlvPublicOnChain">Tsayin buɗewa da adadin a bayyane suke a kan chain tun lokacin da aka saka kuɗi a wannan taskar — duk mai adireshin zai iya karanta su.</string>
     <string name="nftFilesPerm">Samun damar fayilolin kadara</string>
     <string name="signReservedMessage">An ƙi sanya hannu: ana iya amfani da wannan saƙon don shiga wani shafi a madadinka</string>
+    <string name="title_activity_asset_info">Bayanin Mallaka</string>
+    <string name="TpOwnAssetInfo">Buƙatun nuna mallakar kadarorin wannan sabis?</string>
+    <string name="TpOtherAssetInfo">Buƙatun nuna mallakar wasu kadarori?</string>
+    <string name="IdentityNotifDetail" formatted="false">Don %domain a asusun %account</string>
+    <string name="IdentityNotifDomain" formatted="false">Don %domain</string>
+    <string name="WalletConnectionNotifTitle">An haɗa</string>
+    <string name="WalletConnectionNotif" formatted="false">An haɗa da %sites</string>
+    <string name="TpRegistrationNotif">Buƙatar Rajistar Sabis</string>
+    <string name="TpAddressNotif">Buƙatar Adireshi</string>
+    <string name="TpShareNotif">Buƙatar Rabawa</string>
+    <string name="TpServiceRequestNotif">Buƙatar Sabis</string>
+    <string name="TpRequestRejected" formatted="false">An ƙi %op</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Sanar game da buƙatun da aka karɓa kai tsaye</string>
+    <string name="TpPayNotifTitle" formatted="false">Buƙatar Biyan %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">Zuwa %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">Nau\'ikan kadarori %num</string>
+    <string name="TpDomainPublishedAssets">Kadarorin da Yankin ya Wallafa</string>
+    <string name="TpNoPublishedAssets">Wannan sabis bai tabbatar da ikon kan wata kadara ba.</string>
+    <string name="TpAssetAuthorityProofNotif">Shaidar Ikon Kadara</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Buƙatar Shaidar Ikon Kadara</string>
+    <string name="TpProvedAuthorities" formatted="false">An tabbatar da ikon kadarori %num</string>
+    <string name="TpNoAuthoritiesToProve">Wannan walat ba ta da ikon kadara da ya dace</string>
+    <string name="TpProofProvesNothing">Shaidar ba ta aiki ga wannan walat, ko kuma ikonta ba ya nan kuma</string>
+    <string name="TpNoChallenge">Babu ƙalubalen da za a tabbatar: fara yin rajista da wannan sabis</string>
+    <string name="ServiceConfiguration">Saitin Sabis</string>
+    <string name="TpActivity">Ayyuka</string>
+    <string name="TpActivityDay">Rana</string>
+    <string name="TpActivityWeek">Mako</string>
+    <string name="TpActivityMonth">Wata</string>
+    <string name="TpNoActivity">Babu</string>
+    <string name="TpToday" formatted="false">Yau: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Kashewa (%period): %cur cikin %max</string>
+    <string name="TpResetAndAccept">Sake saita lokacin kuma Karɓa</string>
+    <string name="TpRequestAutoAccepted" formatted="false">An amince da %op kai tsaye</string>
+    <string name="TpApproveFailed" formatted="false">Ba a iya amincewa da %op ba</string>
+    <string name="NotifApprove">Amince</string>
+    <string name="NotifRequestWord">Buƙata</string>
+    <string name="NotifAcceptedWord">An karɓa</string>
+    <string name="NotifActivityGroup">Ayyukan Wally</string>
+    <string name="QuietInfoNotifications">Sanarwar bayani shiru</string>
+    <string name="NotifUnlockToApprove">Buɗe wayarka don amincewa</string>
+    <string name="TpAutoPaid" formatted="false">An biya %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">An sa hannu kan ma\'amala mai kashe %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">An raba bayanan mallakar kadarori %num</string>
+    <string name="TpAutoSharedAddress">An raba adireshin karɓa</string>
+    <string name="TpAutoAcceptTx">An amince da ma\'amala kai tsaye</string>
+    <string name="TpAutoAcceptPayment" formatted="false">An amince da biyan %amt kai tsaye</string>
+    <string name="SummaryAssets" formatted="false">Kadarori %num</string>
+    <string name="SummaryOneAsset" formatted="false">Kadara %num</string>
+    <string name="SummaryAssetUnknown">kadara</string>
+    <string name="TpDeniedByServiceSettings">Saitunanka na wannan sabis ba su ba da izini ba</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally ba ya goyon bayan wannan buƙata (%path)</string>
+    <string name="TpEnableAutomatic">kunna</string>
+    <string name="TpIncreaseLimit">ƙara</string>
+    <string name="TpIgnoredRepeatRegistration">An yi watsi da maimaita rajista</string>
+    <string name="TpWas" formatted="false">(a da %amt)</string>
+    <string name="TpAcceptChanges">Karɓi Canje-canje</string>
+    <string name="MessageSignatureRequest">Buƙatar Sa Hannu kan Saƙo</string>
+    <string name="IdRequired">Ana buƙata</string>
+    <string name="IdOptional">Na zaɓi</string>
+    <string name="RequestedInformation">Bayanin da aka Nema</string>
+    <string name="IdProvideInfo">Ba da Bayani</string>
+    <string name="IdInfoNeeded">Wannan sabis yana buƙatar wasu bayanan da ba ka bayar ba tukuna</string>
+    <string name="LoginRequest">Buƙatar Shiga</string>
+    <string name="InformationRequest">Buƙatar Bayani</string>
+    <string name="IdPhone">Waya</string>
+    <string name="IdBirthday">Ranar haihuwa</string>
+    <string name="IdAvatar">Hoton bayani</string>
+    <string name="IdAttestations">Shaidu</string>
+    <string name="CommonIdentityInfo">Bayanin Shaidar Gama-gari</string>
+    <string name="DomainIdentityInfo" formatted="false">Bayanin Shaida na %domain</string>
+    <string name="TpEditableAmounts">Kai ne ke zaɓar adadin</string>
+    <string name="TpSendingAssets">Ana aika kadarori</string>
+    <string name="TpNotEnoughFunds">Babu isassun kuɗi da ake da su</string>
+    <string name="TpEnterAmountsToSend">Shigar da adadin da za a aika</string>
+    <string name="TpNotEnoughAssets" formatted="false">Bai isa ba! Asusun yana da %amounts kawai</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt na %assetName</string>
 </resources>

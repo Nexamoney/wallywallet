@@ -511,6 +511,8 @@
     <string name="TpAssetInfoNotXfer">Akceptacja tej prośby przekazuje usłudze jedynie informację o posiadaniu aktywów. Nie autoryzuje żadnych transferów.</string>
     <string name="TpAssetInfoAsk">chce zobaczyć, jakie aktywa posiadasz</string>
     <string name="TpAssetsYouOwn">Twoje aktywa</string>
+    <string name="TpAssetAdminAsk">chce zobaczyć, którymi aktywami zarządzasz</string>
+    <string name="TpAssetsYouAdminister">Aktywa, którymi zarządzasz</string>
     <string name="ForAFeeOf" formatted="false">w tym opłata: %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">oraz wymianę tokenów (wysyłka: %tokSnd, odbiór: %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">Ujawnione typy tokenów: %tokReveal (wydane na własne konto, co potwierdza ich posiadanie).</string>
@@ -613,8 +615,6 @@ Dziękujemy i życzymy udanego korzystania z nowego portfela!</string>
     <string name="Price">Cena</string>
     <string name="NexaPrice">Podaj cenę w Nexa</string>
     <string name="AssetAmountName" formatted="false">Posiadane: %amount %assetName</string>
-    <string name="scanToBuyOne">Zeskanuj, aby kupić %name</string>
-    <string name="scanToBuySeveral">Zeskanuj, aby kupić %amount %name</string>
     <string name="nexaOfferAmount" formatted="false">Za %amount NEXA</string>
     <string name="purchaseComplete">Zakup zakończony</string>
     <string name="setTheNexaPrice">Ustaw cenę w Nexa</string>
@@ -767,4 +767,82 @@ Dziękujemy i życzymy udanego korzystania z nowego portfela!</string>
     <string name="scanToBuy">Zeskanuj, aby kupić</string>
     <string name="nftFilesPerm">Dostęp do plików zasobów</string>
     <string name="signReservedMessage">Odmówiono podpisu: ta wiadomość mogłaby posłużyć do zalogowania się do witryny jako Ty</string>
+    <string name="title_activity_asset_info">Informacje o własności</string>
+    <string name="TpOwnAssetInfo">Prośby o wykazanie posiadania aktywów tej usługi?</string>
+    <string name="TpOtherAssetInfo">Prośby o wykazanie posiadania innych aktywów?</string>
+    <string name="IdentityNotifDetail" formatted="false">Dla %domain na koncie %account</string>
+    <string name="IdentityNotifDomain" formatted="false">Dla %domain</string>
+    <string name="WalletConnectionNotifTitle">Połączono</string>
+    <string name="WalletConnectionNotif" formatted="false">Połączono z %sites</string>
+    <string name="TpRegistrationNotif">Prośba o rejestrację w usłudze</string>
+    <string name="TpAddressNotif">Prośba o adres</string>
+    <string name="TpShareNotif">Prośba o udostępnienie</string>
+    <string name="TpServiceRequestNotif">Prośba usługi</string>
+    <string name="TpRequestRejected" formatted="false">%op odrzucona</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Powiadamiaj o automatycznie zaakceptowanych prośbach</string>
+    <string name="TpPayNotifTitle" formatted="false">Prośba o płatność %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">Do %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">Typy aktywów: %num</string>
+    <string name="TpDomainPublishedAssets">Aktywa opublikowane przez domenę</string>
+    <string name="TpNoPublishedAssets">Ta usługa nie udowodniła kontroli nad żadnymi aktywami.</string>
+    <string name="TpAssetAuthorityProofNotif">Dowód uprawnień do aktywów</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Prośba o dowód uprawnień do aktywów</string>
+    <string name="TpProvedAuthorities" formatted="false">Udowodnione uprawnienia do aktywów: %num</string>
+    <string name="TpNoAuthoritiesToProve">Ten portfel nie ma pasujących uprawnień do aktywów</string>
+    <string name="TpProofProvesNothing">Dowód jest nieważny dla tego portfela lub jego uprawnienia już nie istnieją</string>
+    <string name="TpNoChallenge">Nie ma wyzwania do udowodnienia: najpierw zarejestruj tę usługę</string>
+    <string name="ServiceConfiguration">Konfiguracja usługi</string>
+    <string name="TpActivity">Aktywność</string>
+    <string name="TpActivityDay">Dzień</string>
+    <string name="TpActivityWeek">Tydzień</string>
+    <string name="TpActivityMonth">Miesiąc</string>
+    <string name="TpNoActivity">Brak</string>
+    <string name="TpToday" formatted="false">Dzisiaj: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Wydatki (%period): %cur z %max</string>
+    <string name="TpResetAndAccept">Zresetuj okres i zaakceptuj</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op zatwierdzona automatycznie</string>
+    <string name="TpApproveFailed" formatted="false">Nie udało się zatwierdzić: %op</string>
+    <string name="NotifApprove">Zatwierdź</string>
+    <string name="NotifRequestWord">Prośba</string>
+    <string name="NotifAcceptedWord">Zaakceptowano</string>
+    <string name="NotifActivityGroup">Aktywność Wally</string>
+    <string name="QuietInfoNotifications">Ciche powiadomienia informacyjne</string>
+    <string name="NotifUnlockToApprove">Odblokuj telefon, aby zatwierdzić</string>
+    <string name="TpAutoPaid" formatted="false">Zapłacono %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">Podpisano transakcję wydającą %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">Udostępniono zapisy własności aktywów: %num</string>
+    <string name="TpAutoSharedAddress">Udostępniono adres odbiorczy</string>
+    <string name="TpAutoAcceptTx">Transakcja zatwierdzona automatycznie</string>
+    <string name="TpAutoAcceptPayment" formatted="false">Płatność %amt zatwierdzona automatycznie</string>
+    <string name="SummaryAssets" formatted="false">Aktywa: %num</string>
+    <string name="SummaryOneAsset" formatted="false">%num aktywo</string>
+    <string name="SummaryAssetUnknown">aktywo</string>
+    <string name="TpDeniedByServiceSettings">Twoje ustawienia dla tej usługi na to nie pozwalają</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally nie obsługuje tej prośby (%path)</string>
+    <string name="TpEnableAutomatic">włącz</string>
+    <string name="TpIncreaseLimit">zwiększ</string>
+    <string name="TpIgnoredRepeatRegistration">Zignorowano powtórną rejestrację</string>
+    <string name="TpWas" formatted="false">(było %amt)</string>
+    <string name="TpAcceptChanges">Zaakceptuj zmiany</string>
+    <string name="MessageSignatureRequest">Prośba o podpis wiadomości</string>
+    <string name="IdRequired">Wymagane</string>
+    <string name="IdOptional">Opcjonalne</string>
+    <string name="RequestedInformation">Żądane informacje</string>
+    <string name="IdProvideInfo">Podaj informacje</string>
+    <string name="IdInfoNeeded">Ta usługa wymaga informacji, których jeszcze nie podano</string>
+    <string name="LoginRequest">Prośba o logowanie</string>
+    <string name="InformationRequest">Prośba o informacje</string>
+    <string name="IdPhone">Telefon</string>
+    <string name="IdBirthday">Data urodzenia</string>
+    <string name="IdAvatar">Awatar</string>
+    <string name="IdAttestations">Poświadczenia</string>
+    <string name="CommonIdentityInfo">Informacje wspólnej tożsamości</string>
+    <string name="DomainIdentityInfo" formatted="false">Informacje tożsamości dla %domain</string>
+    <string name="TpEditableAmounts">Ty wybierasz kwoty</string>
+    <string name="TpSendingAssets">Wysyłanie aktywów</string>
+    <string name="TpNotEnoughFunds">Za mało dostępnych środków</string>
+    <string name="TpEnterAmountsToSend">Wprowadź kwoty do wysłania</string>
+    <string name="TpNotEnoughAssets" formatted="false">Za mało! Konto zawiera tylko %amounts</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt %assetName</string>
 </resources>

@@ -514,6 +514,8 @@
     <string name="TpAssetInfoNotXfer">Att acceptera denna begäran ger helt enkelt tjänsten information om ditt ägande.  Det tillåter inte några överföringar.</string>
     <string name="TpAssetInfoAsk">vill se vilka tillgångar du har</string>
     <string name="TpAssetsYouOwn">Dina tillgångar</string>
+    <string name="TpAssetAdminAsk">vill se vilka tillgångar du administrerar</string>
+    <string name="TpAssetsYouAdminister">Tillgångar du administrerar</string>
     <string name="ForAFeeOf" formatted="false">inklusive en avgift på %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">och växlar tokens (skickar %tokSnd, tar emot %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal tokentyper avslöjas (spenderas till dig själv, vilket bevisar att du äger dem).</string>
@@ -771,4 +773,82 @@ Tack och njut av din nya plånbok!</string>
     <string name="tlvPublicOnChain">Upplåsningshöjden och beloppet är offentliga på kedjan från det ögonblick valvet finansierades — alla med adressen kan läsa dem.</string>
     <string name="nftFilesPerm">Åtkomst till tillgångsfiler</string>
     <string name="signReservedMessage">Vägrade signera: det här meddelandet kan användas för att logga in på en webbplats som dig</string>
+    <string name="title_activity_asset_info">Ägarinformation</string>
+    <string name="TpOwnAssetInfo">Förfrågningar om att visa ägande av den här tjänstens tillgångar?</string>
+    <string name="TpOtherAssetInfo">Förfrågningar om att visa ägande av andra tillgångar?</string>
+    <string name="IdentityNotifDetail" formatted="false">För %domain i kontot %account</string>
+    <string name="IdentityNotifDomain" formatted="false">För %domain</string>
+    <string name="WalletConnectionNotifTitle">Ansluten</string>
+    <string name="WalletConnectionNotif" formatted="false">Ansluten till %sites</string>
+    <string name="TpRegistrationNotif">Begäran om tjänsteregistrering</string>
+    <string name="TpAddressNotif">Adressbegäran</string>
+    <string name="TpShareNotif">Delningsbegäran</string>
+    <string name="TpServiceRequestNotif">Tjänstebegäran</string>
+    <string name="TpRequestRejected" formatted="false">%op avvisad</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Meddela om automatiskt godkända förfrågningar</string>
+    <string name="TpPayNotifTitle" formatted="false">Betalningsbegäran på %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">Till %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">%num tillgångstyper</string>
+    <string name="TpDomainPublishedAssets">Domänens publicerade tillgångar</string>
+    <string name="TpNoPublishedAssets">Den här tjänsten har inte bevisat kontroll över några tillgångar.</string>
+    <string name="TpAssetAuthorityProofNotif">Bevis på tillgångsbehörighet</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Begäran om bevis på tillgångsbehörighet</string>
+    <string name="TpProvedAuthorities" formatted="false">Bevisade %num tillgångsbehörigheter</string>
+    <string name="TpNoAuthoritiesToProve">Den här plånboken har inga matchande tillgångsbehörigheter</string>
+    <string name="TpProofProvesNothing">Beviset är inte giltigt för den här plånboken, eller så finns dess behörigheter inte längre</string>
+    <string name="TpNoChallenge">Det finns ingen utmaning att bevisa: registrera den här tjänsten först</string>
+    <string name="ServiceConfiguration">Tjänstekonfiguration</string>
+    <string name="TpActivity">Aktivitet</string>
+    <string name="TpActivityDay">Dag</string>
+    <string name="TpActivityWeek">Vecka</string>
+    <string name="TpActivityMonth">Månad</string>
+    <string name="TpNoActivity">Ingen</string>
+    <string name="TpToday" formatted="false">I dag: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Utgifter (%period): %cur av %max</string>
+    <string name="TpResetAndAccept">Återställ perioden och godkänn</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op godkänd automatiskt</string>
+    <string name="TpApproveFailed" formatted="false">Kunde inte godkänna %op</string>
+    <string name="NotifApprove">Godkänn</string>
+    <string name="NotifRequestWord">Begäran</string>
+    <string name="NotifAcceptedWord">Godkänd</string>
+    <string name="NotifActivityGroup">Wally-aktivitet</string>
+    <string name="QuietInfoNotifications">Tysta informationsaviseringar</string>
+    <string name="NotifUnlockToApprove">Lås upp telefonen för att godkänna</string>
+    <string name="TpAutoPaid" formatted="false">Betalade %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">Signerade en transaktion som spenderar %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">Delade ägarbevis för %num tillgångar</string>
+    <string name="TpAutoSharedAddress">Delade en mottagaradress</string>
+    <string name="TpAutoAcceptTx">Transaktionen godkändes automatiskt</string>
+    <string name="TpAutoAcceptPayment" formatted="false">Betalning på %amt godkändes automatiskt</string>
+    <string name="SummaryAssets" formatted="false">%num tillgångar</string>
+    <string name="SummaryOneAsset" formatted="false">%num tillgång</string>
+    <string name="SummaryAssetUnknown">tillgång</string>
+    <string name="TpDeniedByServiceSettings">Dina inställningar för den här tjänsten tillåter inte detta</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally stöder inte den här begäran (%path)</string>
+    <string name="TpEnableAutomatic">aktivera</string>
+    <string name="TpIncreaseLimit">höj</string>
+    <string name="TpIgnoredRepeatRegistration">Upprepad registrering ignorerades</string>
+    <string name="TpWas" formatted="false">(var %amt)</string>
+    <string name="TpAcceptChanges">Godkänn ändringar</string>
+    <string name="MessageSignatureRequest">Begäran om meddelandesignatur</string>
+    <string name="IdRequired">Obligatorisk</string>
+    <string name="IdOptional">Valfri</string>
+    <string name="RequestedInformation">Begärd information</string>
+    <string name="IdProvideInfo">Ange information</string>
+    <string name="IdInfoNeeded">Den här tjänsten kräver information som du ännu inte har angett</string>
+    <string name="LoginRequest">Inloggningsbegäran</string>
+    <string name="InformationRequest">Informationsbegäran</string>
+    <string name="IdPhone">Telefon</string>
+    <string name="IdBirthday">Födelsedag</string>
+    <string name="IdAvatar">Avatar</string>
+    <string name="IdAttestations">Intyg</string>
+    <string name="CommonIdentityInfo">Gemensam identitetsinformation</string>
+    <string name="DomainIdentityInfo" formatted="false">Identitetsinformation för %domain</string>
+    <string name="TpEditableAmounts">Du väljer beloppen</string>
+    <string name="TpSendingAssets">Skickar tillgångar</string>
+    <string name="TpNotEnoughFunds">Inte tillräckligt med tillgängliga medel</string>
+    <string name="TpEnterAmountsToSend">Ange belopp att skicka</string>
+    <string name="TpNotEnoughAssets" formatted="false">Inte tillräckligt! Kontot innehåller bara %amounts</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt av %assetName</string>
 </resources>

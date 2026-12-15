@@ -11,6 +11,7 @@ import kotlin.random.Random
 import org.nexa.libnexakotlin.*
 import org.nexa.nexacli.*
 import org.nexa.libnexakotlin.simpleapi.NexaScript
+import org.nexa.libnexakotlin.contracts.TimeLockVaultDestination
 import org.nexa.nexacli.*
 import com.eygraber.uri.*
 import info.bitcoinunlimited.www.wally.ui.*
@@ -76,6 +77,10 @@ data class TxAnalysisResults(
 
 /** How often the special transaction permission screen re-checks a proposal that could not be completed, when no wallet change event arrives */
 const val TDPP_RECHECK_INTERVAL_MS = 5_000L
+
+/** While a domain's asset control proof waits for a blockchain node to check it against: how long between looks, and how many looks */
+const val PROOF_NODE_WAIT_MILLIS = 5_000L
+const val PROOF_NODE_WAIT_TRIES = 30
 
 private val tdppSessionCounter = atomic(0)
 
@@ -157,25 +162,68 @@ data class TdppDomain(
     @cli(Display.Simple, "Maximum automatic payment per month exeeded action")
     var maxmonthExceeded: TdppAction = TdppAction.ASK
 
-    @cli(Display.Simple, "Asset information query")
+    /** Sharing ownership records of assets that are not this domain's own (see [ownAssetInfo]) */
+    @cli(Display.Simple, "Asset information query (other assets)")
     var assetInfo: TdppAction = TdppAction.ASK
+
+    /** Sharing ownership records of this domain's own assets: those of the groups it has proven it controls ([controlledGroups]) */
+    @cli(Display.Simple, "Asset information query (this domain's own assets)")
+    var ownAssetInfo: TdppAction = TdppAction.ACCEPT
+
+    /** The challenge this wallet gave the domain when it registered (spec dpp.md, Registration Response); "" if none */
+    var domainchal: String = ""
+
+    /** The groups this domain has proven it controls (spec dpp.md, Asset Control Proof) */
+    var controlledGroups: List<ControlledGroup> = listOf()
+
+    /** Is [asset] one of this domain's own (proven) assets? */
+    fun ownsAsset(asset: GroupId): Boolean = controlledGroups.covers(asset)
 
     @cli(Display.Simple, "Balance information query")
     var balanceInfo: TdppAction = TdppAction.ASK
+
+    /** Tell the user (a notification) whenever a request from this domain is accepted without asking them */
+    @cli(Display.Simple, "Notify on auto-accepted requests")
+    var notifyAutoAccept: Boolean = true
+
+    /**
+     * When (epoch seconds) the user last reset the daily, weekly and monthly automatic payment tallies ("accept & reset"): a period's
+     * tally counts nothing before its reset (see tdppActivity).  0: never reset.
+     */
+    var resetDay: Long = 0
+    var resetWeek: Long = 0
+    var resetMonth: Long = 0
 
     constructor(uri: Uri) : this("", "", "", "", -1, -1, -1, -1, "", "", "", "", false,"","","")
     {
         load(uri)
     }
 
-    // This is the implicit registration constructor -- it does not authorize any automatic payments.
-    constructor(_domain: String, _topic: String) : this(_domain, _topic, "", "", 0, 0, 0, 0, "", "", "", "", false, "","","")
+    // This is the implicit registration constructor -- it does not authorize any automatic payments (they are disabled).  Its limits are
+    // blank (-1: not used), as a registration's limits are when it names none, so that a registration of it later does not leave 0s in the
+    // limits it does not name.
+    constructor(_domain: String, _topic: String) : this(_domain, _topic, "", "", -1, -1, -1, -1, "", "", "", "", false, "","","")
     {
     }
 
     constructor(stream: BCHserialized) : this("", "", "", "", -1, -1, -1, -1, "", "", "", "", false,"","","")
     {
         BCHdeserialize(stream)
+    }
+
+    /** Deserialize as stored by TricklePayDomains version [ver] (1: before the asset control fields, 2: before notifyAutoAccept, 3: before
+     * the period resets) */
+    constructor(stream: BCHserialized, ver: Int) : this("", "", "", "", -1, -1, -1, -1, "", "", "", "", false,"","","")
+    {
+        BCHdeserialize(stream)
+        if (ver >= 2) deserializeAssetControl(stream)
+        if (ver >= 3) notifyAutoAccept = stream.deboolean()
+        if (ver >= 4)
+        {
+            resetDay = stream.deint64()
+            resetWeek = stream.deint64()
+            resetMonth = stream.deint64()
+        }
     }
 
     override fun BCHserialize(format: SerializationType): BCHserialized //!< Serializer
@@ -186,6 +234,32 @@ data class TdppDomain(
           .add(automaticEnabled).add(maxperExceeded.v).add(maxdayExceeded.v).add(maxweekExceeded.v).add(maxmonthExceeded.v)
           .add(assetInfo.v).add(balanceInfo.v)
           .add(mainPayAddress).add(lastPayAddress).add(accountName)
+    }
+
+    /** The fields after the version 1 ones (see [serializeAssetControl]), then notifyAutoAccept (version 3), then the period resets (4) */
+    fun BCHserializeAll(format: SerializationType): BCHserialized = serializeAssetControl(BCHserialize(format)).add(notifyAutoAccept)
+      .addInt64(resetDay).addInt64(resetWeek).addInt64(resetMonth)
+
+    private fun serializeAssetControl(ser: BCHserialized): BCHserialized
+    {
+        ser.add(ownAssetInfo.v).add(domainchal).addInt32(controlledGroups.size)
+        for (c in controlledGroups) ser.add(c.group.toString()).add(c.subgroups)
+        return ser
+    }
+
+    private fun deserializeAssetControl(stream: BCHserialized)
+    {
+        ownAssetInfo = TdppAction.of(stream.debyte())
+        domainchal = stream.deString()
+        val n = stream.deint32()
+        val groups = mutableListOf<ControlledGroup>()
+        for (i in 0 until n)
+        {
+            val g = stream.deString()
+            val sub = stream.deboolean()
+            try { groups.add(ControlledGroup(GroupId(g), sub)) } catch (_: Exception) { }  // a blockchain this build does not know
+        }
+        controlledGroups = groups
     }
 
     override fun BCHdeserialize(stream: BCHserialized): BCHserialized //!< Deserializer
@@ -244,6 +318,35 @@ data class TdppDomain(
         getParam(uri, "maxmonth", "descmonth").let { if (maxmonth < it.first) maxmonth = it.first; descmonth = it.second }
     }
 
+    /** An independent copy of this domain, with every field (as stored) */
+    fun copyOf(): TdppDomain = TdppDomain(BCHserialized(BCHserializeAll(SerializationType.DISK).toByteArray(), SerializationType.DISK), TDPP_DOMAINS_SER_VERSION.toInt())
+
+    /**
+     * A registration request ([uri]) for this domain, which this wallet already has.  A registration never lowers what the user allows:
+     * each payment limit it names becomes the greater of the current one and the one it proposes (with the proposal's description, if it
+     * raises it).  A current limit that is not set (blank, -1, or 0) is raised to any proposed one.  Its signing address is taken; everything
+     * else is kept as it is now.  Returns the limits it raised (by their parameter name, e.g. "maxper"), each with its value before.  None:
+     * the domain already allows all that the registration asks for.
+     */
+    fun applyRegistration(uri: Uri): Map<String, Long>
+    {
+        uri.getQueryParameter("addr")?.let { addr = it }
+        val raised = mutableMapOf<String, Long>()
+        fun limit(amtP: String, descP: String, cur: Long, setAmt: (Long) -> Unit, setDesc: (String) -> Unit)
+        {
+            val proposed = uri.getQueryParameter(amtP)?.toLongOrNull() ?: return
+            if (proposed <= cur) return
+            raised[amtP] = cur
+            setAmt(proposed)
+            uri.getQueryParameter(descP)?.let(setDesc)
+        }
+        limit("maxper", "descper", maxper, { maxper = it }, { descper = it })
+        limit("maxday", "descday", maxday, { maxday = it }, { descday = it })
+        limit("maxweek", "descweek", maxweek, { maxweek = it }, { descweek = it })
+        limit("maxmonth", "descmonth", maxmonth, { maxmonth = it }, { descmonth = it })
+        return raised
+    }
+
     fun load(uri: Uri)
     {
         domain = uri.host ?: throw NotUriException()
@@ -256,9 +359,22 @@ data class TdppDomain(
     }
 }
 
+/** The version of TricklePayDomains' (and so TdppDomain's) stored form: see TricklePayDomains.SER_VERSION */
+const val TDPP_DOMAINS_SER_VERSION: Byte = 4
+
+/** The one process-wide handle to the "wallyData" database.  Every [TricklePayDomains] (one per CommonApp, and many tests
+ * make their own) used to open a private handle that was never closed: 2 fds each (db + wal), which on iOS ran the test
+ * process past FD_SETSIZE and crashed ktor-network's select()-based selector. */
+private val wallyDataDbLock = Mutex()
+private var wallyDataDbShared: KvpDatabase? = null
+fun wallyDataDb(): KvpDatabase? = wallyDataDbLock.lock {
+    wallyDataDbShared ?: openKvpDB("wallyData").also { wallyDataDbShared = it }
+}
+
 class TricklePayDomains()
 {
-    val SER_VERSION: Byte = 1.toByte()
+    /** 2: each domain also has its asset control fields (TdppDomain.BCHserializeAll).  3: and notifyAutoAccept.  4: and the period resets */
+    val SER_VERSION: Byte = TDPP_DOMAINS_SER_VERSION
 
     val dataLock = Mutex()
 
@@ -275,8 +391,13 @@ class TricklePayDomains()
     {
         dataLock.lock {
             readStoreIfNeeded()
+            val key = domainKey(d.domain, d.topic)
             val tmp = domains.value.toMutableMap()
-            tmp[domainKey(d.domain, d.topic)] = d
+            val replaced = tmp[key]
+            // A StateFlow ignores a value equal to its current one, and TdppDomain equality is only its constructor fields (not, e.g.,
+            // domainchal).  So to replace an equal but different record, it must first be removed.
+            if ((replaced != null) && (replaced !== d) && (replaced == d)) domains.value = tmp.filterKeys { it != key }
+            tmp[key] = d
             domains.value = tmp
         }
         save()
@@ -340,7 +461,7 @@ class TricklePayDomains()
         domainsLoaded = true
         if (db == null)
         {
-            db = openKvpDB("wallyData")
+            db = wallyDataDb()
         }
 
         db?.let {
@@ -351,9 +472,9 @@ class TricklePayDomains()
                 {
                     val bchser = BCHserialized(ser, SerializationType.DISK)
                     val ver = bchser.debytes(1)[0]
-                    if (ver == SER_VERSION)
+                    if ((ver >= 1.toByte()) && (ver <= SER_VERSION))
                     {
-                        domains.value = bchser.demap({ it.deString() }, { TdppDomain(it) }) + domains.value
+                        domains.value = bchser.demap({ it.deString() }, { TdppDomain(it, ver.toInt()) }) + domains.value
                     }
                 }
             } catch (e: DataMissingException)
@@ -378,7 +499,7 @@ class TricklePayDomains()
                           BCHserialized(SerializationType.DISK).add(it)
                       },
                       {
-                          it.BCHserialize()
+                          it.BCHserializeAll(SerializationType.DISK)
                       }, SerializationType.DISK))
                     db?.set("tdppDomains", ser.toByteArray())
                 }
@@ -386,6 +507,13 @@ class TricklePayDomains()
         }
     }
 }
+
+/** The group (or subgroup) that an asset filter names: its first push, if that is a group id; null if it names none */
+fun filterGroup(filter: SatoshiScript): GroupId? = try
+{
+    filter.parsed().firstOrNull()?.let { OP.parse(it).data }?.takeIf { it.size >= 32 }?.let { GroupId(filter.chainSelector, it) }
+}
+catch (_: Exception) { null }
 
 fun makeChallengeTx(sp: Spendable, challengerId: ByteArray, chalby: ByteArray): iTransaction?
 {
@@ -404,6 +532,80 @@ fun makeChallengeTx(sp: Spendable, challengerId: ByteArray, chalby: ByteArray): 
     (tx as NexaTransaction).version = OWNERSHIP_CHALLENGE_VERSION_MASK
     signTransaction(tx)
     return tx
+}
+
+/**
+ * The proof that a token's invocation passes (spec tokens/nft.md, Invocation Rules): a challenge transaction from [appHost] (the appuri's host)
+ * whose challenge is the hash of the block [wallet] has synced to (in its serialized byte order), spending a UTXO of [groupId] that
+ * [wallet] holds (not an authority).  Null if the wallet holds none, or knows no block.
+ */
+fun tokenInvocationProof(wallet: Wallet, groupId: GroupId, appHost: String): iTransaction?
+{
+    // The block the wallet has synced to: the most recent one it knows of (as serialized bytes)
+    val tip = wallet.syncedHash.takeIf { it.size == 32 } ?: return null
+    var token: Spendable? = null
+    wallet.forEachUtxo { sp ->
+        val gi = sp.priorOutScript.groupInfo(sp.amount)
+        if ((gi != null) && (gi.groupId == groupId) && !gi.isAuthority() && (gi.tokenAmount > 0))
+        {
+            token = sp
+            true
+        }
+        else false
+    }
+    return makeChallengeTx(token ?: return null, appHost.encodeToByteArray(), tip)
+}
+
+/** Is [uri] a wallet connection (spec dpp.md, Wallet Connection), without its cookie: what a token's appconnect must be (spec tokens/nft.md) */
+fun isTokenAppConnection(uri: String): Boolean = try
+{
+    val u = Uri.parse(uri)
+    (u.scheme?.lowercase() == TDPP_URI_SCHEME) && (u.host != null) && (u.path == "/lp")
+}
+catch (_: Exception) { false }
+
+private const val COOKIE_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+
+/** A new cookie for a token's app connection (spec tokens/nft.md, App Connection): 16 random letters and digits */
+fun newTokenAppCookie(): String = CharArray(16) { COOKIE_CHARS[Random.nextInt(COOKIE_CHARS.length)] }.concatToString()
+
+/** The token's appconnect URI [appconnect] with the connection's cookie [cookie] (replacing any cookie it has) */
+fun tokenAppConnectUri(appconnect: String, cookie: String): String
+{
+    val base = appconnect.substringBefore('#')
+    val query = base.substringAfter('?', "").split('&').filter { it.isNotEmpty() && (it.substringBefore('=') != "cookie") }
+    return base.substringBefore('?') + "?" + (query + "cookie=$cookie").joinToString("&")
+}
+
+/**
+ * The asset filters (hex) of an asset information request (spec dpp.md): "af", and "af0", "af1", ... (numbered from 0, ending at the first
+ * missing number, like addrN).  A signed request cannot repeat a key, so several filters are numbered; a repeated "af" is still read.
+ */
+/** The values of [uri]'s field [name] and of its numbered forms (name0, name1, ..., stopping at the first missing number), not blank */
+fun indexedParameters(uri: Uri, name: String): List<String>
+{
+    val ret = uri.getQueryParameters(name).toMutableList()
+    var n = 0
+    while (true)
+    {
+        val f = uri.getQueryParameter("$name$n") ?: break
+        ret.add(f)
+        n++
+    }
+    return ret.filter { it.isNotBlank() }
+}
+
+fun assetFilterParameters(uri: Uri): List<String>
+{
+    val ret = uri.getQueryParameters("af").toMutableList()
+    var n = 0
+    while (true)
+    {
+        val f = uri.getQueryParameter("af$n") ?: break
+        ret.add(f)
+        n++
+    }
+    return ret.filter { it.isNotBlank() }
 }
 
 @OptIn(ExperimentalUnsignedTypes::class)
@@ -459,6 +661,17 @@ fun VerifyTdppSignature(uri: Uri, addressParam:String? = null): Boolean?
     return true
 }
 
+/** A change to a domain's settings that removes one reason a request was not paid automatically (see TricklePaySession.askFixes) */
+sealed class TdppAskFix
+{
+    /** Turn automatic payments on */
+    object EnableAutomatic : TdppAskFix()
+    /** Raise the per-request maximum to [to] (finest units), what the request spends */
+    class RaiseMaxPer(val to: Long) : TdppAskFix()
+    /** Raise [period]'s maximum to [to] (finest units), what the period's spending would be with the request */
+    class RaisePeriodMax(val period: TdppPeriod, val to: Long) : TdppAskFix()
+}
+
 class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String, String, Boolean?)->Unit)?= null)
 {
     var accepted: Boolean = false  // did the user accept this payment request
@@ -475,6 +688,61 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
     var chainSelector: ChainSelector? = null
     var proposedDestinations: List<Pair<PayAddress, Long>>? = null
     val askReasons = mutableListOf<String>()
+    /** Why this request was denied without asking the user, when it was (see tdppRejected) */
+    var denyReason: String? = null
+    /** The transaction this session's request was accepted with (signed and sent or returned), and the wallet that did it */
+    var acceptedTx: Pair<Wallet, iTransaction>? = null
+
+    /** The periods whose automatic payment limit this request exceeds (see [determineAction]): "accept & reset" resets them */
+    val exceededPeriods = mutableSetOf<TdppPeriod>()
+
+    /** For those of [askReasons] that a change of the domain's settings would remove, that change (by the reason's text) */
+    val askFixes = mutableMapOf<String, TdppAskFix>()
+
+    /**
+     * Make the change [fix] to this session's domain (see [askFixes]), and save it.  It affects later requests; this one is still the
+     * user's to accept or deny.  It does not change [exceededPeriods]: "Reset and Accept" (which resets the tallies of those periods) is
+     * separate, and stays as it was.
+     */
+    fun applyAskFix(fix: TdppAskFix)
+    {
+        val d = domain ?: return
+        when (fix)
+        {
+            is TdppAskFix.EnableAutomatic -> d.automaticEnabled = true
+            is TdppAskFix.RaiseMaxPer -> d.maxper = maxOf(d.maxper, fix.to)
+            is TdppAskFix.RaisePeriodMax ->
+            {
+                when (fix.period)
+                {
+                    TdppPeriod.DAY -> d.maxday = maxOf(d.maxday, fix.to)
+                    TdppPeriod.WEEK -> d.maxweek = maxOf(d.maxweek, fix.to)
+                    TdppPeriod.MONTH -> d.maxmonth = maxOf(d.maxmonth, fix.to)
+                }
+            }
+        }
+        tpDomains.insert(d)
+    }
+
+    /** [amt] (finest units) as the relevant account shows it, e.g. "3,000.00 tNEX" (just the number if there is no account) */
+    private fun limitAmount(amt: Long): String = try { tdppAmount(this, amt) } catch (e: Exception) { amt.toString() }
+
+    /**
+     * The user reset the tallies of the periods whose limits this request exceeded ([exceededPeriods]), to accept it: they restart
+     * [afterSeconds] from now.  So this request's payment, dated when it is sent (a wallet does not re-date its own transactions when they
+     * confirm), is the last one of the old periods, and is not counted in the new ones.  The other periods are not reset.
+     */
+    fun resetExceededPeriods(afterSeconds: Long = 0)
+    {
+        val d = domain ?: return
+        if (exceededPeriods.isEmpty()) return
+        val at = org.nexa.threads.millinow() / 1000 + afterSeconds
+        for (p in exceededPeriods) p.reset(d, at)
+        tpDomains.insert(d)
+    }
+
+    /** The wallets whose histories the domain's daily, weekly and monthly limits count (every account's; tests may change this) */
+    var activityWallets: () -> Collection<Wallet> = { wallyApp?.accounts?.values?.map { it.wallet } ?: listOf() }
 
     var tflags: Int = 0  // tx flags
     var inputSatoshis: Long = 0  // satoshis being supplied by inputs in this tx
@@ -484,6 +752,13 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
     var assetInfoList:TricklePayAssetList? = null
 
     var totalNexaSpent: Long = 0  // How much does this proposal spend in nexa satoshis
+    /** The assets a "/sendto" request sends and how many of each (its addresses can carry tokens), for the permission screen to show */
+    val sendToAssets = AssetViewModel(false)
+
+    /** The "/sendto" request is "editable": the user chooses every quantity (spec: dpp.md, Pay To Address Request) */
+    var sendToEditable: Boolean = false
+    /** The outputs of the "/sendto" request, holding the quantities to send (as requested, or as the user edited them) */
+    var sendToLines: List<SendToLine> = listOf()
 
     // ---- Re-analysis of a special transaction proposal that could not be completed (see reanalyze) ----
     // Everything automatic is gated on originalTx != null, i.e. on the proposal having come from an actual TDPP request.
@@ -516,6 +791,11 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
 
     var domain: TdppDomain? = null
     var proposedDomainChanges: TdppDomain? = null
+    /** A registration of a domain this wallet already has: the limits it raises (see TdppDomain.applyRegistration), each with its value
+     * before.  Empty for any other session. */
+    var registrationRaised: Map<String, Long> = mapOf()
+    /** Is this the registration (again) of a domain this wallet already has, proposing changes for the user to accept or deny? */
+    val isReRegistration: Boolean get() = !newDomain && (proposedDomainChanges != null)
 
     // Share the global focused-account flow (same pattern as IdentitySession) so that updates
     // from populateRelevantAccounts propagate to the wallet UI, not just this session's screens.
@@ -1083,7 +1363,11 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
         }
     }
 
-    fun parseCommonFields(uri: Uri, autoCreateDomain: Boolean = true)
+    /**
+     * [autoCreateDomain]: a domain this wallet does not know is made (else this throws).  [storeNewDomain]: that new domain is also stored
+     * (a registration does not store it: the user has not accepted it yet).  [newDomain] says whether the domain was new.
+     */
+    fun parseCommonFields(uri: Uri, autoCreateDomain: Boolean = true, storeNewDomain: Boolean = true)
     {
         proposalUrl = uri
         val h = uri.host
@@ -1108,16 +1392,13 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
         }
 
         tpDomains.load()
-        domain = run {
-            val d = tpDomains.loadDomain(h, topic ?: "") ?: run {
-                if (!autoCreateDomain) throw TdppException(S.UnknownDomainRegisterFirst, "no domain specified")
-                val d2 = tpDomains.loadCreateDomain(h, topic ?: "")
-                d2.addr = addr ?: ""
-                newDomain = true
-                d2
-            }
-            newDomain = false
-            d
+        val known = tpDomains.loadDomain(h, topic ?: "")
+        newDomain = (known == null)
+        domain = known ?: run {
+            if (!autoCreateDomain) throw TdppException(S.UnknownDomainRegisterFirst, "no domain specified")
+            val d2 = if (storeNewDomain) tpDomains.loadCreateDomain(h, topic ?: "") else TdppDomain(h, topic ?: "")
+            d2.addr = addr ?: ""
+            d2
         }
 
         sigOk = VerifyTdppSignature(uri, domain?.addr)
@@ -1151,6 +1432,8 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
 
     fun rejectSendToRequest()
     {
+        // An asset payment was analyzed: give back whatever its completion reserved
+        if (proposedTx != null) proposalLock.lock { closeProposal() }
         val urlStr = "$replyProtocol://$hostAndPort/sendto?$cookieParam&resultcode=300"
         val postData = TricklePaySendToReply(300, "", "", "", "")
         val postStr = Json.encodeToString(TricklePaySendToReply.serializer(), postData)
@@ -1168,12 +1451,48 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
         // Prevent double send
         proposedDestinations = null
 
-        val tx = wal.send(p, false, i18n(S.title_activity_trickle_pay) + " " + domainAndTopic + ". " + reason)
-        val txh = wal.getTx(tx.idem)
-        if (txh != null)  // mark this as belonging to us
+        val note = i18n(S.title_activity_trickle_pay) + " " + domainAndTopic + ". " + reason
+        if (sendToEditable)
         {
-            txh.relatedTo["tdpp_${d.addr}"] = (proposalUrl?.toString() ?: "").encodeUtf8()
+            // Send what the user entered: lines with nothing to send are dropped, and there must be something left
+            if (!sendToSendsAnything())
+            {
+                proposedDestinations = p
+                throw BadAmountException(S.TpEnterAmountsToSend)
+            }
+            if (proposedTx != null) proposalLock.lock { closeProposal() }
+            proposalClosed = false
+            proposeSendTo()
         }
+        val analyzed = proposedTx
+        var sentBy: Wallet = wal
+        val tx = if (analyzed == null) wal.send(p, false, note)
+        else
+        {
+            // An asset payment: send the transaction the user was shown, as analyzed and signed
+            proposalLock.lock {
+                val pa = proposalAnalysis.value
+                val ce = pa?.completionException
+                if (ce != null)
+                {
+                    closeProposal()
+                    throw (ce as? WalletException) ?: WalletException(ce.message ?: "", ce.message)
+                }
+                accepted = true
+                proposalClosed = true
+                proposedTx = null
+                // Consumed for real now: the reservations belong to the sent transaction
+                heldWallet = null
+                heldOutpoints = emptySet()
+                boundAddresses = emptyList()
+                sentBy = pa?.account?.wallet ?: wal
+                sentBy.send(analyzed, false, note)
+            }
+            analyzed
+        }
+        acceptedTx = Pair(sentBy, tx)
+        // Annotate it with this domain (its daily, weekly and monthly limits count it)
+        TdppTxAnnotator.expect(sentBy, d, proposalUrl?.toString() ?: "", tx)
         val postData = TricklePaySendToReply(200, tx.id.toHex(), tx.idem.toHex(), tx.toHex(), "")
         val js = Json
 
@@ -1229,6 +1548,43 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
                 client.close()
             }
         }
+    }
+
+    /**
+     * The user accepted the registration [d] (spec dpp.md, Registration Response): give the domain a new challenge (which it can use to
+     * prove control of assets), keep what an earlier registration of it proved, store it, and tell the domain.
+     */
+    fun acceptRegistration(d: TdppDomain)
+    {
+        val old = tpDomains.loadDomain(d.domain, d.topic)
+        if ((old != null) && (old !== d))
+        {
+            // (Its ownAssetInfo is the proposal's: a registration of a domain this wallet has proposes a copy of it, which the user may change)
+            d.controlledGroups = mergeControlledGroups(old.controlledGroups, d.controlledGroups)
+        }
+        // A domain this wallet already had keeps its challenge (it may have proven things with it); a new one gets one
+        if (!isDomainChallenge(d.domainchal)) d.domainchal = old?.domainchal?.takeIf { isDomainChallenge(it) } ?: newDomainChallenge()
+        tpDomains.insert(d)
+        tpDomains.save()
+        // With its topic, so that the entity knows which of its services (registrations) the challenge is for
+        replyToRegistration("resultcode=200&$DOMAIN_CHALLENGE_PARAM=${d.domainchal}&topic=${d.topic.urlEncode()}", true)
+    }
+
+    /** The user rejected the registration */
+    fun rejectRegistration() = replyToRegistration("resultcode=300", false)
+
+    private fun replyToRegistration(params: String, ok: Boolean)
+    {
+        val url = try { "$replyProtocol://$hostAndPort/reg?" + listOf(cookieParam, params).filter { it.isNotEmpty() }.joinToString("&") }
+        catch (_: Exception) { null }  // no host to reply to
+        // Always sent (the entity needs the domainchal, whoever handles the result)
+        if (url != null) wallyApp?.later {
+            // Best effort: an entity that does not take the reply (older ones) is fine without it
+            val client = PlatformHttpClient { install(HttpTimeout) { requestTimeoutMillis = 5000 } }
+            try { client.post(url) { setBody("") } } catch (_: Exception) { }
+            client.close()
+        }
+        whenDone?.invoke(url ?: proposalUrl.toString(), if (ok) "ok" else "", ok)
     }
 
     fun rejectAddressRequest()
@@ -1442,6 +1798,13 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
                 // in the wallet to say by whom; remember them so a later request from the same site can offer to reuse them if the server
                 // abandons the transaction.
                 if ((!completed || noPost) && added.isNotEmpty()) TdppPartialLedger.record(analysisWallet, host, topic, pTx, added)
+                acceptedTx = Pair(analysisWallet, pTx)
+                // Annotate it with this domain (its daily, weekly and monthly limits count it).  The domain may complete it (changing its
+                // idem), so it is also recognized by this wallet's coins that it spends.
+                domain?.let { d ->
+                    val mine = pTx.inputs.mapNotNull { it.spendable.outpoint }.filter { analysisWallet.getTxo(it) != null }
+                    TdppTxAnnotator.expect(analysisWallet, d, proposalUrl?.toString() ?: "", pTx, mine)
+                }
 
                 submitTdppCompletion(
                   pTx = pTx,
@@ -1459,29 +1822,78 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
     /* Based on this session, should I ACCEPT, ASK, or DENY? */
     fun determineAction(domain: TdppDomain?): TdppAction
     {
-        if (domain == null) return TdppAction.DENY
+        if (domain == null)
+        {
+            denyReason = i18n(S.UnknownDomainRegisterFirst)
+            return TdppAction.DENY
+        }
         askReasons.clear()
+        askFixes.clear()
 
+        // A "/sendto" request's addresses can carry assets (even before there is an analysis, e.g. if the user chooses the amounts)
+        if (sendToLines.any { it.groupId != null }) askReasons.add(i18n(S.TpSendingAssets))
         val pa = proposalAnalysis.value
+        // It could not be completed for lack of funds (they may arrive as the wallet syncs: the screen keeps re-checking)
+        if (pa?.isInsufficientFunds == true) askReasons.add(i18n(S.TpNotEnoughFunds))
         if (pa != null)
         {
             // If I'm sending tokens, always ask -- this is too complicated to do automatically right now
             // Clearly, any automatic spend must be based on the token type...
-            if (pa.imSpendingTokenTypes > 0) return TdppAction.ASK
+            if (pa.imSpendingTokenTypes > 0)
+            {
+                if (i18n(S.TpSendingAssets) !in askReasons) askReasons.add(i18n(S.TpSendingAssets))
+                return TdppAction.ASK
+            }
         }
 
         if (totalNexaSpent > domain.maxper)
         {
             if (domain.maxperExceeded == TdppAction.DENY)
             {
+                denyReason = i18n(S.TpExceededMaxPer)
                 return TdppAction.DENY
             }
-            else askReasons.add(i18n(S.TpExceededMaxPer))
+            else
+            {
+                askReasons.add(i18n(S.TpExceededMaxPer))
+                askFixes[i18n(S.TpExceededMaxPer)] = TdppAskFix.RaiseMaxPer(totalNexaSpent)
+            }
         }
 
-        // TODO maxday, maxweek, maxmonth
+        // The daily, weekly and monthly limits: what the domain's transactions already paid in the period, plus this one (spec dpp.md,
+        // Registration).  A negative limit is no limit for that period.
+        exceededPeriods.clear()
+        if ((domain.maxday >= 0) || (domain.maxweek >= 0) || (domain.maxmonth >= 0))
+        {
+            val periods = tdppActivity(domain, wallets = activityWallets())
+            val checks = listOf(
+              Triple(TdppPeriod.DAY, domain.maxday, domain.maxdayExceeded),
+              Triple(TdppPeriod.WEEK, domain.maxweek, domain.maxweekExceeded),
+              Triple(TdppPeriod.MONTH, domain.maxmonth, domain.maxmonthExceeded))
+            for ((period, limit, exceeded) in checks)
+            {
+                val spend = periods[period].paid + totalNexaSpent
+                if ((limit < 0) || (spend <= limit)) continue
+                exceededPeriods.add(period)
+                // e.g. "Day spend of 3,500.00 tNEX, maximum of 3,000.00 tNEX"
+                val reason = i18n(S.TpExceededPeriod) % mapOf("period" to period.title, "cur" to limitAmount(spend), "max" to limitAmount(limit))
+                if (exceeded == TdppAction.DENY)
+                {
+                    denyReason = reason
+                    return TdppAction.DENY
+                }
+                askReasons.add(reason)
+                askFixes[reason] = TdppAskFix.RaisePeriodMax(period, spend)
+            }
+        }
 
-        if (!domain.automaticEnabled) askReasons.add(i18n(S.TpAutomaticDisabled))
+        if (!domain.automaticEnabled)
+        {
+            askReasons.add(i18n(S.TpAutomaticDisabled))
+            askFixes[i18n(S.TpAutomaticDisabled)] = TdppAskFix.EnableAutomatic
+        }
+        // The user chooses the amounts, so there is nothing to pay until they do
+        if (sendToEditable) askReasons.add(i18n(S.TpEditableAmounts))
 
         if (askReasons.size == 0)
         {
@@ -1551,6 +1963,7 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
             if (d == null || d.addr.length == 0) throw TdppException(S.UnknownDomainRegisterFirst, "")
             else throw TdppException(S.ignoredInsecureRequest, "")
         }
+        sendToEditable = isEditableFlag(uri)
 
         while (true)
         {
@@ -1567,8 +1980,11 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
             if ((amtS == null) || (addrS == null)) break
 
             val amt = amtS.toLong()
-            if (amt <= 0) throw BadAmountException(S.Amount)
+            // Only an editable request may leave a quantity to the user (0: no suggestion)
+            if ((amt < 0) || ((amt == 0L) && !sendToEditable)) throw BadAmountException(S.Amount)
             val addrPa = PayAddress(addrS)
+            val gi = addrPa.lockingScript().groupInfo(amt)
+            if ((gi != null) && (gi.isAuthority() || ((gi.tokenAmount == 0L) && !sendToEditable))) throw BadAmountException(S.Amount)
             addrAmt.add(Pair(addrPa, amt))
             if (chainSelector == null) chainSelector = addrPa.blockchain
             else if (addrPa.blockchain != chainSelector)  // You can only send on one blockchain at once
@@ -1586,7 +2002,79 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
 
         totalNexaSpent = total
         proposedDestinations = addrAmt
+        sendToLines = addrAmt.map { (pa, amt) ->
+            val gi = pa.lockingScript().groupInfo(amt)
+            SendToLine(pa, amt, gi?.groupId, gi?.tokenAmount ?: 0L)
+        }
+
+        // What the addresses send in tokens, by group
+        val tokens = sendToTokens()
+        sendToAssets.amounts.value = tokens
+        sendToAssets.assets.value = sendToLines.mapNotNull { it.groupId }.distinct().mapNotNull { wallyApp?.assetManager?.track(it) }
+
+        // The user chooses the quantities, so nothing can be analyzed (or paid) until they have
+        if (sendToEditable) return determineAction(domain)
+
+        // An address is an encoded output script, so it can carry a token group and quantity.  Paying one transfers an asset, which
+        // must go through the same transaction analysis as any other proposal (and so is never paid without asking while that is so).
+        if (addrAmt.any { it.first.lockingScript().groupInfo(it.second) != null })
+        {
+            proposeSendTo()
+            // The analysis counts only what this wallet funds; the request's own total is what the limits are about
+            totalNexaSpent = total
+        }
         return determineAction(domain)
+    }
+
+    /** The tokens the "/sendto" request sends now, by group (quantities as requested, or as the user edited them) */
+    fun sendToTokens(): Map<GroupId, Long>
+    {
+        val ret = mutableMapOf<GroupId, Long>()
+        for (l in sendToLines)
+        {
+            val g = l.groupId ?: continue
+            val t = l.tokens.value
+            if (t > 0) ret[g] = (ret[g] ?: 0L) + t
+        }
+        return ret
+    }
+
+    /** True if the "/sendto" request pays more than one destination (ignoring the assets the addresses carry) */
+    fun sendToHasSeveralDestinations(): Boolean = sendToLines.map { it.destination.toHex() }.distinct().size > 1
+
+    /** The native coin the "/sendto" request asks for, not counting the negligible dust that carries assets */
+    fun sendToNative(): Long = (proposedDestinations ?: listOf()).sumOf { (pa, amt) ->
+        val carriesAsset = pa.lockingScript().groupInfo(amt) != null
+        if (carriesAsset && (amt > 0) && (amt <= dust(pa.blockchain))) 0L else amt
+    }
+
+    /** True if the "/sendto" request sends anything at all now (0 quantities are dropped) */
+    fun sendToSendsAnything(): Boolean = sendToLines.any { it.output(chainSelector ?: it.address.blockchain) != null }
+
+    /** The assets [acc] holds less of than the "/sendto" request sends: (group, how many the account holds) */
+    fun sendToShortfalls(acc: Account): List<Pair<GroupId, Long>> =
+        sendToTokens().mapNotNull { (gid, qty) ->
+            val held = tokensHeld(acc.wallet, gid)
+            if (held < qty) Pair(gid, held) else null
+        }
+
+    /** Build the "/sendto" transaction from [sendToLines] (dropping everything that sends nothing), complete it, and make it the proposal */
+    private fun proposeSendTo()
+    {
+        val cs = chainSelector ?: throw BadCryptoException(i18n(S.badCryptoCode))
+        val tx = txFor(cs)
+        for (l in sendToLines)
+        {
+            val (script, amt) = l.output(cs) ?: continue
+            tx.add(txOutputFor(cs, amt, script))
+        }
+        inputSatoshis = 0
+        // The wallet pays the tokens too: without FUND_GROUPS only native coin is added, leaving the tokens unfunded (an invalid tx)
+        tflags = TDPP_FLAG_FUND_GROUPS
+        proposalLock.lock {
+            val fp = spendableFingerprint(getRelevantAccount().wallet)
+            publish(tx, attemptCompletion(tx), fp)
+        }
     }
 
     fun handleAddressInfoRequest(uri: Uri): TdppAction
@@ -1610,13 +2098,15 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
         val d = domain
         if (d == null) throw TdppException(S.BadWebLink, "bad domain")
 
-        if (d.assetInfo == TdppAction.DENY)
+        // Nothing is shared: other assets are denied, and so are the domain's own (or it has none, and is not proving any)
+        if ((d.assetInfo == TdppAction.DENY) &&
+          ((d.ownAssetInfo == TdppAction.DENY) || (d.controlledGroups.isEmpty() && (uri.getQueryParameter(ASSET_CONTROL_PROOF_PARAM) == null))))
         {
-            // TODO
+            denyReason = i18n(S.TpDeniedByServiceSettings)
             return TdppAction.DENY
         }
 
-        val scriptTemplateHexList = uri.getQueryParameters("af")
+        val scriptTemplateHexList = assetFilterParameters(uri)
         if (scriptTemplateHexList.isEmpty())
         {
             throw TdppException(S.BadWebLink, "missing 'af' parameter")
@@ -1629,11 +2119,17 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
         val wal = acc.wallet
         val challengerId = host?.toByteArray()
 
-        val matches = mutableListOf<TricklePayAssetInfo>()
+        // The domain may prove it controls assets, so that their records follow its "own assets" policy (spec dpp.md, Asset Control Proof)
+        uri.getQueryParameter(ASSET_CONTROL_PROOF_PARAM)?.let { learnAssetControl(d, it, wal) }
 
-        for (scriptTemplateHex in scriptTemplateHexList)
+        val matches = mutableListOf<TricklePayAssetInfo>()
+        val seen = mutableSetOf<String>()
+        var anyAsk = false
+        var anyDenied = false
+        val filters = scriptTemplateHexList.map { SatoshiScript(chainSelector ?: wal.chainSelector, SatoshiScript.Type.SATOSCRIPT, it.fromHex()) }
+
+        for (stemplate in filters)
         {
-            val stemplate = SatoshiScript(chainSelector!!, SatoshiScript.Type.SATOSCRIPT, scriptTemplateHex.fromHex())
             LogIt.info(sourceLoc() + ": Asset filter: " + stemplate.toHex() + " ASM: " + stemplate.toAsm())
 
             wal.forEachUtxo { spendable ->
@@ -1645,21 +2141,25 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
                     // For now, also check that this output is an asset, not nexa.  Later we may want to allow provable nexa amounts...
                     val tmpl = constraint.parseTemplate(spendable.amount)
                     val gi = tmpl?.groupInfo
-                    if (gi != null && !gi.isAuthority())
+                    if (gi != null && !gi.isAuthority() && seen.add(outpoint.toHex()))  // an output that several filters match is sent once
                     {
-                        matches.add(
-                          TricklePayAssetInfo(
-                            outpoint.toHex(), spendable.amount, serPrevout,
-                            if (chalby != null && challengerId != null) makeChallengeTx(spendable, challengerId, chalby)?.toHex() else null,
-                          )
-                        )
+                        val policy = if (d.ownsAsset(gi.groupId)) d.ownAssetInfo else d.assetInfo
+                        if (policy == TdppAction.DENY) anyDenied = true
+                        else
+                        {
+                            if (policy == TdppAction.ASK) anyAsk = true
+                            matches.add(
+                              TricklePayAssetInfo(
+                                outpoint.toHex(), spendable.amount, serPrevout,
+                                if (chalby != null && challengerId != null) makeChallengeTx(spendable, challengerId, chalby)?.toHex() else null,
+                              )
+                            )
+                        }
                     }
                 }
                 else
                 {
                     LogIt.info("Rejected: " + constraint.toHex() + "  ASM: " + constraint.toAsm())
-                    //val tryAgain = constraint.matches(stemplate, true)
-                    //LogIt.info(tryAgain.toString())
                 }
                 false
             }
@@ -1667,7 +2167,146 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
 
         assetInfoList = TricklePayAssetList(matches)
 
-        return d.assetInfo
+        val result = when
+        {
+            anyAsk -> TdppAction.ASK
+            matches.isNotEmpty() -> TdppAction.ACCEPT
+            anyDenied -> TdppAction.DENY  // every asset it matched is one the user does not share with this domain
+            // It matches nothing this wallet holds: answering says so, which follows the policy of the assets it asked about
+            filters.all { f -> filterGroup(f)?.let { d.ownsAsset(it) } == true } -> d.ownAssetInfo
+            else -> d.assetInfo
+        }
+        if (result == TdppAction.DENY) denyReason = i18n(S.TpDeniedByServiceSettings)
+        return result
+    }
+
+    /**
+     * Wait until [wal]'s blockchain has a P2P node to ask: without one, whether a proof's UTXOs exist cannot be known (and so the proof
+     * would prove nothing).  Just after Wally starts, e.g. when a QR code opens it, it has none yet.  Checks every
+     * [PROOF_NODE_WAIT_MILLIS], at most [PROOF_NODE_WAIT_TRIES] times; then gives up (the check goes ahead, and fails).
+     */
+    private fun awaitBlockchainNodes(wal: Wallet, h: String)
+    {
+        for (i in 1..PROOF_NODE_WAIT_TRIES)
+        {
+            if (wal.blockchain.req.net.numPeers() > 0) return
+            if (i == 1) LogIt.info(sourceLoc() + ": $h's asset control proof waits for a blockchain node")
+            millisleep(PROOF_NODE_WAIT_MILLIS.toULong())
+        }
+    }
+
+    /** Verifies the asset control proof [apHex] (spec dpp.md, Asset Control Proof) against this wallet's challenge for [d], looking its
+     * UTXOs up on [wal]'s blockchain (P2P), and remembers what it proves.  Without a challenge for [d], the proof is ignored. */
+    fun learnAssetControl(d: TdppDomain, apHex: String, wal: Wallet, waitForNodes: Boolean = false): List<ControlledGroup>
+    {
+        val h = host ?: return listOf()
+        if (!isDomainChallenge(d.domainchal))
+        {
+            LogIt.info(sourceLoc() + ": $h sent an asset control proof, but was given no challenge (it has not registered)")
+            return listOf()
+        }
+        val proof = assetControlProofFromHex(chainSelector ?: wal.chainSelector, apHex) ?: return listOf()
+        if (waitForNodes) awaitBlockchainNodes(wal, h)
+        val proven = try { verifyAssetControlProof(proof, h, d.domainchal, wal.blockchain.req) }
+        catch (e: Exception)
+        {
+            LogIt.info(sourceLoc() + ": cannot verify $h's asset control proof: $e")
+            return listOf()
+        }
+        LogIt.info(sourceLoc() + ": $h proved it controls: ${proven.joinToString()}")
+        if (proven.isEmpty()) return listOf()
+        d.controlledGroups = mergeControlledGroups(d.controlledGroups, proven)
+        tpDomains.save()
+        return proven
+    }
+
+    /**
+     * An Asset Authority Proof message (spec dpp.md, Asset Authority Proof) from a registered domain: verify its proof against this
+     * wallet's challenge for the domain, and remember the groups it proves (as for an asset information request's proof).
+     * Returns the groups it proves that the domain had not proven before (empty if it proves nothing new); throws if it proves nothing.
+     * It may wait minutes for the blockchain's nodes (see [awaitBlockchainNodes]), so call it in a job.
+     */
+    fun handleAssetAuthorityProof(uri: Uri): List<ControlledGroup>
+    {
+        parseCommonFields(uri, autoCreateDomain = false)
+        val d = domain ?: throw TdppException(S.UnknownDomainRegisterFirst, "no domain specified")
+        if (!isDomainChallenge(d.domainchal)) throw TdppException(S.TpNoChallenge, "this wallet gave the domain no challenge")
+        val ap = uri.getQueryParameter(ASSET_CONTROL_PROOF_PARAM) ?: throw TdppException(S.BadWebLink, "missing 'ap' parameter")
+        val before = d.controlledGroups
+        val proven = learnAssetControl(d, ap, getRelevantAccount(d.accountName).wallet, waitForNodes = true)
+        if (proven.isEmpty()) throw TdppException(S.TpProofProvesNothing, "the proof proves nothing")
+        return proven.filter { !before.covers(it.group) || (it.subgroups && before.none { b -> b.group == it.group && b.subgroups }) }
+    }
+
+    /** What an Asset Authority Proof Request asks this wallet to prove (see [handleAssetAuthorityProofRequest]): authorities covering
+     * these assets (all, if none), with all of these flags, solving this challenge (null if there is none to solve) */
+    var authorityProofAssets: List<GroupId> = listOf()
+    var authorityProofFlags: ULong = 0UL
+    var authorityProofChallenge: String? = null
+    /** Is this session's request an Asset Authority Proof Request (so the asset information screen asks about administered assets)? */
+    var isAuthorityProofRequest: Boolean = false
+
+    /**
+     * An Asset Authority Proof Request (spec dpp.md) from a registered domain: it asks this wallet to prove which asset authorities it holds.
+     * That tells the domain which assets this wallet issues, so it follows the domain's policy for sharing other assets' records
+     * ([TdppDomain.assetInfo]): for "ask", the user is asked on the asset information screen (see [isAuthorityProofRequest]).
+     */
+    fun handleAssetAuthorityProofRequest(uri: Uri): TdppAction
+    {
+        parseCommonFields(uri, autoCreateDomain = false)
+        val d = domain ?: throw TdppException(S.UnknownDomainRegisterFirst, "no domain specified")
+        if (sigOk == false)
+        {
+            denyReason = i18n(S.badSignature)
+            return TdppAction.DENY
+        }
+        authorityProofAssets = try { indexedParameters(uri, ASSET_AUTHORITY_GROUP_PARAM).map { GroupId(it) } }
+        catch (e: Exception) { throw TdppException(S.BadWebLink, "bad '$ASSET_AUTHORITY_GROUP_PARAM' parameter") }
+        authorityProofFlags = uri.getQueryParameter(ASSET_AUTHORITY_FLAGS_PARAM)?.let {
+            it.toULongOrNull() ?: throw TdppException(S.BadWebLink, "bad '$ASSET_AUTHORITY_FLAGS_PARAM' parameter")
+        } ?: 0UL
+        authorityProofChallenge = uri.getQueryParameter(DOMAIN_CHALLENGE_PARAM)?.takeIf { isDomainChallenge(it) }
+          ?: d.domainchal.takeIf { isDomainChallenge(it) }
+        isAuthorityProofRequest = true
+        return when (d.assetInfo)
+        {
+            TdppAction.DENY -> { denyReason = i18n(S.TpDeniedByServiceSettings); TdppAction.DENY }
+            else -> d.assetInfo
+        }
+    }
+
+    /** Where this wallet replies to an Asset Authority Proof Request: the domain's assetAuthorityProof, with the request's cookie */
+    private val authorityProofReplyUrl: String
+        get() = "$replyProtocol://$hostAndPort$ASSET_AUTHORITY_PROOF_PATH?" + (if (cookieParam.isEmpty()) "" else "$cookieParam&")
+
+    /**
+     * Prove to the domain the authorities its Asset Authority Proof Request asks for: post a challenge transaction spending all of them
+     * (spec dpp.md, Asset Authority Proof).  Returns how many it proves (0, and resultcode 304, if this wallet holds none that match).
+     */
+    fun acceptAssetAuthorityProofRequest(): Int
+    {
+        val d = domain ?: throw TdppException(S.BadWebLink, "bad domain")
+        val chal = authorityProofChallenge
+        if (chal == null)
+        {
+            respondWithError(authorityProofReplyUrl + "resultcode=305", "")
+            throw TdppException(S.TpNoChallenge, "no challenge to solve")
+        }
+        val wal = getRelevantAccount(d.accountName).wallet
+        val proof = makeAssetAuthorityProof(wal, authorityProofAssets, authorityProofFlags, host!!, chal)
+        if (proof == null)
+        {
+            respondWithError(authorityProofReplyUrl + "resultcode=304", "")
+            return 0
+        }
+        respondWith(authorityProofReplyUrl + "resultcode=200", proof.toHex())
+        return proof.inputs.size
+    }
+
+    fun rejectAssetAuthorityProofRequest()
+    {
+        try { respondWithError(authorityProofReplyUrl + "resultcode=300", "") }
+        catch (_: Exception) {}  // best effort
     }
 
     fun handleShareRequest(uri: Uri, then: ((what: Int)->Unit)? = null)
@@ -1703,10 +2342,7 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
 
                 then?.invoke(S.Address)
             }
-            else
-            {
-                displayError(S.NoAccounts)
-            }
+            else throw TdppException(S.NoAccounts, "no account to share an address from")
         }
         else if (whatInfo == "clipboard")
         {
@@ -1740,6 +2376,8 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
         }
         catch(e: TdppException)
         {
+            LogIt.info(sourceLoc() + ": TDPP payment request from ${iuri.host} refused: ${e.message}")
+            denyReason = e.message
             return TdppAction.DENY
         }
         val result = handleSendToAutopay(iuri)
@@ -1760,6 +2398,7 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
         catch(e: TdppException)
         {
             LogIt.info(sourceLoc() + ": TDPP transaction request from ${iuri.host} refused: ${e.message}")
+            denyReason = e.message
             return TdppAction.DENY
         }
         val result = handleTxAutopay(iuri)
@@ -1887,6 +2526,153 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
 }
 
 
+/** The kind of request a TDPP [path] is, for notifications (e.g. "Payment Request") */
+fun tdppOperation(path: String?): Int = when (path)
+{
+    "/reg" -> S.TpRegistrationNotif
+    "/sendto" -> S.PaymentRequest
+    "/tx" -> S.SpecialTxNotif
+    "/assets" -> S.AssetNotif
+    "/address" -> S.TpAddressNotif
+    "/share" -> S.TpShareNotif
+    ASSET_AUTHORITY_PROOF_PATH -> S.TpAssetAuthorityProofNotif
+    ASSET_AUTHORITY_PROOF_REQUEST_PATH -> S.TpAssetAuthorityProofRequestNotif
+    else -> S.TpServiceRequestNotif
+}
+
+/** The reason to show the user for [e] */
+fun tdppRejectionReason(e: Exception): String = when (e)
+{
+    is LibNexaExceptionI -> e.message  // its message is the translated error; its shortMsg is a detail for developers
+    is LibNexaException -> e.shortMsg ?: e.message
+    else -> e.message
+} ?: i18n(S.unknownError)
+
+/**
+ * A TDPP request ([op], e.g. S.PaymentRequest) from [requester] was rejected without asking the user: tell them what was attempted and
+ * [reason] it was rejected, with an alert and (if Wally is in the background) a notification.
+ */
+fun tdppRejected(op: Int, requester: String?, reason: String)
+{
+    val title = i18n(S.TpRequestRejected) % mapOf("op" to i18n(op))
+    val detail = if (requester.isNullOrEmpty()) reason else i18n(S.TpRequestDetail) % mapOf("domain" to requester, "what" to reason)
+    LogIt.info(sourceLoc() + ": TDPP $title: $detail")
+    displayError(title, detail)
+    try { notify(title, detail, false, replace = false, informational = true) }
+    catch (e: Exception) { LogIt.info(sourceLoc() + ": cannot notify the user of a rejected request: $e") }
+}
+
+/**
+ * [tp]'s request ([op], e.g. S.PaymentRequest) was accepted without asking the user: unless its domain says not to
+ * (TdppDomain.notifyAutoAccept), tell them [what] was done, with an alert and (if Wally is in the background) a notification.
+ * The detail says who asked ("domain: what"), unless [whatOnly] (e.g. the full address that was shared).
+ */
+fun tdppAutoAccepted(tp: TricklePaySession, op: Int, what: String, whatOnly: Boolean = false)
+{
+    if (tp.domain?.notifyAutoAccept == false) return
+    val title = i18n(S.TpRequestAutoAccepted) % mapOf("op" to i18n(op))
+    val requester = tp.domainAndTopic.ifEmpty { tp.host ?: "" }
+    val detail = if (whatOnly || requester.isEmpty()) what else i18n(S.TpRequestDetail) % mapOf("domain" to requester, "what" to what)
+    tdppAutoAcceptNotice(title, detail)
+}
+
+/**
+ * [tp]'s registration of a domain this wallet already has asked for nothing it does not already allow, so it was accepted as it is
+ * (nothing changed, and the user was not asked): tell them, with an alert and (if Wally is in the background) a notification.
+ */
+fun tdppIgnoredRepeatRegistration(tp: TricklePaySession)
+{
+    val title = i18n(S.TpIgnoredRepeatRegistration)
+    val detail = tp.domainAndTopic.ifEmpty { tp.host ?: "" }
+    LogIt.info(sourceLoc() + ": TDPP $title: $detail")
+    displayNotice(title, detail)
+    try { notify(title, detail, false, replace = false, informational = true) }
+    catch (e: Exception) { LogIt.info(sourceLoc() + ": cannot notify the user of an ignored registration: $e") }
+}
+
+/**
+ * [tp]'s transaction (or payment: [op]) was signed without asking the user: unless its domain says not to, tell them, titled shortly
+ * ("Auto-accept Transaction"), with how it changes the wallet (TransactionHistory.summaryLine, e.g. "+100M Nexa, +3 assets").
+ * [fallback] is said instead if the transaction is not known.
+ */
+fun tdppAutoAcceptedTx(tp: TricklePaySession, op: Int, fallback: String, paid: String? = null)
+{
+    if (tp.domain?.notifyAutoAccept == false) return
+    val summary = try { tp.acceptedTx?.let { (wal, tx) -> wal.historyOf(tx).summaryLine() } }
+    catch (e: Exception) { LogIt.info(sourceLoc() + ": cannot summarize an accepted transaction: $e"); null }
+    if (op == S.PaymentRequest)
+    {
+        // A payment: what it paid first, in its title, without the minus signs (a payment is paid out), e.g. "1K Nexa Payment Auto-approved",
+        // then to whom
+        val amt = summary?.split(", ")?.joinToString(", ") { it.removePrefix("-") } ?: paid ?: fallback
+        tdppAutoAcceptNotice(i18n(S.TpAutoAcceptPayment) % mapOf("amt" to amt), i18n(S.TpPayNotifDetail) % mapOf("domain" to tp.domainAndTopic))
+    }
+    else tdppAutoAcceptNotice(i18n(S.TpAutoAcceptTx), summary ?: fallback)
+}
+
+private fun tdppAutoAcceptNotice(title: String, detail: String)
+{
+    LogIt.info(sourceLoc() + ": TDPP $title: $detail")
+    displaySuccess(title, detail)
+    try { notify(title, detail, false, replace = false, informational = true) }
+    catch (e: Exception) { LogIt.info(sourceLoc() + ": cannot notify the user of an accepted request: $e") }
+}
+
+/**
+ * The user approved a request (an [op] from [requester]) from its notification, without opening Wally: [accept] it (true if it was), and
+ * leave its screen.  If it cannot be accepted, the screen stays (the user can review it), and they are told why.  Returns true if it was
+ * accepted (its notification then says so).
+ */
+fun tdppApproveFromNotification(op: Int, requester: String?, accept: () -> Boolean): Boolean
+{
+    try
+    {
+        if (accept())
+        {
+            nav.back()
+            return true
+        }
+        return false
+    }
+    catch (e: Exception)
+    {
+        val title = i18n(S.TpApproveFailed) % mapOf("op" to i18n(op))
+        val reason = tdppRejectionReason(e)
+        val detail = if (requester.isNullOrEmpty()) reason else i18n(S.TpRequestDetail) % mapOf("domain" to requester, "what" to reason)
+        LogIt.info(sourceLoc() + ": TDPP $title: $detail")
+        displayError(title, detail)
+        try { notify(title, detail, false, replace = false, informational = true) } catch (_: Exception) {}
+        return false
+    }
+}
+
+/** [amt] (finest units) formatted in [tp]'s account's currency */
+/**
+ * What [tp]'s "/sendto" request pays, for its notification: its native coin (e.g. "1,000.00 tNEX") and its assets: one asset by quantity and
+ * ticker (e.g. "30 TOK"), several as "<N> asset types".  If it sends assets, the native coin carrying them (dust) is not mentioned.
+ */
+fun tdppSendToWhat(tp: TricklePaySession, assetInfo: (GroupId) -> AssetInfo? = appAssetInfo): String
+{
+    val assets = tp.sendToTokens()
+    // The native coin it sends on its own (not the dust carrying assets)
+    val native = if (assets.isEmpty()) tp.totalNexaSpent else tp.sendToLines.filter { it.groupId == null }.sumOf { it.native.value }
+    val parts = mutableListOf<String>()
+    if (assets.isEmpty() || (native > 0)) parts.add(tdppAmount(tp, native))
+    if (assets.size == 1) assets.entries.first().let { (gid, amt) -> parts.add(assetAmountText(gid, amt, false, assetInfo)) }
+    else if (assets.size > 1) parts.add(i18n(S.SummaryAssetTypes) % mapOf("num" to assets.size.toString()))
+    return parts.joinToString(", ")
+}
+
+private fun tdppAmount(tp: TricklePaySession, amt: Long): String
+{
+    val acc = tp.getRelevantAccount()
+    return acc.format(acc.fromFinestUnit(amt)) + " " + acc.currencyCode
+}
+
+/**
+ * Handle the TDPP request [iuri].  A request that needs the user's decision opens its screen, with a notification (see ScreenNav.go);
+ * one that is rejected without asking tells the user what was rejected and why (tdppRejected).
+ */
 fun HandleTdpp(iuri: Uri, then: ((String, String, Boolean?)->Unit)?= null): Boolean
 {
     val bkg = wallyApp!!.amIbackground()  // if the app is backgrounded, we need to notify and not just change the GUI
@@ -1915,12 +2701,19 @@ fun HandleTdpp(iuri: Uri, then: ((String, String, Boolean?)->Unit)?= null): Bool
 
     if (scheme?.lowercase() == TDPP_URI_SCHEME)
     {
+        val op = tdppOperation(path)
+        val requester = iuri.host
+      try
+      {
+        // "cnx": also open a connection to the requester, whatever else this request does, even if the rest of it fails (spec dpp.md,
+        // Optional Common Fields).  The "/lp" request below is only a connection, and opens it itself.
+        if (path != "/lp") iuri.getQueryParameter("cnx")?.let { openTdppConnection(iuri, it) }
         val tp = TricklePaySession(wallyApp!!.tpDomains, then)
-        tp.parseCommonFields(iuri, true)
+        // A registration does not store a domain this wallet does not have: the user has not accepted it yet
+        tp.parseCommonFields(iuri, true, storeNewDomain = (path != "/reg"))
         val address = iuri.getQueryParameter("addr")
         if (path == "/reg")  // Handle registration
         {
-            tp.newDomain = true
             tp.proposedDomainChanges?.addr?.let {paddr ->
                 tp.domain?.addr?.let {
                     if (it != paddr)  // If we have all this info, they better be the same
@@ -1932,18 +2725,42 @@ fun HandleTdpp(iuri: Uri, then: ((String, String, Boolean?)->Unit)?= null): Bool
 
             if (tp.sigOk == true)  // Registration requires a good signature
             {
-                val d = TdppDomain(iuri)
-                tp.proposedDomainChanges = d
+                val current = tp.domain
+                if (!tp.newDomain && (current != null))
+                {
+                    // A domain this wallet already has: its current state, with the limits this registration raises (never lowers)
+                    val proposed = current.copyOf()
+                    val raised = proposed.applyRegistration(iuri)
+                    if (raised.isEmpty())
+                    {
+                        // It already allows all that the registration asks for: accepted as it is, without asking (a no-op), and said so
+                        tp.acceptRegistration(proposed)
+                        tdppIgnoredRepeatRegistration(tp)
+                        return true
+                    }
+                    tp.registrationRaised = raised
+                    tp.proposedDomainChanges = proposed
+                }
+                else tp.proposedDomainChanges = TdppDomain(iuri)
             }
             else
             {
-                displayError(S.badSignature)
+                tdppRejected(op, requester, i18n(S.badSignature))
                 return false
             }
 
             clearAlerts()  // If the user explicitly moved to a different screen, they must be aware of the alert
             nav.go(ScreenId.TricklePayRegistrations, data = tp)
-            nav.go(ScreenId.TricklePayRegistrations, screenSubState = "true".toByteArray(), data = tp)
+            val regContent = tp.proposedDomainChanges?.let { d -> d.domain + (if (d.topic.isNotEmpty()) ": " + d.topic else "") } ?: (requester ?: "")
+            nav.go(ScreenId.TricklePayRegistrations, screenSubState = "true".toByteArray(), data = tp, notifyTitle = S.TpRegistrationNotif, notifyContent = regContent,
+              notifyApprove = {
+                  tdppApproveFromNotification(op, requester) {
+                      val d = tp.proposedDomainChanges ?: return@tdppApproveFromNotification false
+                      tp.acceptRegistration(d)  // as its screen's Accept (or, for a service Wally has, Done)
+                      displaySuccess(S.TpRegAccepted)
+                      true
+                  }
+              })
             return true
         }
         if (path == "/sendto")
@@ -1958,38 +2775,50 @@ fun HandleTdpp(iuri: Uri, then: ((String, String, Boolean?)->Unit)?= null): Bool
                     TdppAction.ASK ->
                     {
                         if (bkg) platformNotification(i18n(S.PaymentRequest), i18n(S.AuthAutopay) % mapOf("domain" to tp.domainAndTopic, "amt" to amtS), iuri.toString())
-                        nav.go(ScreenId.SendToPerm, data = tp)
+                        // e.g. "1,000.00 tNEX Payment Request" / "To example.com:shop"
+                        nav.go(ScreenId.SendToPerm, data = tp, notifyContent = i18n(S.TpPayNotifDetail) % mapOf("domain" to tp.domainAndTopic),
+                          notifyTitleText = i18n(S.TpPayNotifTitle) % mapOf("amt" to tdppSendToWhat(tp)),
+                          // Approving pays what the request asks (an editable one has no amounts until the user enters them: only Review)
+                          notifyApprove = if (tp.sendToEditable) null else ({
+                              tdppApproveFromNotification(op, requester) {
+                                  tp.acceptSendToRequest()
+                                  displaySuccess(S.TpSendRequestAccepted)
+                                  true
+                              }
+                          }))
                         return false
                     }
                     TdppAction.ACCEPT ->
                     {
                         // TODO since this was auto-accepted, uri should go to the configuration page to stop auto-accepting
-                        platformNotification(i18n(S.AuthAutopayTitle), i18n(S.AuthAutopay) % mapOf("domain" to tp.domainAndTopic, "amt" to amtS))
+                        tdppAutoAcceptedTx(tp, op, i18n(S.TpAutoPaid) % mapOf("amt" to amtS), paid = amtS)
                         return true
                     }
 
-                    TdppAction.DENY -> return true  // true because "autoHandle" returns whether the intent was "handled" automatically -- denial is handling it
+                    TdppAction.DENY ->
+                    {
+                        tdppRejected(op, requester, tp.denyReason ?: i18n(S.TpRequestAutoDeny))
+                        return true  // true because "autoHandle" returns whether the intent was "handled" automatically -- denial is handling it
+                    }
                 }
             }
             catch (e:WalletNotEnoughBalanceException)
             {
-                // TODO where to go when clicked
-                platformNotification(i18n(S.insufficentBalance), e.shortMsg ?: e.message ?: i18n(S.unknownError), null, AlertLevel.ERROR)
+                tdppRejected(op, requester, i18n(S.insufficentBalance) + " (" + tdppRejectionReason(e) + ")")
+                return false
             }
             catch (e:WalletNotEnoughTokenBalanceException)
             {
-                // TODO where to go when clicked
-                platformNotification(i18n(S.insufficentBalance), e.shortMsg ?: e.message ?: i18n(S.unknownError), null, AlertLevel.ERROR)
-            }
-            catch (e:WalletException)
-            {
-                displayUnexpectedException(e)
+                tdppRejected(op, requester, i18n(S.insufficentBalance) + " (" + tdppRejectionReason(e) + ")")
+                return false
             }
         }
         if (path == "/lp")  // we are already connected which is how this being called in the app context
         {
             //displayNotice(S.connected)
-            wallyApp?.accessHandler?.startLongPolling(tp.replyProtocol, tp.hostAndPort, tp.cookie)
+            // An open connection for this session is left as it is (spec dpp.md)
+            if (!isTdppConnectionOpen(tp.replyProtocol, tp.hostAndPort, tp.cookie))
+                wallyApp?.accessHandler?.startLongPolling(tp.replyProtocol, tp.hostAndPort, tp.cookie, tp.topic)
             displaySuccess(S.trying)
             return true
         }
@@ -1999,9 +2828,10 @@ fun HandleTdpp(iuri: Uri, then: ((String, String, Boolean?)->Unit)?= null): Bool
                 if (it != -1)
                 {
                     val msg: String = i18n(S.SharedNotification) % mapOf("what" to i18n(it))
-                    displayNotice(msg)
+                    if (tp.domain?.notifyAutoAccept == false) displayNotice(msg)  // it was asked for by scanning, so say it was done
+                    else tdppAutoAccepted(tp, op, msg)
                 }
-                else displayError(S.badQR)
+                else tdppRejected(op, requester, i18n(S.TpUnsupportedRequest) % mapOf("path" to "share " + (iuri.getQueryParameter("info") ?: "")))
             }
         }
         else if (path == "/address")
@@ -2025,12 +2855,16 @@ fun HandleTdpp(iuri: Uri, then: ((String, String, Boolean?)->Unit)?= null): Bool
                 TdppAction.ACCEPT -> // ADDRESS
                 {
                     tp.acceptAddressRequest()
+                    // Which address was shared, in full
+                    val shared = tp.domain?.lastPayAddress?.ifEmpty { null }
+                    tdppAutoAccepted(tp, op, shared ?: i18n(S.TpAutoSharedAddress), whatOnly = (shared != null))
                     return true
                 }
 
                 TdppAction.DENY ->
                 {
                     tp.rejectAddressRequest()
+                    tdppRejected(op, requester, tp.denyReason ?: i18n(S.TpRequestAutoDeny))
                     return true // true because "autoHandle" returns whether the intent was "handled" automatically -- denial is handling it
                 }
             }
@@ -2048,20 +2882,77 @@ fun HandleTdpp(iuri: Uri, then: ((String, String, Boolean?)->Unit)?= null): Bool
             {
                 TdppAction.ASK ->  // ASSETS
                 {
-                    nav.go(ScreenId.AssetInfoPerm, data = tp)
+                    nav.go(ScreenId.AssetInfoPerm, data = tp, notifyContent = tp.domainAndTopic,
+                      notifyApprove = {
+                          tdppApproveFromNotification(op, requester) {
+                              val details = tp.acceptAssetRequest()
+                              displaySuccess(S.TpAssetRequestAccepted, details)
+                              true
+                          }
+                      })
                 }
                 TdppAction.ACCEPT -> // ASSETS
                 {
                     tp.acceptAssetRequest()
+                    tdppAutoAccepted(tp, op, i18n(S.TpAutoSharedAssets) % mapOf("num" to (tp.assetInfoList?.assets?.size ?: 0).toString()))
                     return true
                 }
 
                 TdppAction.DENY ->
                 {
                     tp.rejectAssetRequest()
+                    tdppRejected(op, requester, tp.denyReason ?: i18n(S.TpRequestAutoDeny))
                     return true  // true because "autoHandle" returns whether the intent was "handled" automatically -- denial is handling it
                 }
             }
+        }
+        else if (path == ASSET_AUTHORITY_PROOF_PATH)  // the domain proves it holds asset authorities (spec dpp.md, Asset Authority Proof)
+        {
+            // A proof is not something the user accepts, so it is never reported to them (neither when it proves something nor when it
+            // fails): it only tells this wallet which of the domain's assets are its own (shown in the service's settings).
+            // Checking it asks the blockchain's nodes, waiting for one if there is none yet, so it is checked in a job.
+            wallyApp!!.later {
+                try
+                {
+                    val learned = tp.handleAssetAuthorityProof(iuri)
+                    LogIt.info(sourceLoc() + ": TDPP asset authority proof from $requester (topic '${tp.topic ?: ""}'): ${learned.size} newly proven asset groups")
+                }
+                catch (e: Exception)
+                {
+                    LogIt.info(sourceLoc() + ": TDPP asset authority proof from $requester (topic '${tp.topic ?: ""}') proves nothing: $e")
+                }
+            }
+            return true
+        }
+        else if (path == ASSET_AUTHORITY_PROOF_REQUEST_PATH)  // the domain asks this wallet to prove its asset authorities
+        {
+            // As for asset info requests, a repeat while the user is being asked is ignored
+            if (nav.currentScreen.value == ScreenId.AssetInfoPerm) return false
+            when (tp.handleAssetAuthorityProofRequest(iuri))
+            {
+                TdppAction.ASK ->  // asked on the asset information screen, as "which assets you administer"
+                {
+                    nav.go(ScreenId.AssetInfoPerm, data = tp, notifyContent = tp.domainAndTopic,
+                      notifyApprove = {
+                          tdppApproveFromNotification(op, requester) {
+                              val n = tp.acceptAssetAuthorityProofRequest()
+                              displaySuccess(if (n > 0) i18n(S.TpProvedAuthorities) % mapOf("num" to n.toString()) else i18n(S.TpNoAuthoritiesToProve))
+                              true
+                          }
+                      })
+                }
+                TdppAction.ACCEPT ->
+                {
+                    val n = tp.acceptAssetAuthorityProofRequest()
+                    tdppAutoAccepted(tp, op, if (n > 0) i18n(S.TpProvedAuthorities) % mapOf("num" to n.toString()) else i18n(S.TpNoAuthoritiesToProve))
+                }
+                else ->
+                {
+                    tp.rejectAssetAuthorityProofRequest()
+                    tdppRejected(op, requester, tp.denyReason ?: i18n(S.TpRequestAutoDeny))
+                }
+            }
+            return true
         }
         else if (path == "/tx")
         {
@@ -2079,23 +2970,44 @@ fun HandleTdpp(iuri: Uri, then: ((String, String, Boolean?)->Unit)?= null): Bool
             {
                 TdppAction.ASK ->  // special tx
                 {
-                    nav.go(ScreenId.SpecialTxPerm, data = tp)
+                    // Approving signs it, unless its account must be unlocked first (then the user must open Wally: only Review)
+                    val locked = tp.proposalAnalysis.value?.account?.locked ?: true
+                    nav.go(ScreenId.SpecialTxPerm, data = tp, notifyContent = tp.domainAndTopic,
+                      notifyApprove = if (locked) null else ({
+                          tdppApproveFromNotification(op, requester) {
+                              // Not accepted while the wallet re-checks it (e.g. its funds): the screen stays, for the user to review
+                              if (tp.tryAccept()) true else { displayNotice(S.TpRecheckingFunds); false }
+                          }
+                      }))
                     if (superseded) displayNotice(S.TpProposalSuperseded)
                     return false
                 }
                 TdppAction.ACCEPT ->  // special tx auto accepted
                 {
-                    tp.acceptSpecialTx()
+                    // attemptSpecialTx has already accepted (signed and submitted) it
+                    tdppAutoAcceptedTx(tp, op, i18n(S.TpAutoSignedTx) % mapOf("amt" to tdppAmount(tp, tp.totalNexaSpent)))
                 }
                 // special tx auto-deny
                 TdppAction.DENY ->
                 {
                     tp.rejectSpecialTx()
+                    tdppRejected(op, requester, tp.denyReason ?: i18n(S.TpRequestAutoDeny))
                     return true // true because "autoHandle" returns whether the intent was "handled" automatically -- denial is handling it
                 }
             }
         }
-
+        else
+        {
+            tdppRejected(op, requester, i18n(S.TpUnsupportedRequest) % mapOf("path" to (path ?: "")))
+        }
+      }
+      catch (e: Exception)
+      {
+          // Nothing was shown to the user (a screen asking them would have returned above), so they are told it was rejected and why
+          LogIt.info(sourceLoc() + ": TDPP request $iuri rejected: $e")
+          tdppRejected(op, requester, tdppRejectionReason(e))
+          return false
+      }
     }
     return false
 }
@@ -2179,7 +3091,7 @@ fun submitTdppCompletion(
                     // Same UI-settle race as the eviction handler at account.kt:446-450.
                     laterJob {
                         millisleep(1000U)
-                        displayWarning(i18n(S.staleTransaction), i18n(S.staleTransactionDetails))
+                        tdppRejected(S.SpecialTxNotif, hostAndPort, i18n(S.staleTransaction))
                     }
                 }
                 cleanup()
@@ -2193,7 +3105,6 @@ fun submitTdppCompletion(
             if (resolved.compareAndSet(false, true))
             {
                 LogIt.info(sourceLoc() + " TDPP accepted: idem=${idem.toHex()} height=$height")
-                txh.relatedTo["TDPP"] = byteArrayOf(1)
                 laterJob {
                     specialTxSuccessAnimationIsPlaying.update { it + 1 }
                     // nav.back() runs clearScreenAlerts() right after acceptSpecialTx returns
@@ -2220,7 +3131,7 @@ fun submitTdppCompletion(
             {
                 LogIt.warning(sourceLoc() + " TDPP network timeout: idem=${idem.toHex()} not observed on network within ${TDPP_NETWORK_TIMEOUT_MS}ms")
                 cleanup()
-                displayWarning(i18n(S.TpNetworkTimeout))
+                tdppRejected(S.SpecialTxNotif, hostAndPort, i18n(S.TpNetworkTimeout))
             }
         }
     }
@@ -2246,7 +3157,7 @@ fun submitTdppCompletion(
                 // Defer the alert past the impending clearScreenAlerts to avoid losing it.
                 laterJob {
                     millisleep(1000U)
-                    displayUnexpectedException(e)
+                    tdppRejected(S.SpecialTxNotif, hostAndPort, tdppRejectionReason(e))
                 }
             }
             return
@@ -2270,7 +3181,7 @@ fun submitTdppCompletion(
                 {
                     cleanup()
                     millisleep(1000U)
-                    displayError(S.WebsiteUnavailable)
+                    tdppRejected(S.SpecialTxNotif, hostAndPort, i18n(S.WebsiteUnavailable))
                 }
                 return@laterJob
             }
@@ -2286,7 +3197,7 @@ fun submitTdppCompletion(
                         // The server never stored the transaction, so nothing can ever complete it: free the coins it was holding
                         if (!completed || noPost) TdppPartialLedger.releaseFor(wallet, pTx)
                         millisleep(1000U)
-                        displayWarning(i18n(S.TpNoSession), i18n(S.TpNoSession))
+                        tdppRejected(S.SpecialTxNotif, hostAndPort, i18n(S.TpNoSession))
                     }
 
                 OriginatorReply.REJECTED ->
@@ -2296,7 +3207,8 @@ fun submitTdppCompletion(
                         LogIt.info(sourceLoc() + " TDPP originator response classified as reject: $data")
                         cleanup()
                         millisleep(1000U)
-                        displayWarning(i18n(S.badTransaction), data)
+                        // The site's own reason, e.g. "Error: already used"
+                        tdppRejected(S.SpecialTxNotif, hostAndPort, data.ifBlank { i18n(S.badTransaction) })
                     }
                 }
 
@@ -2331,6 +3243,135 @@ fun submitTdppCompletion(
 enum class OriginatorReply { UNKNOWN_SESSION, REJECTED, ACCEPTED }
 
 /** Unrecognised replies count as accepted */
+/** True if there is an open long poll connection to [hostAndPort] with this protocol, for this session ([cookie]) */
+fun isTdppConnectionOpen(proto: String, hostAndPort: String, cookie: String?): Boolean
+{
+    val lpi = wallyApp?.accessHandler?.activeTo(hostAndPort, cookie) ?: return false
+    return lpi.active && (lpi.hostPort == hostAndPort) && (lpi.proto == proto) && (lpi.cookie == cookie)
+}
+
+/**
+ * Open the connection that the request [uri]'s "cnx" field ([cnx]) asks for (spec dpp.md, Optional Common Fields): to the request's
+ * host, for its session (cookie), with its reply protocol (rproto, else as replies go: see TricklePaySession.replyProtocol).  Only "lp" (long poll) is defined: an unsupported
+ * protocol, or a request without a cookie, opens nothing.  An open connection for the same session is not reopened.
+ * This needs nothing else from the request, so it works even if the rest of the request cannot be handled.
+ * Returns true if a connection was opened.
+ */
+fun openTdppConnection(uri: Uri, cnx: String): Boolean
+{
+    val host = uri.host ?: return false
+    if (cnx != "lp")
+    {
+        LogIt.info(sourceLoc() + ": ignoring unsupported TDPP connection protocol '$cnx' from $host")
+        return false
+    }
+    val cookie = uri.getQueryParameter("cookie")
+    if (cookie.isNullOrEmpty())
+    {
+        LogIt.info(sourceLoc() + ": TDPP request from $host asks for a connection, but has no cookie to identify it")
+        return false
+    }
+    // As replies to the request go (see TricklePaySession.replyProtocol)
+    val proto = uri.getQueryParameter("rproto") ?: uri.scheme?.takeIf { it.lowercase() != TDPP_URI_SCHEME } ?: TDPP_DEFAULT_PROTOCOL
+    val hostAndPort = if (uri.port == -1) host else "$host:${uri.port}"
+    if (isTdppConnectionOpen(proto, hostAndPort, cookie))
+    {
+        LogIt.info(sourceLoc() + ": TDPP connection to $hostAndPort for this session is already open")
+        return false
+    }
+    val ah = wallyApp?.accessHandler ?: return false
+    ah.startLongPolling(proto, hostAndPort, cookie, uri.getQueryParameter("topic"))
+    return true
+}
+
+/**
+ * The domain challenges this wallet gives [host] (port ignored) when a connection to it opens, by topic: for a connection with a [topic],
+ * that topic's service (if this wallet has it); without one, every service of the host, so that the host can prove its asset authorities to
+ * each.  A service that this wallet has given no challenge yet (e.g. one made by an identity login) is given one now.
+ */
+fun connectionDomainChallenges(host: String, topic: String?): Map<String, String>
+{
+    val tpd = wallyApp?.tpDomains ?: return mapOf()
+    tpd.load()
+    val h = hostOf(host)
+    val services = tpd.domains.value.values.filter { (it.domain == h) && ((topic == null) || (it.topic == topic)) }
+    var changed = false
+    for (d in services) if (!isDomainChallenge(d.domainchal))
+    {
+        d.domainchal = newDomainChallenge()
+        changed = true
+    }
+    if (changed) tpd.save()
+    return services.associate { it.topic to it.domainchal }
+}
+
+/**
+ * What to add to a connection's first poll of [url] (spec dpp.md, Polling): each challenge of [connectionDomainChallenges] with its topic,
+ * as domainchal/topic, then domainchal0/topic0, domainchal1/topic1, ...  "" if this wallet has no service of the host.
+ */
+fun domainChallengeParam(url: String, topic: String?): String
+{
+    val host = try { Uri.parse(url).host } catch (_: Exception) { null } ?: return ""
+    val chals = connectionDomainChallenges(host, topic).entries.toList()
+    return chals.mapIndexed { i, (t, chal) ->
+        val n = if (i == 0) "" else (i - 1).toString()
+        "&$DOMAIN_CHALLENGE_PARAM$n=$chal&topic$n=${t.urlEncode()}"
+    }.joinToString("")
+}
+
+/** A request's "editable" field: present with no value, or "true" (spec: dpp.md, Pay To Address Request) */
+fun isEditableFlag(uri: Uri): Boolean
+{
+    if (!uri.getQueryParameterNames().contains("editable")) return false
+    val v = uri.getQueryParameter("editable") ?: return true
+    return v.isEmpty() || v.lowercase() == "true"
+}
+
+/** How many tokens of [groupId] [wallet] holds and can spend (not authorities, nor time-locked) */
+fun tokensHeld(wallet: Wallet, groupId: GroupId): Long
+{
+    var ret = 0L
+    wallet.forEachUtxo { sp ->
+        val gi = sp.groupInfo()
+        if ((gi != null) && (gi.groupId == groupId) && !gi.isAuthority() &&
+          (sp.priorOutScript.parseTemplate(sp.amount)?.templateHash?.toHex() != TimeLockVaultDestination.TIME_LOCK_TEMPLATE_SCRIPT_HASH))
+            ret += gi.tokenAmount
+        false
+    }
+    return ret
+}
+
+/**
+ * One output of a TDPP "/sendto" request: its [address] (which may carry an asset, [groupId]), and the quantities it sends, in finest
+ * units.  When the request is "editable" the user changes [native] and [tokens]; 0 means none.
+ */
+class SendToLine(val address: PayAddress, requestedNative: Long, val groupId: GroupId?, requestedTokens: Long)
+{
+    val native = MutableStateFlow(requestedNative)
+    val tokens = MutableStateFlow(requestedTokens)
+
+    /** Where this line pays, without any asset: lines that differ only in their asset go to the same place */
+    val destination: SatoshiScript = address.lockingScript().let { if (groupId != null) it.ungrouped() else it }
+
+    /**
+     * The native coin is only the dust that carries the asset: negligible, so it is neither shown nor editable, and it is sent only
+     * with the asset (never on its own)
+     */
+    val nativeIsDust: Boolean = (groupId != null) && (requestedNative > 0) && (requestedNative <= dust(address.blockchain))
+
+    /** The output (script, native amount) this line sends now, or null if it sends nothing (it is then left out of the transaction) */
+    fun output(cs: ChainSelector): Pair<SatoshiScript, Long>?
+    {
+        val script = address.lockingScript()
+        val n = native.value
+        val t = tokens.value
+        if ((groupId != null) && (t > 0))  // the asset, and its native coin (an output must carry at least dust)
+            return Pair(script.grouped(groupId, t), maxOf(n, dust(cs)))
+        if ((n > 0) && !nativeIsDust) return Pair(destination, n)  // native coin only, to the same destination
+        return null
+    }
+}
+
 fun classifyOriginatorReply(data: String): OriginatorReply
 {
     if (data == "unknown session") return OriginatorReply.UNKNOWN_SESSION

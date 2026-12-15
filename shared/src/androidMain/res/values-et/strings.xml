@@ -511,6 +511,8 @@
     <string name="TpAssetInfoNotXfer">Selle taotluse vastuvõtmine annab teenusele lihtsalt teavet teie omandiõiguse kohta. See ei luba mingeid tehinguid teha.</string>
     <string name="TpAssetInfoAsk">soovib näha, milliseid varasid sa omad</string>
     <string name="TpAssetsYouOwn">Sinu varad</string>
+    <string name="TpAssetAdminAsk">soovib näha, milliseid varasid sa haldad</string>
+    <string name="TpAssetsYouAdminister">Sinu hallatavad varad</string>
     <string name="ForAFeeOf" formatted="false">sealhulgas tasu %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">ja tokenite vahetamine (saadate %tokSnd, võtate vastu %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">Avalikustatakse %tokReveal tokenitüüpi (kulutatakse iseendale, tõestades, et need kuuluvad teile).</string>
@@ -767,4 +769,82 @@ Aitäh ja head uue rahakoti kasutamist!</string>
     <string name="tlvPublicOnChain">Avanemise kõrgus ja summa on ahelas avalikud alates hetkest, mil see varakamber rahastati — igaüks, kellel on aadress, saab neid lugeda.</string>
     <string name="nftFilesPerm">Juurdepääs varade failidele</string>
     <string name="signReservedMessage">Allkirjastamisest keelduti: selle sõnumiga saaks teie nimel saidile sisse logida</string>
+    <string name="title_activity_asset_info">Omandiõiguse teave</string>
+    <string name="TpOwnAssetInfo">Taotlused näidata selle teenuse varade omamist?</string>
+    <string name="TpOtherAssetInfo">Taotlused näidata teiste varade omamist?</string>
+    <string name="IdentityNotifDetail" formatted="false">%domain jaoks kontol %account</string>
+    <string name="IdentityNotifDomain" formatted="false">%domain jaoks</string>
+    <string name="WalletConnectionNotifTitle">Ühendatud</string>
+    <string name="WalletConnectionNotif" formatted="false">Ühendatud: %sites</string>
+    <string name="TpRegistrationNotif">Teenusesse registreerimise taotlus</string>
+    <string name="TpAddressNotif">Aadressi taotlus</string>
+    <string name="TpShareNotif">Jagamise taotlus</string>
+    <string name="TpServiceRequestNotif">Teenuse taotlus</string>
+    <string name="TpRequestRejected" formatted="false">%op tagasi lükatud</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Teavita automaatselt aktsepteeritud taotlustest</string>
+    <string name="TpPayNotifTitle" formatted="false">Maksetaotlus: %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">Saaja %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">%num varatüüpi</string>
+    <string name="TpDomainPublishedAssets">Domeeni avaldatud varad</string>
+    <string name="TpNoPublishedAssets">See teenus pole tõestanud ühegi vara kontrolli.</string>
+    <string name="TpAssetAuthorityProofNotif">Varade volituse tõend</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Varade volituse tõendi taotlus</string>
+    <string name="TpProvedAuthorities" formatted="false">Tõestatud %num varade volitust</string>
+    <string name="TpNoAuthoritiesToProve">Selles rahakotis pole sobivaid varade volitusi</string>
+    <string name="TpProofProvesNothing">Tõend ei kehti selle rahakoti jaoks või selle volitusi enam pole</string>
+    <string name="TpNoChallenge">Tõestatavat väljakutset pole: registreeruge esmalt sellesse teenusesse</string>
+    <string name="ServiceConfiguration">Teenuse seadistus</string>
+    <string name="TpActivity">Tegevus</string>
+    <string name="TpActivityDay">Päev</string>
+    <string name="TpActivityWeek">Nädal</string>
+    <string name="TpActivityMonth">Kuu</string>
+    <string name="TpNoActivity">Puudub</string>
+    <string name="TpToday" formatted="false">Täna: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Kulutused (%period): %cur / %max</string>
+    <string name="TpResetAndAccept">Lähtesta periood ja aktsepteeri</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op automaatselt kinnitatud</string>
+    <string name="TpApproveFailed" formatted="false">%op kinnitamine ebaõnnestus</string>
+    <string name="NotifApprove">Kinnita</string>
+    <string name="NotifRequestWord">Taotlus</string>
+    <string name="NotifAcceptedWord">Aktsepteeritud</string>
+    <string name="NotifActivityGroup">Wally tegevus</string>
+    <string name="QuietInfoNotifications">Vaiksed infoteavitused</string>
+    <string name="NotifUnlockToApprove">Kinnitamiseks avage telefon</string>
+    <string name="TpAutoPaid" formatted="false">Makstud %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">Allkirjastati tehing summas %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">Jagati %num vara omandiõiguse kirjeid</string>
+    <string name="TpAutoSharedAddress">Jagati vastuvõtuaadress</string>
+    <string name="TpAutoAcceptTx">Tehing kinnitati automaatselt</string>
+    <string name="TpAutoAcceptPayment" formatted="false">Makse %amt kinnitati automaatselt</string>
+    <string name="SummaryAssets" formatted="false">%num vara</string>
+    <string name="SummaryOneAsset" formatted="false">%num vara</string>
+    <string name="SummaryAssetUnknown">vara</string>
+    <string name="TpDeniedByServiceSettings">Teie selle teenuse seaded seda ei luba</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally ei toeta seda taotlust (%path)</string>
+    <string name="TpEnableAutomatic">luba</string>
+    <string name="TpIncreaseLimit">suurenda</string>
+    <string name="TpIgnoredRepeatRegistration">Korduv registreerimine eirati</string>
+    <string name="TpWas" formatted="false">(oli %amt)</string>
+    <string name="TpAcceptChanges">Aktsepteeri muudatused</string>
+    <string name="MessageSignatureRequest">Sõnumi allkirjastamise taotlus</string>
+    <string name="IdRequired">Kohustuslik</string>
+    <string name="IdOptional">Valikuline</string>
+    <string name="RequestedInformation">Taotletud teave</string>
+    <string name="IdProvideInfo">Esita teave</string>
+    <string name="IdInfoNeeded">See teenus vajab teavet, mida te pole veel esitanud</string>
+    <string name="LoginRequest">Sisselogimise taotlus</string>
+    <string name="InformationRequest">Teabetaotlus</string>
+    <string name="IdPhone">Telefon</string>
+    <string name="IdBirthday">Sünnipäev</string>
+    <string name="IdAvatar">Avatar</string>
+    <string name="IdAttestations">Kinnitused</string>
+    <string name="CommonIdentityInfo">Ühise identiteedi teave</string>
+    <string name="DomainIdentityInfo" formatted="false">%domain identiteedi teave</string>
+    <string name="TpEditableAmounts">Summad valite teie</string>
+    <string name="TpSendingAssets">Varade saatmine</string>
+    <string name="TpNotEnoughFunds">Kasutatavaid vahendeid pole piisavalt</string>
+    <string name="TpEnterAmountsToSend">Sisestage saadetavad summad</string>
+    <string name="TpNotEnoughAssets" formatted="false">Pole piisavalt! Kontol on ainult %amounts</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt %assetName</string>
 </resources>

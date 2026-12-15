@@ -285,6 +285,13 @@ fun SettingsScreen(preferenceDB: SharedPreferences = wallyApp!!.preferenceDB)
                 preferenceDB.edit().putBoolean(SOUND_ENABLED_PREF, it).commit()
                 soundEnabled.value = it
             }
+            // Informational notifications (requests approved automatically, or ones that could not be done) pop up, unless this is on
+            var quietInfo by remember { mutableStateOf(preferenceDB.getBoolean(QUIET_INFO_NOTIFICATIONS_PREF, false)) }
+            WallyWideSwitchRow(quietInfo, S.QuietInfoNotifications, "QuietInfoNotificationsSwitch") {
+                preferenceDB.edit().putBoolean(QUIET_INFO_NOTIFICATIONS_PREF, it).commit()
+                quietInfo = it
+                setInfoNotificationsQuiet(it)
+            }
 
             if (experimentalUI.collectAsState().value)
             {
@@ -376,6 +383,13 @@ fun SettingsScreen(preferenceDB: SharedPreferences = wallyApp!!.preferenceDB)
                             }*/
                                 Button(onClick = { onWipeHeaders() }) {
                                     Text("Delete Headers")
+                                }
+                                if (platform().target != KotlinTarget.iOS)
+                                {
+                                    // Close Wally completely, ending its connections, so that opening it again starts it afresh
+                                    Button(onClick = { stopApp() }) {
+                                        Text("Stop App")
+                                    }
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.SpaceEvenly, modifier = Modifier.fillMaxWidth()) {

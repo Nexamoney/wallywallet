@@ -45,15 +45,12 @@ import org.nexa.threads.millinow
 private val LogIt = GetLog("BU.wally.utils_ios")
 
 
-actual fun notify(title: String?, content: String, onlyIfBackground: Boolean): Int
-{
-    return -1
-}
+actual fun setInfoNotificationsQuiet(quiet: Boolean) {}
+
+actual fun notify(title: String?, content: String, onlyIfBackground: Boolean, replace: Boolean, informational: Boolean, approve: (() -> Boolean)?): Int =
+  iosNotify(title ?: i18n(S.app_long_name), content, replace, informational, approve)
 /* Remove the notification returned by notify */
-actual fun denotify(id: Int): Boolean
-{
-    return true
-}
+actual fun denotify(id: Int): Boolean = iosDenotify(id)
 
 // on android this fails with couldn't find "libskiko-android-arm64.so", see https://github.com/JetBrains/skiko/issues/531
 fun scaleUsingSurface(image: Image, width: Int, height: Int): Image
@@ -98,6 +95,9 @@ actual fun makeImageBitmap(imageBytes: ByteArray, width: Int, height: Int,scaleM
 }
 
 // the platform release did not exist so no possibility of old accounts
+/** Each app has its own data directory on this platform already */
+actual fun useTestDataDirectory() {}
+
 actual fun convertOldAccounts(): Boolean
 {
     return false
@@ -542,3 +542,8 @@ actual fun toggleMeditationCamouflage(enable: Boolean)
     // but the NFT location in the Files app would give the wallet away, so hide it
     org.nexa.assets.updateNftFileProviderDomain(enable)
 }
+
+/** Nothing to do here: only Android stops an app's connections while another app is in front */
+actual fun walletConnectionsChanged(hosts: List<String>) {}
+
+actual fun stopApp() {}  // Apple does not allow an app to close itself

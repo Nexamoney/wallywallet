@@ -514,6 +514,8 @@
     <string name="TpAssetInfoNotXfer">Ang pagtanggap sa request na ito ay nagbibigay lang sa serbisyo ng impormasyon tungkol sa pagmamay-ari mo. Hindi nito pinapahintulutan ang anumang transfer.</string>
     <string name="TpAssetInfoAsk">gustong makita kung aling mga asset ang hawak mo</string>
     <string name="TpAssetsYouOwn">Mga asset mo</string>
+    <string name="TpAssetAdminAsk">gustong makita kung aling mga asset ang pinamamahalaan mo</string>
+    <string name="TpAssetsYouAdminister">Mga asset na pinamamahalaan mo</string>
     <string name="ForAFeeOf" formatted="false">kasama ang fee na %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">at nagpapalitan ng token (nagpapadala ng %tokSnd, tumatanggap ng %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal uri ng token ang ipapakita (ipinadala sa sarili mo, patunay na pag-aari mo).</string>
@@ -616,8 +618,6 @@ Salamat at mag-enjoy sa bago mong wallet!</string>
     <string name="Price">Presyo</string>
     <string name="NexaPrice">Ilagay ang presyo sa Nexa</string>
     <string name="AssetAmountName" formatted="false">Mayroon kang %amount %assetName</string>
-    <string name="scanToBuyOne">I-scan para bilhin ang %name</string>
-    <string name="scanToBuySeveral">I-scan para bilhin ang %amount %name</string>
     <string name="nexaOfferAmount" formatted="false">Para sa %amount NEXA</string>
     <string name="purchaseComplete">Tapos na ang pagbili</string>
     <string name="setTheNexaPrice">Itakda ang presyo sa Nexa</string>
@@ -770,4 +770,82 @@ Salamat at mag-enjoy sa bago mong wallet!</string>
     <string name="scanToBuy">I-scan para bumili</string>
     <string name="nftFilesPerm">I-access ang mga file ng asset</string>
     <string name="signReservedMessage">Tumangging pumirma: maaaring gamitin ang mensaheng ito para mag-log in sa isang site bilang ikaw</string>
+    <string name="title_activity_asset_info">Impormasyon ng Pagmamay-ari</string>
+    <string name="TpOwnAssetInfo">Mga kahilingang ipakita ang pagmamay-ari ng mga asset ng serbisyong ito?</string>
+    <string name="TpOtherAssetInfo">Mga kahilingang ipakita ang pagmamay-ari ng ibang asset?</string>
+    <string name="IdentityNotifDetail" formatted="false">Para sa %domain sa account na %account</string>
+    <string name="IdentityNotifDomain" formatted="false">Para sa %domain</string>
+    <string name="WalletConnectionNotifTitle">Nakakonekta</string>
+    <string name="WalletConnectionNotif" formatted="false">Nakakonekta sa %sites</string>
+    <string name="TpRegistrationNotif">Kahilingan sa Pagpaparehistro ng Serbisyo</string>
+    <string name="TpAddressNotif">Kahilingan ng Address</string>
+    <string name="TpShareNotif">Kahilingang Magbahagi</string>
+    <string name="TpServiceRequestNotif">Kahilingan ng Serbisyo</string>
+    <string name="TpRequestRejected" formatted="false">Tinanggihan ang %op</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Mag-abiso sa mga kahilingang awtomatikong tinanggap</string>
+    <string name="TpPayNotifTitle" formatted="false">Kahilingan sa Pagbabayad ng %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">Para sa %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">%num uri ng asset</string>
+    <string name="TpDomainPublishedAssets">Mga Na-publish na Asset ng Domain</string>
+    <string name="TpNoPublishedAssets">Hindi pa napatunayan ng serbisyong ito ang kontrol sa anumang asset.</string>
+    <string name="TpAssetAuthorityProofNotif">Patunay ng Awtoridad sa Asset</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Kahilingan ng Patunay ng Awtoridad sa Asset</string>
+    <string name="TpProvedAuthorities" formatted="false">Napatunayan ang %num awtoridad sa asset</string>
+    <string name="TpNoAuthoritiesToProve">Walang tumutugmang awtoridad sa asset ang wallet na ito</string>
+    <string name="TpProofProvesNothing">Hindi wasto ang patunay para sa wallet na ito, o wala na ang mga awtoridad nito</string>
+    <string name="TpNoChallenge">Walang hamong patutunayan: magparehistro muna sa serbisyong ito</string>
+    <string name="ServiceConfiguration">Configuration ng Serbisyo</string>
+    <string name="TpActivity">Aktibidad</string>
+    <string name="TpActivityDay">Araw</string>
+    <string name="TpActivityWeek">Linggo</string>
+    <string name="TpActivityMonth">Buwan</string>
+    <string name="TpNoActivity">Wala</string>
+    <string name="TpToday" formatted="false">Ngayong araw: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Gastos (%period): %cur sa %max</string>
+    <string name="TpResetAndAccept">I-reset ang panahon at Tanggapin</string>
+    <string name="TpRequestAutoAccepted" formatted="false">Awtomatikong inaprubahan ang %op</string>
+    <string name="TpApproveFailed" formatted="false">Hindi maaprubahan ang %op</string>
+    <string name="NotifApprove">Aprubahan</string>
+    <string name="NotifRequestWord">Kahilingan</string>
+    <string name="NotifAcceptedWord">Tinanggap</string>
+    <string name="NotifActivityGroup">Aktibidad ng Wally</string>
+    <string name="QuietInfoNotifications">Tahimik na mga abiso ng impormasyon</string>
+    <string name="NotifUnlockToApprove">I-unlock ang telepono para aprubahan</string>
+    <string name="TpAutoPaid" formatted="false">Nagbayad ng %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">Pumirma ng transaksyong gumagastos ng %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">Ibinahagi ang mga rekord ng pagmamay-ari ng %num asset</string>
+    <string name="TpAutoSharedAddress">Nagbahagi ng address na tatanggap</string>
+    <string name="TpAutoAcceptTx">Awtomatikong inaprubahan ang transaksyon</string>
+    <string name="TpAutoAcceptPayment" formatted="false">Awtomatikong inaprubahan ang bayad na %amt</string>
+    <string name="SummaryAssets" formatted="false">%num asset</string>
+    <string name="SummaryOneAsset" formatted="false">%num asset</string>
+    <string name="SummaryAssetUnknown">asset</string>
+    <string name="TpDeniedByServiceSettings">Hindi ito pinapayagan ng iyong mga setting para sa serbisyong ito</string>
+    <string name="TpUnsupportedRequest" formatted="false">Hindi sinusuportahan ng Wally ang kahilingang ito (%path)</string>
+    <string name="TpEnableAutomatic">i-enable</string>
+    <string name="TpIncreaseLimit">taasan</string>
+    <string name="TpIgnoredRepeatRegistration">Binalewala ang inulit na pagpaparehistro</string>
+    <string name="TpWas" formatted="false">(dati %amt)</string>
+    <string name="TpAcceptChanges">Tanggapin ang mga Pagbabago</string>
+    <string name="MessageSignatureRequest">Kahilingan ng Lagda sa Mensahe</string>
+    <string name="IdRequired">Kinakailangan</string>
+    <string name="IdOptional">Opsyonal</string>
+    <string name="RequestedInformation">Hinihinging Impormasyon</string>
+    <string name="IdProvideInfo">Magbigay ng Impormasyon</string>
+    <string name="IdInfoNeeded">Nangangailangan ang serbisyong ito ng impormasyong hindi mo pa naibibigay</string>
+    <string name="LoginRequest">Kahilingang Mag-login</string>
+    <string name="InformationRequest">Kahilingan ng Impormasyon</string>
+    <string name="IdPhone">Telepono</string>
+    <string name="IdBirthday">Kaarawan</string>
+    <string name="IdAvatar">Avatar</string>
+    <string name="IdAttestations">Mga Patunay</string>
+    <string name="CommonIdentityInfo">Impormasyon ng Karaniwang Pagkakakilanlan</string>
+    <string name="DomainIdentityInfo" formatted="false">Impormasyon ng Pagkakakilanlan para sa %domain</string>
+    <string name="TpEditableAmounts">Ikaw ang pipili ng mga halaga</string>
+    <string name="TpSendingAssets">Nagpapadala ng mga asset</string>
+    <string name="TpNotEnoughFunds">Kulang ang magagamit na pondo</string>
+    <string name="TpEnterAmountsToSend">Ilagay ang mga halagang ipapadala</string>
+    <string name="TpNotEnoughAssets" formatted="false">Kulang! Ang account ay may %amounts lamang</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt ng %assetName</string>
 </resources>

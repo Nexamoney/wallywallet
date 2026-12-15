@@ -56,6 +56,7 @@ fun prewarmFontMgr()
 fun MainViewController(): UIViewController
 {
     backgroundOnly = false  // This function is called to instantiate the UI, so we must not be in background mode
+    setupIosNotifications()
     val unlock = UnlockViewModel(wallyApp!!.focusedAccount)
 
     val view = ComposeUIViewController({},

@@ -270,6 +270,126 @@ class ComposeActivity: CommonActivity()
         }
     }
 
+    /** A link or request sent to Wally while it is running (it is singleTask): handled as one that launches it is (see handleIntent) */
+    override fun onNewIntent(intent: Intent)
+    {
+        // Not CommonActivity's: it only pastes the intent's data, so going back would not return to the app that sent it
+        setIntent(intent)
+        handleIntent(intent, coldStart = false)
+    }
+
+    /**
+     * Handle the intent that launched Wally ([coldStart]) or was sent to it while running.  A request from another app (a tdpp, identity
+     * or payment URI, or a link to Wally) opens its screen with a [ScreenId.None] beneath it: going back past it (cancelling) returns to that
+     * app, through the None's depart function (see ScreenNav.back).  So does finishing the request.  An intent from one of Wally's
+     * notifications makes going back from the main screen return to the app that was in front (see returnToPriorAppIfNotified).
+     */
+    fun handleIntent(intent: Intent, coldStart: Boolean)
+    {
+        returnToPriorAppIfNotified(intent)
+        val intentDataStr = intent.data.toString()  // Save the intent data string in case the app clears it later
+        // Grab the intent if we haven't already marked it as handled (a recreated activity is given the intent that launched it again).
+        // One sent while running is always new, even if it is the same as the last (e.g. a request tried again after cancelling it).
+        val tmp = com.eygraber.uri.Uri.parseOrNull(intent.toUri(0))
+        val intentUri = if (!coldStart || (intentDataStr != lastHandledIntent)) tmp else null
+
+        LogIt.info("Launched by referrer:  $referrer")
+        val caller = callingActivity
+        LogIt.info("Launched by activity:  $caller")
+        val callerPkg = callingPackage
+        val intentReturnsData = if (caller == null) false
+        else // if the caller launched with the intention of getting data back, caller should be non-null
+        {
+            LogIt.info("Launched by a specific caller:  $caller $callerPkg\nfor data so data will be returned in the intent rather than posted.")
+            true
+        }
+        var returnToLaunchingApp = true  // by default if an app launched us, we'll assume we want to go back to it
+        if (referrer != null)
+        {
+            // The user probably just popped up the camera to do a scan; they don't want to go back there.
+            if (referrer.toString().contains("camera")) returnToLaunchingApp = false
+        }
+
+        LogIt.info("Launched by intent URI: ${intent.toUri(0)}  intent: $intent  (${if (coldStart) "launch" else "while running"})")
+        LogIt.info("Last handled: ${lastHandledIntent}")
+        val scheme = intentUri?.scheme?.lowercase()
+        if (intentUri == null) return
+
+        /** The request's screen is about to open: put the None that returns to the launching app (running [cancel]) beneath it */
+        fun startRequest(cancel: () -> Unit)
+        {
+            // Launched: nothing to keep, so the None is the first screen.  Running: keep the screen the user was on beneath it.
+            if (coldStart || (nav.currentScreen.value == ScreenId.Splash)) nav.reset(ScreenId.None) else nav.go(ScreenId.None)
+            nav.onDepart { if (it == ScreenNav.Direction.LEAVING) cancel() }
+        }
+
+        /** The request is done: reply to the launching app with [uriBack] and [data] and go back to it */
+        fun finishRequest(uriBack: String, data: String, worked: Boolean?)
+        {
+            lastHandledIntent = intentDataStr
+            setIntent(null)  // done handling this
+            val result = Intent()
+            result.putExtra("body", data)  // This data would be in the http POST body which is why its called body
+            result.data = android.net.Uri.parse(uriBack)
+            nav.forgetPriorApp()  // its None (and its cancel) is not wanted any more
+            nav.reset(ScreenId.Home)
+            if (worked == false) setResult(Activity.RESULT_CANCELED, result) else setResult(Activity.RESULT_OK, result)
+            if (returnToLaunchingApp) finish()
+        }
+
+        // If there's an incoming intent, go handle it don't pop the app up normally
+        if ((scheme == TDPP_URI_SCHEME) || (scheme == IDENTITY_URI_SCHEME))
+        {
+            // There is no reason for a local app to ask for the clipboard other then to hide its own clipboard use
+            if (intentUri.getQueryParameter("info")?.lowercase() == "clipboard")
+            {
+                lastHandledIntent = intentDataStr
+                setIntent(null)  // done handling this
+                setResult(Activity.RESULT_CANCELED, intent)
+                if (returnToLaunchingApp) finish()
+            }
+            else
+            {
+                startRequest {
+                    lastHandledIntent = intentDataStr
+                    setResult(Activity.RESULT_CANCELED, intent)
+                    setIntent(null)  // done handling this
+                    if (returnToLaunchingApp) finish()
+                }
+                // Now handle the request (which should set the screen to something)
+                wallyApp!!.handlePaste(intent.toUri(0), !intentReturnsData) { uriBack, data, worked -> finishRequest(uriBack, data, worked) }
+            }
+        }
+        // If a monetary transfer was requested
+        else if ((scheme == "nexa") || (scheme == "nexatest") || (scheme == "nexareg"))
+        {
+            startRequest {
+                lastHandledIntent = intentDataStr
+                setIntent(null)  // done handling this
+                setResult(Activity.RESULT_CANCELED, Intent())
+                if (returnToLaunchingApp) finish()
+            }
+            wallyApp!!.handlePaste(intent.toUri(0), !intentReturnsData) { uriBack, data, worked -> finishRequest(uriBack, data, worked) }
+        }
+        else if ((scheme == "http") || (scheme == "https"))  // Deep link
+        {
+            startRequest {
+                lastHandledIntent = intentDataStr
+                setIntent(null)  // done handling this
+                nav.reset(ScreenId.Home)
+                setResult(Activity.RESULT_CANCELED, intent)
+                if (returnToLaunchingApp) finish()
+            }
+            // We need to open the accounts, etc before we can process a paste intent so add this to the whenReady queue.
+            wallyApp!!.runWhenReady {
+                // Now handle the request (which should set the screen to something)
+                wallyApp!!.handlePaste(intent.toUri(0), !intentReturnsData) { uriBack, data, worked -> finishRequest(uriBack, data, worked) }
+            }
+        }
+        // Anything else is pasted, as before (e.g. an address)
+        else if (!coldStart) intent.dataString?.let { wallyApp?.handlePaste(it) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?)
     {
         super.onCreate(savedInstanceState)
@@ -354,132 +474,8 @@ class ComposeActivity: CommonActivity()
             WorkManager.getInstance(this).enqueueUniqueWork("WallySyncOnce", ExistingWorkPolicy.REPLACE, bkgSyncOnce)
         }
 
-        val intentDataStr = intent.data.toString()  // Save the intent data string in case the app clears it later
-        // Grab the intent if we haven't already marked it as handled
-        val tmp = com.eygraber.uri.Uri.parseOrNull(intent.toUri(0))
-        val intentUri = if (intentDataStr != lastHandledIntent) tmp else null
-
-        LogIt.info("Launched by referrer:  $referrer")
-        val caller = callingActivity
-        LogIt.info("Launched by activity:  $caller")
-        val callerPkg = callingPackage
-        val intentReturnsData = if (caller == null) false
-        else // if the caller launched with the intention of getting data back, caller should be non-null
-        {
-            LogIt.info("Launched by a specific caller:  $caller $callerPkg\nfor data so data will be returned in the intent rather than posted.")
-            true
-        }
-        var returnToLaunchingApp = true  // by default if an app launched us, we'll assume we want to go back to it
-        if (referrer != null)
-        {
-            // The user probably just popped up the camera to do a scan; they don't want to go back there.
-            if (referrer.toString().contains("camera")) returnToLaunchingApp = false
-        }
-
-        LogIt.info("Launched by intent URI: ${intent.toUri(0)}  intent: $intent")
-        LogIt.info("Last handled: ${lastHandledIntent}")
         initializeGraphicsResources()
         setContent {
-            val scheme = intentUri?.scheme?.lowercase()
-
-            // If there's an incoming intent, go handle it don't pop the app up normally
-            if ((scheme == TDPP_URI_SCHEME) || (scheme == IDENTITY_URI_SCHEME))
-            {
-                // There is no reason for a local app to ask for the clipboard other then to hide its own clipboard use
-                if (intentUri.getQueryParameter("info")?.lowercase() == "clipboard")
-                {
-                    lastHandledIntent = intentDataStr // intent.data.toString()
-                    setIntent(null)  // done handling this
-                    setResult(Activity.RESULT_CANCELED, intent)
-                    if (returnToLaunchingApp) finish()
-                }
-                else
-                {
-                    // Push in the end
-                    nav.reset(ScreenId.None)
-                    // And make the back button finish the activity
-                    nav.onDepart {
-                        if (it == ScreenNav.Direction.LEAVING)
-                        {
-                            if (intent != null)  // Even though this is seen as not nullable, we see null object references in the play console errors
-                            {
-                                lastHandledIntent = intentDataStr // intent.data.toString()
-                                setResult(Activity.RESULT_CANCELED, intent)
-                            }
-                            setIntent(null)  // done handling this
-                            if (returnToLaunchingApp) finish()
-                        }
-                    }
-                    // Now handle the request (which should set the screen to something)
-                    wallyApp!!.handlePaste(intent.toUri(0), !intentReturnsData) { uriBack: String, data: String, worked: Boolean? ->
-                        lastHandledIntent = intentDataStr // intent.data.toString()
-                        setIntent(null)  // done handling this
-                        val result = Intent()
-                        result.putExtra("body", data)  // This data would be in the http POST body which is why its called body
-                        result.data = android.net.Uri.parse(uriBack)
-                        nav.reset(ScreenId.Home)  // get rid of our cancel onDepart
-                        if (worked == false) setResult(Activity.RESULT_CANCELED, result) else setResult(Activity.RESULT_OK, result)
-                        if (returnToLaunchingApp) finish()
-                    }
-                }
-            }
-            // If a monetary transfer was requested
-            if ((scheme == "nexa") || (scheme == "nexatest") || (scheme == "nexareg"))
-            {
-                nav.reset(ScreenId.None)
-                // And make the back button finish the activity
-                nav.onDepart {
-                    if (it == ScreenNav.Direction.LEAVING)
-                    {
-                        lastHandledIntent = intentDataStr //intent.data.toString()
-                        setIntent(null)  // done handling this
-                        setResult(Activity.RESULT_CANCELED, Intent())
-                        if (returnToLaunchingApp) finish()
-                    }
-                }
-                wallyApp!!.handlePaste(intent.toUri(0), !intentReturnsData) { uriBack:String, data:String, worked:Boolean? ->
-                    // TODO what to reply with with just a successful money send
-                    lastHandledIntent = intentDataStr // intent.data.toString()
-                    setIntent(null)  // done handling this
-                    val result = Intent()
-                    result.putExtra("body", data)  // This data would be in the http POST body which is why its called body
-                    result.data = android.net.Uri.parse(uriBack)
-                    nav.reset(ScreenId.Home)  // get rid of our cancel onDepart
-                    if (worked == false) setResult(Activity.RESULT_CANCELED, result) else setResult(Activity.RESULT_OK, result)
-                    if (returnToLaunchingApp) finish()
-                }
-            }
-            else if ((scheme == "http") || (scheme == "https"))  // Deep link
-            {
-                // Push in the end
-                nav.reset(ScreenId.None)
-                // And make the back button finish the activity
-                nav.onDepart {
-                    if (it == ScreenNav.Direction.LEAVING)
-                    {
-                        lastHandledIntent = intentDataStr // intent?.data?.toString()
-                        setIntent(null)  // done handling this
-                        nav.reset(ScreenId.Home)
-                        setResult(Activity.RESULT_CANCELED, intent)
-                        if (returnToLaunchingApp) finish()
-                    }
-                }
-                // We need to open the accounts, etc before we can process a paste intent so add this to the whenReady queue.
-                wallyApp!!.runWhenReady {
-                    // Now handle the request (which should set the screen to something)
-                    wallyApp!!.handlePaste(intent.toUri(0),!intentReturnsData) { uriBack: String, data: String, worked: Boolean? ->
-                        lastHandledIntent = intentDataStr //intent.data.toString()
-                        setIntent(null)  // done handling this
-                        val result = Intent()
-                        result.putExtra("body", data)  // This data would be in the http POST body which is why its called body
-                        result.data = android.net.Uri.parse(uriBack)
-                        nav.reset(ScreenId.Home)  // get rid of our cancel onDepart
-                        if (worked == false) setResult(Activity.RESULT_CANCELED, result) else setResult(Activity.RESULT_OK, result)
-                        if (returnToLaunchingApp) finish()
-                    }
-                }
-            }
-
             setTitle(nav.title())
             PaddedUiRoot()
 
@@ -487,6 +483,7 @@ class ComposeActivity: CommonActivity()
                 invalidateOptionsMenu()
             }
         }
+        handleIntent(intent, coldStart = true)
 
         // Initialize the launcher
         pickMediaLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->

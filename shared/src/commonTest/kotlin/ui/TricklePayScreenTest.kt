@@ -20,6 +20,10 @@ import info.bitcoinunlimited.www.wally.ui.TricklePayRegistrationsScreen
 import info.bitcoinunlimited.www.wally.ui.groupedCurrencyDecimal
 import info.bitcoinunlimited.www.wally.wallyApp
 import org.nexa.libnexakotlin.ChainSelector
+import org.nexa.libnexakotlin.rem
+import org.nexa.libnexakotlin.isDomainChallenge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -115,6 +119,88 @@ class TricklePayScreenTest: WallyUiTestBase()
         }
     }
 
+    /** A blank payment limit means "not used" (-1): shown blank, and kept blank (not turned into 0), also when edited and cleared */
+    @Test
+    fun blankLimitsStayBlank()
+    {
+        val cs = ChainSelector.NEXA
+        val account = wallyApp!!.newAccount("blanklimits", 0U, "", cs)!!
+        try
+        {
+            runComposeUiTest {
+                val td = makeDomain(domain = "blank.example", topic = "t", maxper = 100000, maxday = -1, maxweek = -1)
+                td.maxmonth = -1
+                td.automaticEnabled = true
+                setContent { TricklePayDomainView(td, Modifier, account) }
+                waitForIdle()
+                val day = onAllNodesWithTag("amountToSendInput")[1]
+                day.performTextInput("5")
+                waitForIdle()
+                day.performTextClearance()
+                waitForIdle()
+                assertEquals(-1, td.maxday)
+                assertEquals(-1, td.maxweek)
+                // and the field shows it blank
+                val shown = onAllNodesWithTag("amountToSendInput")[1].fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text
+                assertEquals("", shown)
+            }
+            // A service made implicitly (e.g. a site connected before it registered) has blank limits too, not 0: a registration of it
+            // later keeps the limits it does not name, which must not then be 0
+            val implicit = info.bitcoinunlimited.www.wally.TdppDomain("implicit.example", "t")
+            assertEquals(listOf(-1L, -1L, -1L, -1L), listOf(implicit.maxper, implicit.maxday, implicit.maxweek, implicit.maxmonth))
+            assertFalse(implicit.automaticEnabled)
+        }
+        finally { wallyApp!!.deleteAccount(account) }
+    }
+
+    /** The "Domain's Published Assets" section lists the asset groups the domain has proven it controls, or says there are none */
+    @Test
+    fun domainPublishedAssetsListsProvenGroups()
+    {
+        val cs = ChainSelector.NEXA
+        val group = org.nexa.libnexakotlin.GroupId(cs, ByteArray(32) { (it + 1).toByte() })
+        runComposeUiTest {
+            val none = makeDomain(domain = "noassets", topic = "t")
+            val proven = makeDomain(domain = "assets", topic = "t").apply {
+                controlledGroups = listOf(org.nexa.libnexakotlin.ControlledGroup(group, true))
+            }
+            var which by androidx.compose.runtime.mutableStateOf(none)
+            setContent { info.bitcoinunlimited.www.wally.ui.DomainPublishedAssets(which) }
+            check(waitForCatching { onNodeWithText(i18n(S.TpDomainPublishedAssets)).isDisplayed() })
+            onNodeWithTag("NoPublishedAssets").assertIsDisplayed()
+
+            which = proven
+            check(waitForCatching { onNodeWithTag("PublishedAsset($group)").isDisplayed() })
+            onNodeWithTag("NoPublishedAssets").assertDoesNotExist()
+        }
+    }
+
+    /** A proven group with its subgroups (e.g. an NFT collection) lists the assets this wallet holds in it (each NFT, with its own
+     * picture), rather than the group itself */
+    @Test
+    fun domainPublishedAssetsListsHeldSubgroups()
+    {
+        val cs = ChainSelector.NEXA
+        val parent = org.nexa.libnexakotlin.GroupId(cs, ByteArray(32) { (it + 2).toByte() })
+        val nft = org.nexa.libnexakotlin.GroupId(cs, parent.data + ByteArray(8) { 7 })
+        val other = org.nexa.libnexakotlin.GroupId(cs, ByteArray(32) { (it + 3).toByte() })  // proven, but this wallet holds none of it
+        val account = wallyApp!!.newAccount("tpPublishedNft", 0U, "", cs)!!
+        try
+        {
+            account.assets = mapOf(nft to org.nexa.assets.AssetPerAccount(org.nexa.libnexakotlin.GroupInfo(nft, 1L), org.nexa.assets.AssetInfo(nft)))
+            val proven = makeDomain(domain = "collection", topic = "t").apply {
+                controlledGroups = listOf(org.nexa.libnexakotlin.ControlledGroup(parent, true), org.nexa.libnexakotlin.ControlledGroup(other, true))
+            }
+            runComposeUiTest {
+                setContent { info.bitcoinunlimited.www.wally.ui.DomainPublishedAssets(proven) }
+                check(waitForCatching { onNodeWithTag("PublishedAsset($nft)").isDisplayed() })
+                onNodeWithTag("PublishedAsset($parent)").assertDoesNotExist()
+                onNodeWithTag("PublishedAsset($other)").assertIsDisplayed()
+            }
+        }
+        finally { wallyApp!!.deleteAccount(account) }
+    }
+
     // ======================================================================
     // AutopayCard — standalone, no session/account dependency.
     // ======================================================================
@@ -160,6 +246,24 @@ class TricklePayScreenTest: WallyUiTestBase()
         onNodeWithText("200").assertIsDisplayed()
         onNodeWithText("300").assertIsDisplayed()
         onNodeWithText("400").assertIsDisplayed()
+    }
+
+    @Test
+    fun autopayCard_hidesLimitsWhenOff() = runComposeUiTest {
+        setContent {
+            AutopayCard(
+              autoPayEnabled = false,
+              maxPerRequest = "100", maxPerDay = "200", maxPerWeek = "300", maxPerMonth = "400",
+              onAutoPayToggled = {},
+              onMaxPerRequestChanged = {}, onMaxPerDayChanged = {},
+              onMaxPerWeekChanged = {}, onMaxPerMonthChanged = {},
+            )
+        }
+        settle()
+        onNodeWithText(i18n(S.LimitedAutoApproval)).assertIsDisplayed()
+        assertEquals(0, onAllNodesWithTag("amountToSendInput").fetchSemanticsNodes().size)
+        onNodeWithText(i18n(S.AutoPayMaxPerRequest)).assertDoesNotExist()
+        onNodeWithText(i18n(S.AutoPayMaxPerMonth)).assertDoesNotExist()
     }
 
     @Test
@@ -298,9 +402,9 @@ class TricklePayScreenTest: WallyUiTestBase()
     /** Configure flow for a *new* domain (fromSess.newDomain == true) exposes
      *  the "Accept or reject service" header plus Accept/Reject buttons.
      *  We anchor on the unique header text plus S.reject (which never appears
-     *  as an iOS numeric-keyboard label, unlike S.done). i18n(S.accept) yields
-     *  two matches — once in the WallyOptionsCard's ACCEPT option row, once on
-     *  the button. */
+     *  as an iOS numeric-keyboard label, unlike S.done). i18n(S.accept) is only
+     *  the button: the two asset information policy cards (this domain's own
+     *  assets, and other assets) call that option "automatic". */
     @Test
     fun configureTricklePayScreen_newDomain_showsAcceptRejectButtons()
     {
@@ -318,7 +422,10 @@ class TricklePayScreenTest: WallyUiTestBase()
 
                 onNodeWithText(i18n(S.AcceptOrRejectService)).assertIsDisplayed()
                 onNodeWithText(i18n(S.ConfigureService)).assertDoesNotExist()
-                onAllNodesWithText(i18n(S.accept)).assertCountEquals(2)
+                // The accept button, and the "accept" choice of each of the two asset questions
+                onAllNodesWithText(i18n(S.accept)).assertCountEquals(3)
+                onNodeWithText(i18n(S.TpOwnAssetInfo)).assertIsDisplayed()
+                onNodeWithText(i18n(S.TpOtherAssetInfo)).assertIsDisplayed()
                 onNodeWithText(i18n(S.reject)).assertIsDisplayed()
                 // S.remove is unique (not in card, not an iOS keyboard label)
                 // and must not appear in the new-domain flow.
@@ -329,6 +436,43 @@ class TricklePayScreenTest: WallyUiTestBase()
                 // so that text is always present on iOS. The absence of the
                 // actual Done button is implied by the header + remove check.
                 onNodeWithTag("TricklePayDomainViewDomainName").assertExists()
+            }
+        }
+        finally { wallyApp!!.deleteAccount(account) }
+    }
+
+    /** A service registering again, raising a limit: its page says what each changed limit was, and offers Accept Changes or Deny (not
+     *  Done or Remove).  Deny leaves the service as it was. */
+    @Test
+    fun configureTricklePayScreen_reRegistration_showsWasAndAcceptChangesDeny()
+    {
+        val account = wallyApp!!.newAccount("tpConfigReReg", 0U, "", ChainSelector.NEXA)!!
+        try
+        {
+            runComposeUiTest {
+                val current = makeDomain("rereg.example", "billing").apply { automaticEnabled = true; maxday = account.toFinestUnit(BigDecimal.fromInt(10)) }
+                wallyApp!!.tpDomains.insert(current)
+                val proposed = current.copyOf().apply { maxday = account.toFinestUnit(BigDecimal.fromInt(20)) }
+                val fromSess = TricklePaySession(wallyApp!!.tpDomains).apply {
+                    newDomain = false
+                    domain = current
+                    proposedDomainChanges = proposed
+                    registrationRaised = mapOf("maxday" to current.maxday)
+                }
+                setContent { ConfigureTricklePayScreen(fromSess, proposed, account) }
+                settle()
+
+                val was = i18n(S.TpWas) % mapOf("amt" to account.cryptoFormat.format(account.fromFinestUnit(current.maxday)) + " " + account.currencyCode)
+                onNodeWithText(i18n(S.AutoPayMaxPerDay) + " " + was).assertExists()
+                onNodeWithText(i18n(S.AutoPayMaxPerRequest)).assertExists()  // not changed: no "(was ...)"
+                onNodeWithTag("TpAcceptChanges").assertIsDisplayed()
+                onNodeWithTag("TpDenyChanges").assertIsDisplayed()
+                onNodeWithText(i18n(S.remove)).assertDoesNotExist()
+
+                onNodeWithTag("TpDenyChanges").performClick()
+                settle()
+                assertEquals(account.toFinestUnit(BigDecimal.fromInt(10)), wallyApp!!.tpDomains.loadDomain("rereg.example", "billing")?.maxday)
+                wallyApp!!.tpDomains.remove(current)
             }
         }
         finally { wallyApp!!.deleteAccount(account) }
@@ -352,7 +496,9 @@ class TricklePayScreenTest: WallyUiTestBase()
                 setContent { ConfigureTricklePayScreen(fromSess, toDomain, account) }
                 settle()
 
-                onNodeWithText(i18n(S.ConfigureService)).assertIsDisplayed()
+                // An existing service starts with what it is, its activity, then "Service Configuration"
+                onNodeWithTag("TpActivity").assertExists()
+                onNodeWithText(i18n(S.ServiceConfiguration)).assertExists()
                 onNodeWithText(i18n(S.AcceptOrRejectService)).assertDoesNotExist()
                 onNodeWithText(i18n(S.remove)).assertIsDisplayed()
                 // i18n(S.done) also appears as the iOS numeric-keyboard "Done"
@@ -362,10 +508,10 @@ class TricklePayScreenTest: WallyUiTestBase()
                   onAllNodesWithText(i18n(S.done)).fetchSemanticsNodes().isNotEmpty(),
                   "Done button should be visible in the edit flow",
                 )
-                // i18n(S.accept) appears only as the ACCEPT option in the card
-                // (not as a button) in this flow. S.reject is unique to the
-                // new-domain flow and must not appear here.
-                onAllNodesWithText(i18n(S.accept)).assertCountEquals(1)
+                // There is no accept button in this flow: "accept" is only the
+                // choice of each of the two asset questions. S.reject is unique
+                // to the new-domain flow and must not appear here.
+                onAllNodesWithText(i18n(S.accept)).assertCountEquals(2)
                 onNodeWithText(i18n(S.reject)).assertDoesNotExist()
             }
         }
@@ -393,11 +539,8 @@ class TricklePayScreenTest: WallyUiTestBase()
                 }
                 setContent { ConfigureTricklePayScreen(fromSess, toDomain, account) }
                 settle()
-                // The S.accept text matches both the card's ACCEPT option and
-                // the button. The button composes after the card, so it's the
-                // second (last) node in tree order.
-                val accepts = onAllNodesWithText(i18n(S.accept)).apply { assertCountEquals(2) }
-                accepts[1].performClick()
+                // (by its tag: the asset sharing choices say "accept" too)
+                onNodeWithTag("TpAcceptRegistration").performClick()
                 settle()
 
                 assertEquals("ok", captured?.second)
@@ -405,6 +548,8 @@ class TricklePayScreenTest: WallyUiTestBase()
                 val key = toDomain.domain + "/" + toDomain.topic
                 assertTrue(wallyApp!!.tpDomains.domains.value.containsKey(key),
                   "Accepted domain should be inserted into tpDomains")
+                // and given a challenge, to prove things (e.g. control of assets) with later
+                assertTrue(isDomainChallenge(wallyApp!!.tpDomains.domains.value[key]!!.domainchal))
                 // whenDone's URL is fromSess.proposalUrl.toString(); with
                 // proposalUrl == null, that's "null".
                 assertEquals("null", captured?.first)

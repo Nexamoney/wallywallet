@@ -3,6 +3,12 @@
 val versionNumber = libs.versions.wallyApp.get()
 val androidVersionCode = versionNumber.replace(".", "").toInt()
 
+// Android SDK levels in gradle/libs.versions.toml may use dotted notation: "37.2" is API 37, minor API level 2.
+fun androidSdkLevel(v: String): Pair<Int, Int> = v.trim().split(".").let { it[0].toInt() to (it.getOrNull(1)?.toInt() ?: 0) }
+val androidTargetSdkLevel = androidSdkLevel(libs.versions.androidTargetSdk.get())
+// compileSdk must be at least targetSdk; minor API levels only exist on compileSdk, so a dotted targetSdk raises it to that minor
+val androidCompileSdkLevel = listOf(androidSdkLevel(libs.versions.androidSdk.get()), androidTargetSdkLevel).maxWith(compareBy({ it.first }, { it.second }))
+
 plugins {
     alias(libs.plugins.android.application)
 }
@@ -13,13 +19,18 @@ base {
 
 android {
     namespace = "info.bitcoinunlimited.www.wally.app"
-    compileSdk = libs.versions.androidSdk.get().toInt()
+    compileSdk {
+        version = androidCompileSdkLevel.let { (major, minor) -> if (minor > 0) release(major) { minorApiLevel = minor } else release(major) }
+    }
     defaultConfig {
         applicationId = "info.bitcoinunlimited.www.wally"
         minSdk = libs.versions.androidMinSdk.get().toInt()
-        targetSdk = libs.versions.androidTargetSdk.get().toInt()
+        targetSdk = androidTargetSdkLevel.first  // the manifest's targetSdkVersion is a whole API level
         versionCode = androidVersionCode
         versionName = versionNumber
+        // The launcher name.  Only the Play Store release is plain "Wally"; the builds that install alongside it are named (and their
+        // icons tinted, see src/<build type>/res, made by contrib/tintLauncherIcon.py) so they can be told apart on the phone.
+        manifestPlaceholders["appLabel"] = "@string/app_name"
     }
     packaging {
         resources {
@@ -30,6 +41,7 @@ android {
         debug {
             // Lets a debug build be installed alongside the Play Store release on the same phone
             applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "Wally Debug"  // red icon
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("debug")
@@ -47,6 +59,7 @@ android {
         create("minified") {
             initWith(getByName("release"))
             applicationIdSuffix = ".minified"
+            manifestPlaceholders["appLabel"] = "Wally Min"  // teal icon
             matchingFallbacks += listOf("release")
         }
     }

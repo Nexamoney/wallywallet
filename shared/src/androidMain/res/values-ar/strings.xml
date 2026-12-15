@@ -511,6 +511,8 @@
     <string name="TpAssetInfoNotXfer">قبول هذا الطلب يمنح الخدمة معلومات عن ملكيتك فقط، ولا يفوض أي تحويلات.</string>
     <string name="TpAssetInfoAsk">يريد معرفة الأصول التي تملكها</string>
     <string name="TpAssetsYouOwn">الأصول التي تملكها</string>
+    <string name="TpAssetAdminAsk">يريد معرفة الأصول التي تديرها</string>
+    <string name="TpAssetsYouAdminister">الأصول التي تديرها</string>
     <string name="ForAFeeOf" formatted="false">بما في ذلك رسوم قدرها %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">وتبادل التوكنات (إرسال %tokSnd، استلام %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">يتم كشف %tokReveal من أنواع التوكنات (بإنفاقها إلى نفسك لإثبات ملكيتك لها).</string>
@@ -613,8 +615,6 @@
     <string name="Price">السعر</string>
     <string name="NexaPrice">أدخل سعر Nexa</string>
     <string name="AssetAmountName" formatted="false">لديك %amount %assetName</string>
-    <string name="scanToBuyOne">امسح لشراء %name</string>
-    <string name="scanToBuySeveral">امسح لشراء %amount %name</string>
     <string name="nexaOfferAmount" formatted="false">مقابل %amount NEXA</string>
     <string name="purchaseComplete">اكتمل الشراء</string>
     <string name="setTheNexaPrice">حدد سعر Nexa</string>
@@ -767,4 +767,82 @@
     <string name="scanToBuy">امسح للشراء</string>
     <string name="nftFilesPerm">الوصول إلى ملفات الأصول</string>
     <string name="signReservedMessage">تم رفض التوقيع: يمكن استخدام هذه الرسالة لتسجيل الدخول إلى موقع باسمك</string>
+    <string name="title_activity_asset_info">معلومات الملكية</string>
+    <string name="TpOwnAssetInfo">طلبات لإثبات ملكية أصول هذه الخدمة؟</string>
+    <string name="TpOtherAssetInfo">طلبات لإثبات ملكية أصول أخرى؟</string>
+    <string name="IdentityNotifDetail" formatted="false">لـ %domain في الحساب %account</string>
+    <string name="IdentityNotifDomain" formatted="false">لـ %domain</string>
+    <string name="WalletConnectionNotifTitle">متصل</string>
+    <string name="WalletConnectionNotif" formatted="false">متصل بـ %sites</string>
+    <string name="TpRegistrationNotif">طلب تسجيل في خدمة</string>
+    <string name="TpAddressNotif">طلب عنوان</string>
+    <string name="TpShareNotif">طلب مشاركة</string>
+    <string name="TpServiceRequestNotif">طلب خدمة</string>
+    <string name="TpRequestRejected" formatted="false">تم رفض %op</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">الإشعار بالطلبات المقبولة تلقائيًا</string>
+    <string name="TpPayNotifTitle" formatted="false">طلب دفع %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">إلى %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">%num أنواع من الأصول</string>
+    <string name="TpDomainPublishedAssets">الأصول المنشورة للنطاق</string>
+    <string name="TpNoPublishedAssets">لم تثبت هذه الخدمة التحكم في أي أصول.</string>
+    <string name="TpAssetAuthorityProofNotif">إثبات صلاحية الأصول</string>
+    <string name="TpAssetAuthorityProofRequestNotif">طلب إثبات صلاحية الأصول</string>
+    <string name="TpProvedAuthorities" formatted="false">تم إثبات %num من صلاحيات الأصول</string>
+    <string name="TpNoAuthoritiesToProve">لا تحتوي هذه المحفظة على صلاحيات أصول مطابقة</string>
+    <string name="TpProofProvesNothing">الإثبات غير صالح لهذه المحفظة، أو أن صلاحياتها لم تعد موجودة</string>
+    <string name="TpNoChallenge">لا يوجد تحدٍّ لإثباته: سجّل في هذه الخدمة أولًا</string>
+    <string name="ServiceConfiguration">إعدادات الخدمة</string>
+    <string name="TpActivity">النشاط</string>
+    <string name="TpActivityDay">يوم</string>
+    <string name="TpActivityWeek">أسبوع</string>
+    <string name="TpActivityMonth">شهر</string>
+    <string name="TpNoActivity">لا شيء</string>
+    <string name="TpToday" formatted="false">اليوم: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">الإنفاق (%period): %cur من %max</string>
+    <string name="TpResetAndAccept">إعادة ضبط الفترة والقبول</string>
+    <string name="TpRequestAutoAccepted" formatted="false">تمت الموافقة على %op تلقائيًا</string>
+    <string name="TpApproveFailed" formatted="false">تعذّرت الموافقة على %op</string>
+    <string name="NotifApprove">موافقة</string>
+    <string name="NotifRequestWord">طلب</string>
+    <string name="NotifAcceptedWord">مقبول</string>
+    <string name="NotifActivityGroup">نشاط Wally</string>
+    <string name="QuietInfoNotifications">إشعارات معلومات صامتة</string>
+    <string name="NotifUnlockToApprove">افتح قفل هاتفك للموافقة</string>
+    <string name="TpAutoPaid" formatted="false">تم دفع %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">تم توقيع معاملة تنفق %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">تمت مشاركة سجلات ملكية %num من الأصول</string>
+    <string name="TpAutoSharedAddress">تمت مشاركة عنوان استلام</string>
+    <string name="TpAutoAcceptTx">تمت الموافقة على المعاملة تلقائيًا</string>
+    <string name="TpAutoAcceptPayment" formatted="false">تمت الموافقة على دفع %amt تلقائيًا</string>
+    <string name="SummaryAssets" formatted="false">%num من الأصول</string>
+    <string name="SummaryOneAsset" formatted="false">%num أصل</string>
+    <string name="SummaryAssetUnknown">أصل</string>
+    <string name="TpDeniedByServiceSettings">إعداداتك لهذه الخدمة لا تسمح بذلك</string>
+    <string name="TpUnsupportedRequest" formatted="false">لا يدعم Wally هذا الطلب (%path)</string>
+    <string name="TpEnableAutomatic">تفعيل</string>
+    <string name="TpIncreaseLimit">زيادة</string>
+    <string name="TpIgnoredRepeatRegistration">تم تجاهل التسجيل المكرر</string>
+    <string name="TpWas" formatted="false">(كان %amt)</string>
+    <string name="TpAcceptChanges">قبول التغييرات</string>
+    <string name="MessageSignatureRequest">طلب توقيع رسالة</string>
+    <string name="IdRequired">مطلوب</string>
+    <string name="IdOptional">اختياري</string>
+    <string name="RequestedInformation">المعلومات المطلوبة</string>
+    <string name="IdProvideInfo">تقديم المعلومات</string>
+    <string name="IdInfoNeeded">تتطلب هذه الخدمة معلومات لم تقدّمها بعد</string>
+    <string name="LoginRequest">طلب تسجيل الدخول</string>
+    <string name="InformationRequest">طلب معلومات</string>
+    <string name="IdPhone">الهاتف</string>
+    <string name="IdBirthday">تاريخ الميلاد</string>
+    <string name="IdAvatar">الصورة الرمزية</string>
+    <string name="IdAttestations">الشهادات</string>
+    <string name="CommonIdentityInfo">معلومات الهوية المشتركة</string>
+    <string name="DomainIdentityInfo" formatted="false">معلومات الهوية لـ %domain</string>
+    <string name="TpEditableAmounts">أنت تختار المبالغ</string>
+    <string name="TpSendingAssets">جارٍ إرسال الأصول</string>
+    <string name="TpNotEnoughFunds">الأموال المتاحة غير كافية</string>
+    <string name="TpEnterAmountsToSend">أدخل المبالغ المراد إرسالها</string>
+    <string name="TpNotEnoughAssets" formatted="false">غير كافٍ! يحتوي الحساب على %amounts فقط</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt من %assetName</string>
 </resources>

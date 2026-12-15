@@ -1,5 +1,6 @@
 package info.bitcoinunlimited.www.wally.ui.views
 
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -28,6 +29,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import info.bitcoinunlimited.www.wally.ui.theme.wallyPurpleLight
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -216,10 +220,13 @@ abstract class AccountPillViewModel(val account: MutableStateFlow<Account?>, val
     abstract fun setAccount(act: Account?)
 
     // The account choices to show in the pill.  If null, allow swiping through all visible accounts
-    var choices:List<Account>? = null
+    /** The accounts the pill can be dragged to (null: all of them); observed ([choicesState]), so the pill redraws when they change */
+    val choicesState = MutableStateFlow<List<Account>?>(null)
+    var choices:List<Account>?
+        get() = choicesState.value
         set(v)
         {
-            field = v
+            choicesState.value = v
             if ((v!=null)&&(account.value == null)&&(v.isNotEmpty())) this.setAccount(v.first())
         }
 
@@ -315,6 +322,7 @@ abstract class AccountPillViewModel(val account: MutableStateFlow<Account?>, val
         animatedOffset: Float,
         buttonsEnabled: Boolean = true,
         contractLine: (@Composable () -> Unit)? = null,
+        draggable: Boolean = false,
     )
     {
         // Fast Sync now runs automatically (see CommonApp.autoFastForwardFocusedAccount), so no manual button is shown.
@@ -355,6 +363,23 @@ abstract class AccountPillViewModel(val account: MutableStateFlow<Account?>, val
                         end = Offset(Float.POSITIVE_INFINITY, 0f)
                       )
                 )
+                // When it can be dragged to another account: a small light purple triangle at the middle of each side, pointing out
+                .drawWithContent {
+                    drawContent()
+                    if (draggable)
+                    {
+                        val w = 10.dp.toPx()  // how far each points out
+                        val h = 24.dp.toPx() // and its height
+                        val edge = 4.dp.toPx()  // from the pill's edge
+                        val cy = size.height / 2
+                        val left = Path().apply { moveTo(edge, cy); lineTo(edge + w, cy - h / 2); lineTo(edge + w, cy + h / 2); close() }
+                        val right = Path().apply {
+                            moveTo(size.width - edge, cy); lineTo(size.width - edge - w, cy - h / 2); lineTo(size.width - edge - w, cy + h / 2); close()
+                        }
+                        drawPath(left, wallyPurpleLight, alpha = 0.45f)  // faint: a hint, not a control
+                        drawPath(right, wallyPurpleLight, alpha = 0.45f)
+                    }
+                }
                 .padding(
                   horizontal = 4.dp,
                   vertical = 8.dp
@@ -393,6 +418,22 @@ abstract class AccountPillViewModel(val account: MutableStateFlow<Account?>, val
                           description = i18n(S.Receive)
                         ) {
                             nav.go(ScreenId.Receive)
+                        }
+                        // Desktop only (no paste thumb button there): paste, as the screen's paste button (or Ctrl+V) would
+                        if (platform().usesMouse)
+                        {
+                            val clipboard = LocalClipboardManager.current
+                            VerticalDivider(
+                              color = Color.White,
+                              modifier = verticalDividerModifier
+                            )
+                            IconTextButton(
+                              icon = Icons.Outlined.ContentPaste,
+                              modifier = Modifier.weight(1f).testTag("PasteButton"),
+                              description = i18n(S.paste)
+                            ) {
+                                info.bitcoinunlimited.www.wally.ui.pasteFromKeyboard(clipboard.getText()?.text)
+                            }
                         }
                         VerticalDivider(
                           color = Color.White,
@@ -521,7 +562,8 @@ abstract class AccountPillViewModel(val account: MutableStateFlow<Account?>, val
         var midSnap by remember { mutableStateOf(false) }
 
         val allAccounts = accountGuiSlots.collectAsState().value
-        var actLst: List<Account> = choices ?: allAccounts
+        val curChoices = choicesState.collectAsState().value
+        var actLst: List<Account> = curChoices ?: allAccounts
 
         Box(modifier = Modifier.fillMaxWidth().onSizeChanged { boxSize = it }.pointerInput(Unit) {
             var dragAmount = 0f
@@ -585,14 +627,16 @@ abstract class AccountPillViewModel(val account: MutableStateFlow<Account?>, val
             )
         }) {
             // Renders the main pill
-            renderPill(act, animatedOffset.value, buttonsEnabled, contractLine)
+            // It can be dragged to another account if there is another
+            val draggable = actLst.distinct().size > 1
+            renderPill(act, animatedOffset.value, buttonsEnabled, contractLine, draggable)
             // Renders the pill next to the main one during a drag
             if (dupSide != 0f)
             {
                 val curAct = account.collectAsState().value
                 val a = if (midSnap) curAct else nextAct(dupSide, curAct, actLst)
                 if (a!=null) otherBalance.setAccount(a)
-                renderPill(a, animatedOffset.value + (dupSide * boxSize.width), buttonsEnabled, contractLine)
+                renderPill(a, animatedOffset.value + (dupSide * boxSize.width), buttonsEnabled, contractLine, draggable)
             }
         }
     }

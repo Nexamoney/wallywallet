@@ -511,6 +511,8 @@
     <string name="TpAssetInfoNotXfer">Chấp nhận yêu cầu này chỉ cho dịch vụ biết thông tin về quyền sở hữu của bạn.  Nó không ủy quyền chuyển bất kỳ tài sản nào.</string>
     <string name="TpAssetInfoAsk">muốn xem bạn đang nắm giữ những tài sản nào</string>
     <string name="TpAssetsYouOwn">Tài sản của bạn</string>
+    <string name="TpAssetAdminAsk">muốn xem bạn quản trị những tài sản nào</string>
+    <string name="TpAssetsYouAdminister">Tài sản bạn quản trị</string>
     <string name="ForAFeeOf" formatted="false">gồm phí %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">và quy đổi token (gửi %tokSnd, nhận %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal loại token được tiết lộ (chi cho chính bạn, chứng minh bạn sở hữu chúng).</string>
@@ -613,8 +615,6 @@ Cảm ơn bạn và chúc bạn dùng ví mới thật vui!</string>
     <string name="Price">Giá</string>
     <string name="NexaPrice">Nhập giá Nexa</string>
     <string name="AssetAmountName" formatted="false">Bạn có %amount %assetName</string>
-    <string name="scanToBuyOne">Quét để mua %name</string>
-    <string name="scanToBuySeveral">Quét để mua %amount %name</string>
     <string name="nexaOfferAmount" formatted="false">Giá %amount NEXA</string>
     <string name="purchaseComplete">Mua thành công</string>
     <string name="setTheNexaPrice">Đặt giá Nexa</string>
@@ -767,4 +767,82 @@ Cảm ơn bạn và chúc bạn dùng ví mới thật vui!</string>
     <string name="scanToBuy">Quét để mua</string>
     <string name="nftFilesPerm">Truy cập tệp tài sản</string>
     <string name="signReservedMessage">Đã từ chối ký: tin nhắn này có thể được dùng để đăng nhập vào một trang web dưới danh nghĩa của bạn</string>
+    <string name="title_activity_asset_info">Thông tin sở hữu</string>
+    <string name="TpOwnAssetInfo">Yêu cầu chứng minh quyền sở hữu tài sản của dịch vụ này?</string>
+    <string name="TpOtherAssetInfo">Yêu cầu chứng minh quyền sở hữu tài sản khác?</string>
+    <string name="IdentityNotifDetail" formatted="false">Cho %domain trong tài khoản %account</string>
+    <string name="IdentityNotifDomain" formatted="false">Cho %domain</string>
+    <string name="WalletConnectionNotifTitle">Đã kết nối</string>
+    <string name="WalletConnectionNotif" formatted="false">Đã kết nối với %sites</string>
+    <string name="TpRegistrationNotif">Yêu cầu đăng ký dịch vụ</string>
+    <string name="TpAddressNotif">Yêu cầu địa chỉ</string>
+    <string name="TpShareNotif">Yêu cầu chia sẻ</string>
+    <string name="TpServiceRequestNotif">Yêu cầu dịch vụ</string>
+    <string name="TpRequestRejected" formatted="false">%op bị từ chối</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Thông báo các yêu cầu được tự động chấp nhận</string>
+    <string name="TpPayNotifTitle" formatted="false">Yêu cầu thanh toán %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">Đến %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">%num loại tài sản</string>
+    <string name="TpDomainPublishedAssets">Tài sản do tên miền công bố</string>
+    <string name="TpNoPublishedAssets">Dịch vụ này chưa chứng minh quyền kiểm soát tài sản nào.</string>
+    <string name="TpAssetAuthorityProofNotif">Bằng chứng quyền đối với tài sản</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Yêu cầu bằng chứng quyền đối với tài sản</string>
+    <string name="TpProvedAuthorities" formatted="false">Đã chứng minh %num quyền đối với tài sản</string>
+    <string name="TpNoAuthoritiesToProve">Ví này không có quyền đối với tài sản phù hợp</string>
+    <string name="TpProofProvesNothing">Bằng chứng không hợp lệ với ví này, hoặc các quyền của nó không còn tồn tại</string>
+    <string name="TpNoChallenge">Không có thử thách để chứng minh: hãy đăng ký dịch vụ này trước</string>
+    <string name="ServiceConfiguration">Cấu hình dịch vụ</string>
+    <string name="TpActivity">Hoạt động</string>
+    <string name="TpActivityDay">Ngày</string>
+    <string name="TpActivityWeek">Tuần</string>
+    <string name="TpActivityMonth">Tháng</string>
+    <string name="TpNoActivity">Không có</string>
+    <string name="TpToday" formatted="false">Hôm nay: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Chi tiêu (%period): %cur trên %max</string>
+    <string name="TpResetAndAccept">Đặt lại kỳ và chấp nhận</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op đã được tự động phê duyệt</string>
+    <string name="TpApproveFailed" formatted="false">Không thể phê duyệt %op</string>
+    <string name="NotifApprove">Phê duyệt</string>
+    <string name="NotifRequestWord">Yêu cầu</string>
+    <string name="NotifAcceptedWord">Đã chấp nhận</string>
+    <string name="NotifActivityGroup">Hoạt động của Wally</string>
+    <string name="QuietInfoNotifications">Thông báo thông tin im lặng</string>
+    <string name="NotifUnlockToApprove">Mở khóa điện thoại để phê duyệt</string>
+    <string name="TpAutoPaid" formatted="false">Đã thanh toán %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">Đã ký giao dịch chi %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">Đã chia sẻ hồ sơ sở hữu của %num tài sản</string>
+    <string name="TpAutoSharedAddress">Đã chia sẻ một địa chỉ nhận</string>
+    <string name="TpAutoAcceptTx">Giao dịch được tự động phê duyệt</string>
+    <string name="TpAutoAcceptPayment" formatted="false">Thanh toán %amt được tự động phê duyệt</string>
+    <string name="SummaryAssets" formatted="false">%num tài sản</string>
+    <string name="SummaryOneAsset" formatted="false">%num tài sản</string>
+    <string name="SummaryAssetUnknown">tài sản</string>
+    <string name="TpDeniedByServiceSettings">Cài đặt của bạn cho dịch vụ này không cho phép điều đó</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally không hỗ trợ yêu cầu này (%path)</string>
+    <string name="TpEnableAutomatic">bật</string>
+    <string name="TpIncreaseLimit">tăng</string>
+    <string name="TpIgnoredRepeatRegistration">Đã bỏ qua đăng ký lặp lại</string>
+    <string name="TpWas" formatted="false">(trước đây %amt)</string>
+    <string name="TpAcceptChanges">Chấp nhận thay đổi</string>
+    <string name="MessageSignatureRequest">Yêu cầu ký tin nhắn</string>
+    <string name="IdRequired">Bắt buộc</string>
+    <string name="IdOptional">Tùy chọn</string>
+    <string name="RequestedInformation">Thông tin được yêu cầu</string>
+    <string name="IdProvideInfo">Cung cấp thông tin</string>
+    <string name="IdInfoNeeded">Dịch vụ này yêu cầu một số thông tin mà bạn chưa cung cấp</string>
+    <string name="LoginRequest">Yêu cầu đăng nhập</string>
+    <string name="InformationRequest">Yêu cầu thông tin</string>
+    <string name="IdPhone">Điện thoại</string>
+    <string name="IdBirthday">Ngày sinh</string>
+    <string name="IdAvatar">Ảnh đại diện</string>
+    <string name="IdAttestations">Chứng thực</string>
+    <string name="CommonIdentityInfo">Thông tin danh tính chung</string>
+    <string name="DomainIdentityInfo" formatted="false">Thông tin danh tính cho %domain</string>
+    <string name="TpEditableAmounts">Bạn chọn số lượng</string>
+    <string name="TpSendingAssets">Đang gửi tài sản</string>
+    <string name="TpNotEnoughFunds">Không đủ số dư khả dụng</string>
+    <string name="TpEnterAmountsToSend">Nhập số lượng cần gửi</string>
+    <string name="TpNotEnoughAssets" formatted="false">Không đủ! Tài khoản chỉ có %amounts</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt %assetName</string>
 </resources>

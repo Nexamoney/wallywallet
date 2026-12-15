@@ -514,6 +514,8 @@
     <string name="TpAssetInfoNotXfer">Fífara mọ́ ìbéèrè yìí kàn fún iṣẹ́ náà ní ìsọfúnni nípa ohun ìní yín.  Kò fún ní àṣẹ fún ìfiránṣẹ́ owó kankan.</string>
     <string name="TpAssetInfoAsk">fẹ́ rí àwọn dúkìá tí o ní</string>
     <string name="TpAssetsYouOwn">Àwọn dúkìá rẹ</string>
+    <string name="TpAssetAdminAsk">fẹ́ wo àwọn dúkìá tí o ń ṣàkóso</string>
+    <string name="TpAssetsYouAdminister">Àwọn dúkìá tí o ń ṣàkóso</string>
     <string name="ForAFeeOf" formatted="false">pẹ̀lú owó iṣẹ́ %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">àti pípàṣípààrọ̀ tọ́kìnì (ń fi %tokSnd ránṣẹ́, ń gba %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">A ṣàfihàn oríṣi tọ́kìnì %tokReveal (a ná wọn sí ara yín, tí ó fi hàn pé ẹ ni wọ́n).</string>
@@ -616,8 +618,6 @@ Nígbà tí ẹ bá parí, ẹ tẹ ọfà ẹ̀yìn (òkè òsì).</string>
     <string name="Price">Ìdíyelé</string>
     <string name="NexaPrice">Ẹ tẹ ìdíyelé Nexa</string>
     <string name="AssetAmountName" formatted="false">Ẹ ní %amount %assetName</string>
-    <string name="scanToBuyOne">Ẹ ṣàyẹ̀wò láti ra %name</string>
-    <string name="scanToBuySeveral">Ẹ ṣàyẹ̀wò láti ra %amount %name</string>
     <string name="nexaOfferAmount" formatted="false">Fún %amount NEXA</string>
     <string name="purchaseComplete">Rírà ti parí</string>
     <string name="setTheNexaPrice">Ṣètò ìdíyelé Nexa</string>
@@ -770,4 +770,82 @@ Nígbà tí ẹ bá parí, ẹ tẹ ọfà ẹ̀yìn (òkè òsì).</string>
     <string name="scanToBuy">Ṣàyẹ̀wò láti rà</string>
     <string name="nftFilesPerm">Wọlé sí àwọn fáìlì ohun-ìní</string>
     <string name="signReservedMessage">A kọ̀ láti fọwọ́ sí i: a lè lo ìfiránṣẹ́ yìí láti wọlé sí ojúlé kan bí ẹni pé ìwọ ni</string>
+    <string name="title_activity_asset_info">Ìwífún Níní</string>
+    <string name="TpOwnAssetInfo">Àwọn ìbéèrè láti fi níní àwọn dúkìá iṣẹ́ yìí hàn?</string>
+    <string name="TpOtherAssetInfo">Àwọn ìbéèrè láti fi níní àwọn dúkìá mìíràn hàn?</string>
+    <string name="IdentityNotifDetail" formatted="false">Fún %domain nínú àkáǹtì %account</string>
+    <string name="IdentityNotifDomain" formatted="false">Fún %domain</string>
+    <string name="WalletConnectionNotifTitle">Ti sopọ̀</string>
+    <string name="WalletConnectionNotif" formatted="false">Ti sopọ̀ mọ́ %sites</string>
+    <string name="TpRegistrationNotif">Ìbéèrè Ìforúkọsílẹ̀ Iṣẹ́</string>
+    <string name="TpAddressNotif">Ìbéèrè Àdírẹ́sì</string>
+    <string name="TpShareNotif">Ìbéèrè Pínpín</string>
+    <string name="TpServiceRequestNotif">Ìbéèrè Iṣẹ́</string>
+    <string name="TpRequestRejected" formatted="false">A kọ %op</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Sọ fún mi nípa àwọn ìbéèrè tí a gbà láìfọwọ́yí</string>
+    <string name="TpPayNotifTitle" formatted="false">Ìbéèrè Ìsanwó %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">Sí %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">Oríṣi dúkìá %num</string>
+    <string name="TpDomainPublishedAssets">Àwọn Dúkìá tí Àgbègbè Náà Tẹ̀jáde</string>
+    <string name="TpNoPublishedAssets">Iṣẹ́ yìí kò tíì fi ìdarí lórí dúkìá kankan hàn.</string>
+    <string name="TpAssetAuthorityProofNotif">Ẹ̀rí Àṣẹ Dúkìá</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Ìbéèrè Ẹ̀rí Àṣẹ Dúkìá</string>
+    <string name="TpProvedAuthorities" formatted="false">A fi àṣẹ dúkìá %num hàn</string>
+    <string name="TpNoAuthoritiesToProve">Àpamọ́wọ́ yìí kò ní àṣẹ dúkìá tó bá a mu</string>
+    <string name="TpProofProvesNothing">Ẹ̀rí náà kò wúlò fún àpamọ́wọ́ yìí, tàbí àwọn àṣẹ rẹ̀ kò sí mọ́</string>
+    <string name="TpNoChallenge">Kò sí ìpèníjà láti fi hàn: kọ́kọ́ forúkọsílẹ̀ fún iṣẹ́ yìí</string>
+    <string name="ServiceConfiguration">Ìṣètò Iṣẹ́</string>
+    <string name="TpActivity">Ìṣẹ̀lẹ̀</string>
+    <string name="TpActivityDay">Ọjọ́</string>
+    <string name="TpActivityWeek">Ọ̀sẹ̀</string>
+    <string name="TpActivityMonth">Oṣù</string>
+    <string name="TpNoActivity">Kò sí</string>
+    <string name="TpToday" formatted="false">Lónìí: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Ìnáwó (%period): %cur nínú %max</string>
+    <string name="TpResetAndAccept">Tún àsìkò ṣe kí o sì Gbà</string>
+    <string name="TpRequestAutoAccepted" formatted="false">A fọwọ́ sí %op láìfọwọ́yí</string>
+    <string name="TpApproveFailed" formatted="false">Kò ṣeé ṣe láti fọwọ́ sí %op</string>
+    <string name="NotifApprove">Fọwọ́ sí</string>
+    <string name="NotifRequestWord">Ìbéèrè</string>
+    <string name="NotifAcceptedWord">A gbà á</string>
+    <string name="NotifActivityGroup">Ìṣẹ̀lẹ̀ Wally</string>
+    <string name="QuietInfoNotifications">Àwọn ìfitónilétí ìwífún aláìpariwo</string>
+    <string name="NotifUnlockToApprove">Ṣí fóònù rẹ láti fọwọ́ sí</string>
+    <string name="TpAutoPaid" formatted="false">A san %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">A fọwọ́ sí ìdúnàádúrà tí ó ná %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">A pín àkọsílẹ̀ níní dúkìá %num</string>
+    <string name="TpAutoSharedAddress">A pín àdírẹ́sì ìgbàwọlé kan</string>
+    <string name="TpAutoAcceptTx">A fọwọ́ sí ìdúnàádúrà láìfọwọ́yí</string>
+    <string name="TpAutoAcceptPayment" formatted="false">A fọwọ́ sí ìsanwó %amt láìfọwọ́yí</string>
+    <string name="SummaryAssets" formatted="false">Dúkìá %num</string>
+    <string name="SummaryOneAsset" formatted="false">Dúkìá %num</string>
+    <string name="SummaryAssetUnknown">dúkìá</string>
+    <string name="TpDeniedByServiceSettings">Àwọn ètò rẹ fún iṣẹ́ yìí kò gbà á láàyè</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally kò ṣe àtìlẹ́yìn ìbéèrè yìí (%path)</string>
+    <string name="TpEnableAutomatic">mú ṣiṣẹ́</string>
+    <string name="TpIncreaseLimit">fi kún un</string>
+    <string name="TpIgnoredRepeatRegistration">A fojú fo ìforúkọsílẹ̀ àtúnṣe</string>
+    <string name="TpWas" formatted="false">(tẹ́lẹ̀ %amt)</string>
+    <string name="TpAcceptChanges">Gba Àwọn Àyípadà</string>
+    <string name="MessageSignatureRequest">Ìbéèrè Ìbuwọ́lù Ìfiránṣẹ́</string>
+    <string name="IdRequired">Dandan</string>
+    <string name="IdOptional">Àṣàyàn</string>
+    <string name="RequestedInformation">Ìwífún tí a Béèrè</string>
+    <string name="IdProvideInfo">Pèsè Ìwífún</string>
+    <string name="IdInfoNeeded">Iṣẹ́ yìí nílò àwọn ìwífún kan tí o kò tíì pèsè</string>
+    <string name="LoginRequest">Ìbéèrè Wíwọlé</string>
+    <string name="InformationRequest">Ìbéèrè Ìwífún</string>
+    <string name="IdPhone">Fóònù</string>
+    <string name="IdBirthday">Ọjọ́ ìbí</string>
+    <string name="IdAvatar">Àwòrán àpèjúwe</string>
+    <string name="IdAttestations">Àwọn ẹ̀rí</string>
+    <string name="CommonIdentityInfo">Ìwífún Ìdánimọ̀ Gbogbogbò</string>
+    <string name="DomainIdentityInfo" formatted="false">Ìwífún Ìdánimọ̀ fún %domain</string>
+    <string name="TpEditableAmounts">Ìwọ ni o yan iye</string>
+    <string name="TpSendingAssets">A ń fi dúkìá ránṣẹ́</string>
+    <string name="TpNotEnoughFunds">Owó tó wà kò tó</string>
+    <string name="TpEnterAmountsToSend">Tẹ iye tí o fẹ́ fi ránṣẹ́ sí</string>
+    <string name="TpNotEnoughAssets" formatted="false">Kò tó! Àkáǹtì náà ní %amounts nìkan</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt ti %assetName</string>
 </resources>

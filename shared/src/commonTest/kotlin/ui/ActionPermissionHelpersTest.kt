@@ -64,6 +64,7 @@ class ActionPermissionHelpersTest
     fun afterTest()
     {
         discardWallyApp()
+        deleteMockAccountDbs()  // not a WallyUiTestBase, so its mock accounts' DBs would otherwise stay open
     }
 
     private val account: Account get() = wallyApp!!.focusedAccount.value!!
@@ -348,6 +349,67 @@ class ActionPermissionHelpersTest
         assertNull(wallet.lookupIdentityDomain("unchanged.example.com"))
     }
 
+    /** An information request from a known service starts from what the user allowed it (a required piece forced on), and what the user
+     *  shares is for this request only: the service's stored permissions are unchanged */
+    @Test
+    fun infoRequestSharingIsForThisRequestOnlyTest()
+    {
+        val stored = IdentityDomain("infoknown.example.com", IdentityDomain.COMMON_IDENTITY).apply { hdlP = true; emailP = false; realnameP = false }
+        wallet.upsertIdentityDomain(stored)
+        val sess = IdentitySession(Uri.parse("nexid://infoknown.example.com/?op=info&hdl=o&email=r&realname=m"))
+        assertFalse(sess.firstContact)
+        val d = assertNotNull(sess.idData.value)
+        assertTrue(d !== stored, "the stored permissions are not changed while the user chooses")
+        assertTrue(d.hdlP)       // allowed before
+        assertFalse(d.emailP)    // not allowed before (though recommended)
+        assertTrue(d.realnameP)  // required: on
+        d.emailP = true          // the user shares it this time
+        handleSuccessfulIdentity(sess)
+        val after = assertNotNull(wallet.lookupIdentityDomain("infoknown.example.com"))
+        assertFalse(after.emailP)
+        assertFalse(after.realnameP)
+    }
+
+    /** A request shows (and asks about) only what it asks for, not what an earlier request from the service asked for */
+    @Test
+    fun requestAsksOnlyForWhatItAsksForTest()
+    {
+        wallet.upsertIdentityDomain(IdentityDomain("earlier.example.com", IdentityDomain.COMMON_IDENTITY).apply { postalR = 'm'; postalP = true; hdlP = true })
+        val d = assertNotNull(IdentitySession(Uri.parse("nexid://earlier.example.com/?op=info&hdl=m&email=o")).idData.value)
+        assertEquals('x', d.postalR)
+        assertEquals('m', d.hdlR)
+        assertEquals('o', d.emailR)
+        assertEquals('m', assertNotNull(wallet.lookupIdentityDomain("earlier.example.com")).postalR, "the stored one is unchanged")
+    }
+
+    /** An information request from a service this account has had nothing to do with: what the user shares is remembered */
+    @Test
+    fun firstContactInfoRequestIsRememberedTest()
+    {
+        val sess = IdentitySession(Uri.parse("nexid://infonew.example.com/?op=info&postal=m&email=o"))
+        assertTrue(sess.firstContact)
+        assertFalse(sess.newDomain)
+        val d = assertNotNull(sess.idData.value)
+        assertTrue(d.postalP)
+        assertFalse(d.emailP)
+        assertNull(wallet.lookupIdentityDomain("infonew.example.com"))
+        handleSuccessfulIdentity(sess)
+        assertTrue(assertNotNull(wallet.lookupIdentityDomain("infonew.example.com")).postalP)
+    }
+
+    /** A registration from a known service starts from what the user allowed it, and stores what the user chooses */
+    @Test
+    fun reRegistrationSharingIsStoredTest()
+    {
+        wallet.upsertIdentityDomain(IdentityDomain("regknown.example.com", IdentityDomain.COMMON_IDENTITY).apply { smP = false })
+        val sess = IdentitySession(Uri.parse("nexid://regknown.example.com/?op=reg&sm=r"))
+        val d = assertNotNull(sess.idData.value)
+        assertFalse(d.smP)
+        d.smP = true
+        handleSuccessfulIdentity(sess)
+        assertTrue(assertNotNull(wallet.lookupIdentityDomain("regknown.example.com")).smP)
+    }
+
     @Test
     fun handleSuccessfulIdentityNoAutoconnectOnSignTest()
     {
@@ -553,11 +615,15 @@ class ActionPermissionHelpersTest
 
         assertTrue(HandleIdentity(Uri.parse("nexid://widen.example.com/?op=reg&email=m"), true))
 
-        // IdentitySession writes the request's perms onto the stored registration before
-        // HandleIdentity's widening check reads it back, so the check always passes and the
-        // "ask the user again" route to ScreenId.Identity is never taken for a known domain.
-        assertTrue(domain.emailP)
-        assertEquals(ScreenId.IdentityOp, nav.currentScreen.value)
+        // The registration asks for more than the user allowed, so the user is asked again (ScreenId.Identity), with the required email on
+        assertEquals(ScreenId.Identity, nav.currentScreen.value)
+        val sess = nav.curData.value as IdentitySession
+        assertTrue(assertNotNull(sess.idData.value).emailP)
+        // Nothing is stored until the user accepts it (a denied registration changes nothing) ...
+        assertFalse(assertNotNull(account.wallet.lookupIdentityDomain("widen.example.com")).emailP)
+        // ... and then, being a registration, it is remembered
+        handleSuccessfulIdentity(sess)
+        assertTrue(assertNotNull(account.wallet.lookupIdentityDomain("widen.example.com")).emailP)
     }
 
     @Test

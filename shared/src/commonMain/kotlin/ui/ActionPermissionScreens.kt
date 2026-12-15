@@ -11,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.outlined.Cancel
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Lock
@@ -21,6 +22,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +36,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import com.eygraber.uri.Uri
 import org.nexa.libnexakotlin.*
 import org.nexa.assets.*
@@ -51,6 +57,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.io.IOException
 import okio.FileNotFoundException
 import kotlin.plus
+import androidx.compose.runtime.collectAsState
 
 private val LogIt = GetLog("wally.actperm")
 
@@ -97,9 +104,19 @@ fun identityErrorReply(u: Uri, op: String?, cookie: String?, reason: String): Pa
     }
 }
 
+/** Make this domain's requirements those of the identity request [uri] only: what it does not ask for is not asked for ('x'), whatever an
+ *  earlier request asked */
+fun IdentityDomain.setRequestReqs(uri: Uri)
+{
+    attestR = 'x'; avaR = 'x'; billingR = 'x'; dobR = 'x'; emailR = 'x'; hdlR = 'x'; phoneR = 'x'; postalR = 'x'; realnameR = 'x'; smR = 'x'
+    setReqs(uri.queryMap())
+}
+
 class IdentitySession(val uri: Uri?, val whenDone: ((String, String, Boolean?)->Boolean)?= null)
 {
     var newDomain = false
+    /** An information request from a service this account has had nothing to do with: what the user shares is remembered for it */
+    var firstContact = false
     var autoHandle = true  // Automatically do the network response
     val cookie:String?
     val op:String?
@@ -146,18 +163,21 @@ class IdentitySession(val uri: Uri?, val whenDone: ((String, String, Boolean?)->
         idData.value = h?.let {
             var tmp = pill.account.value?.wallet?.lookupIdentityDomain(h)
             origIdData.value = tmp?.clone()
-            if (op == "reg")
+            // A registration or information request: what the user would share with it, for the "Requested Information" switches.  For a
+            // service this account knows, what the user allowed it before (a required piece is always on).  A registration stores the
+            // switches; an information request uses them for itself only, unless it is the first contact with the service: then it stores them.
+            if ((op == "reg") || (op == "info"))
             {
-                if (tmp == null)  // If the operation is register, I can make one
+                if (tmp == null)  // A new service: required and recommended on
                 {
                     tmp = IdentityDomain(uri, IdentityDomain.COMMON_IDENTITY)
-                    newDomain = true
+                    if (op == "reg") newDomain = true else firstContact = true
                 }
-                else // Modifications are only allowed in a re-register
+                else
                 {
-                    val permsMap = uri.queryMap().mapValues { if (it.value == "m" || it.value == "r") true else false }
-                    tmp.setPerms(permsMap)
-                    tmp.setReqs(uri.queryMap())
+                    tmp = tmp.clone()  // (the stored one is changed only if this is accepted)
+                    tmp.setRequestReqs(uri)
+                    tmp.setPerms(uri.queryMap().filterValues { it == "m" }.mapValues { true })
                 }
             }
             tmp
@@ -255,12 +275,13 @@ class IdentitySession(val uri: Uri?, val whenDone: ((String, String, Boolean?)->
 }
 
 @Composable
-fun IconLabelValueRow(icon: ImageVector, labelRes: Int, value: String){
-    IconLabelValueRow(icon, i18n(labelRes), value)
+fun IconLabelValueRow(icon: ImageVector, labelRes: Int, value: String, valueStyle: TextStyle = MaterialTheme.typography.bodyLarge){
+    IconLabelValueRow(icon, i18n(labelRes), value, valueStyle)
 }
 
 @Composable
-fun IconLabelValueRow(icon: ImageVector, label: String, value: String)
+/** [label] (static text: small and purple) and [value] (data: black, in [valueStyle], larger the more it matters) */
+fun IconLabelValueRow(icon: ImageVector, label: String, value: String, valueStyle: TextStyle = MaterialTheme.typography.bodyLarge)
 {
     Row(
       modifier = Modifier.fillMaxWidth(),
@@ -281,8 +302,62 @@ fun IconLabelValueRow(icon: ImageVector, label: String, value: String)
         Spacer(Modifier.width(24.dp))
         Text(
           text = value,
-          style = MaterialTheme.typography.bodyMedium
+          style = valueStyle,
+          color = Color.Black
         )
+    }
+}
+
+/** A heading or other static text on a request screen: small, purple, not bold (the request's own data is black, and larger) */
+@Composable
+fun PermHeading(text: String, modifier: Modifier = Modifier)
+{
+    Text(text, modifier.fillMaxWidth(), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Normal, color = wallyPurple,
+      textAlign = TextAlign.Center)
+}
+
+@Composable
+fun PermHeading(textRes: Int, modifier: Modifier = Modifier) = PermHeading(i18n(textRes), modifier)
+
+/**
+ * The "Will Not Automatically Sign Because" card: why [sess]'s request was not signed automatically, one reason a line, then [extra] (e.g.
+ * "Reset and Accept").  A reason that a change of the service's settings removes (TricklePaySession.askFixes) has a button for it on its
+ * right: "enable" (automatic payments) or "increase" (a limit, to what this request needs).  Clicking it makes the change, and the reason
+ * goes.  When every reason has gone, so does the card (with [extra]).  Nothing is shown if there are no reasons.
+ */
+@Composable
+fun TdppWhyNotAutoCard(sess: TricklePaySession, modifier: Modifier = Modifier, extra: @Composable ColumnScope.() -> Unit = {})
+{
+    var fixed by remember(sess) { mutableStateOf(setOf<String>()) }
+    val reasons = sess.askReasons.withIndex().filter { it.value !in fixed }
+    if (reasons.isEmpty()) return
+    // Its title on its top edge, as the service settings' cards
+    EdgeTitledCard(i18n(S.TpWhyNotAuto), modifier.testTag("TpWhyNotAuto")) {
+        Column(Modifier.fillMaxWidth().testTag("TpWhyNotAutoReasons")) {
+            for ((i, reason) in reasons)
+            {
+                val fix = sess.askFixes[reason]
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp).testTag("TpAskReason$i"), verticalAlignment = Alignment.CenterVertically) {
+                    Text(reason, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Color.Black)
+                    if (fix != null)
+                    {
+                        Spacer(Modifier.width(8.dp))
+                        OutlinedButton(
+                          onClick = {
+                              sess.applyAskFix(fix)
+                              fixed = fixed + reason
+                          },
+                          modifier = Modifier.height(30.dp).testTag("TpAskFix$i"),
+                          contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        ) {
+                            Text(i18n(if (fix is TdppAskFix.EnableAutomatic) S.TpEnableAutomatic else S.TpIncreaseLimit),
+                              style = MaterialTheme.typography.labelMedium, color = wallyPurple)
+                        }
+                    }
+                }
+            }
+        }
+        extra()
     }
 }
 
@@ -516,34 +591,31 @@ fun SpecialTxPermScreen(sess: TricklePaySession, unlock: UnlockViewModel)
               modifier = Modifier.fillMaxWidth(),
               horizontalAlignment = Alignment.CenterHorizontally
             ){
-                VSpacer(0.02f, 16.dp)
-                Text(
-                  modifier = Modifier.padding(start = 48.dp, end = 48.dp),
-                  text = i18n(titleRes),
-                  style = MaterialTheme.typography.headlineLarge,
-                  fontWeight = FontWeight.Bold,
-                  textAlign = TextAlign.Center
-                )
+                // Styled as the asset information request: headings and other static text small and purple, the request's own data
+                // black and larger, the more so the more it matters
+                VSpacer(0.02f, 22.dp)
+                PermHeading(i18n(titleRes), Modifier.padding(horizontal = 16.dp))
                 if (fromEntity != null)
                 {
-                    VSpacer(0.01f, 8.dp)
-                    CenteredFittedWithinSpaceText(text = fromEntity, startingFontScale = 2.0, FontWeight.Bold, fontColor = Color.Black)
+                    VSpacer(0.01f, 6.dp)
+                    CenteredFittedWithinSpaceText(text = fromEntity, startingFontScale = 1.5, FontWeight.Bold, fontColor = Color.Black)
                 }
                 if (topic != "")
                 {
-                    VSpacer(0.01f, 8.dp)
-                    CenteredFittedWithinSpaceText(text = topic, startingFontScale = 1.5, FontWeight.Medium, fontColor = Color.Black)
+                    VSpacer(0.01f, 4.dp)
+                    CenteredFittedWithinSpaceText(text = topic, startingFontScale = 1.25, FontWeight.Medium, fontColor = Color.Black)
                 }
 
                 val reason = sess.reason
                 if (reason != null)
                 {
-                    VSpacer(0.01f, 4.dp)
+                    VSpacer(0.01f, 6.dp)
                     Text(
                       text = reason,
-                      style = MaterialTheme.typography.headlineSmall,
-                      fontWeight = FontWeight.Normal,
-                      color = Color.Black
+                      modifier = Modifier.padding(horizontal = 16.dp),
+                      style = MaterialTheme.typography.bodyLarge,
+                      color = Color.Black,
+                      textAlign = TextAlign.Center
                     )
                 }
                 if (analyzing)
@@ -567,12 +639,7 @@ fun SpecialTxPermScreen(sess: TricklePaySession, unlock: UnlockViewModel)
                     Column (
                       modifier = Modifier.fillMaxWidth().wrapContentHeight().padding(16.dp,16.dp,16.dp,16.dp)
                     ) {
-                        Text(
-                          text = i18n(S.sending),
-                          modifier = Modifier.fillMaxWidth(),
-                          style = MaterialTheme.typography.headlineSmall,
-                          textAlign = TextAlign.Center
-                        )
+                        PermHeading(S.sending)
                         if (usingReserved)
                         {
                             VSpacer(0.01f, 8.dp)
@@ -605,7 +672,8 @@ fun SpecialTxPermScreen(sess: TricklePaySession, unlock: UnlockViewModel)
                                     IconLabelValueRow(
                                       icon = Icons.Default.AttachMoney,
                                       label = currencyCode,
-                                      value = acc.cryptoFormat.format(acc.fromFinestUnit(netSats))
+                                      value = acc.cryptoFormat.format(acc.fromFinestUnit(netSats)),
+                                      valueStyle = MaterialTheme.typography.titleLarge
                                     )
                                 VSpacer(0.01f, 16.dp)
                                 if (spendingTokenTypes > 0L)
@@ -642,12 +710,7 @@ fun SpecialTxPermScreen(sess: TricklePaySession, unlock: UnlockViewModel)
                         .wrapContentHeight()
                         .padding(16.dp,4.dp,16.dp,4.dp)
                     ) {
-                        Text(
-                          text = i18n(S.receiving),
-                          modifier = Modifier.fillMaxWidth(),
-                          style = MaterialTheme.typography.headlineSmall,
-                          textAlign = TextAlign.Center,
-                        )
+                        PermHeading(S.receiving)
                         VSpacer(0.01f, 8.dp)
                         Box(
                           modifier = Modifier.fillMaxWidth()
@@ -680,7 +743,8 @@ fun SpecialTxPermScreen(sess: TricklePaySession, unlock: UnlockViewModel)
                                     IconLabelValueRow(
                                       icon = Icons.Default.AttachMoney,
                                       label = currencyCode,
-                                      value = acc.cryptoFormat.format(acc.fromFinestUnit(netSats))
+                                      value = acc.cryptoFormat.format(acc.fromFinestUnit(netSats)),
+                                      valueStyle = MaterialTheme.typography.titleLarge
                                     )
                                 }
                                 VSpacer(0.01f, 16.dp)
@@ -741,6 +805,9 @@ fun SpecialTxPermScreen(sess: TricklePaySession, unlock: UnlockViewModel)
                 }
             }
 
+            // Why it was not signed automatically, with what would change that
+            if (error.isEmpty()) TdppWhyNotAutoCard(sess, Modifier.padding(horizontal = 16.dp))
+
             val tm = Modifier.padding(0.dp).fillMaxWidth().align(Alignment.CenterHorizontally)
             val ts = TextStyle(fontStyle = FontStyle.Italic, fontSize = FontScale(1.5))
             // This is redundant. It appears in the new UI send card
@@ -773,12 +840,31 @@ fun AssetInfoPermScreen(acc: Account, sess: TricklePaySession , nav: ScreenNav)
     // The list was gathered from one account when the request arrived, so the pill must not swipe off it
     LaunchedEffect(acc) { sess.pill.choices = listOf(acc) }
 
+    // An Asset Authority Proof Request asks which assets this wallet administers (holds authorities of), not which it holds
+    val authProofRequest = sess.isAuthorityProofRequest
     val alist = sess.assetInfoList?.assets
     val assetVm = remember { AssetViewModel(false) }
+    // The authority flags this wallet would prove for each group (adminMode only)
+    val authorityFlags = remember(acc, authProofRequest) {
+        val flags = mutableMapOf<GroupId, ULong>()
+        if (authProofRequest) for (sp in authoritiesToProve(provableUtxos(acc.wallet), sess.authorityProofAssets, sess.authorityProofFlags))
+        {
+            val gi = sp.priorOutScript.groupInfo(sp.amount) ?: continue
+            flags[gi.groupId] = (flags[gi.groupId] ?: 0UL) or gi.authorityFlags
+        }
+        flags
+    }
     // combine utxos of assets of the same type for display purposes, off the recomposition path
-    val numAssetsToShare = remember(alist, acc) {
+    val numAssetsToShare = remember(alist, acc, authProofRequest) {
         val amounts = mutableMapOf<GroupId, Long>()
         val infos = mutableMapOf<GroupId, AssetInfo>()
+        if (authProofRequest)
+        {
+            for (gid in authorityFlags.keys)
+                infos[gid] = acc.assets[gid]?.assetInfo ?: wallyApp!!.assetManager.assets[gid] ?: AssetInfo(gid)
+            assetVm.assets.value = infos.values.toList()
+            return@remember infos.size
+        }
         for (a in alist ?: listOf())
         {
             val prevout = txOutputFor(acc.wallet.chainSelector, BCHserialized(a.prevout.fromHex(), SerializationType.NETWORK))
@@ -817,7 +903,7 @@ fun AssetInfoPermScreen(acc: Account, sess: TricklePaySession , nav: ScreenNav)
                 CenteredFittedWithinSpaceText(fromEntity, 1.5, FontWeight.Bold, Color.Black)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                  text = i18n(S.TpAssetInfoAsk),
+                  text = i18n(if (authProofRequest) S.TpAssetAdminAsk else S.TpAssetInfoAsk),
                   style = MaterialTheme.typography.bodyMedium,
                   color = Color.Gray,
                   textAlign = TextAlign.Center
@@ -851,10 +937,20 @@ fun AssetInfoPermScreen(acc: Account, sess: TricklePaySession , nav: ScreenNav)
                     ) {
                         IconLabelValueRow(
                           icon = Icons.Outlined.Image,
-                          labelRes = S.TpAssetsYouOwn,
+                          labelRes = if (authProofRequest) S.TpAssetsYouAdminister else S.TpAssetsYouOwn,
                           value = numAssetsToShare.toString()
                         )
-                        AssetTinyTable(assetVm)
+                        if (authProofRequest)
+                        {
+                            // Each group's authorities (e.g. MINT,MELT) where the amount would be
+                            val assets = assetVm.assets.collectAsState().value
+                            Column {
+                                for (asset in assets) AssetTinyRow(asset) {
+                                    Text(GroupAuthorityFlags.toString(authorityFlags[asset.groupId] ?: 0UL), style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                        else AssetTinyTable(assetVm)
                     }
                 }
             }
@@ -882,8 +978,16 @@ fun AssetInfoPermScreen(acc: Account, sess: TricklePaySession , nav: ScreenNav)
 
               try
               {
-                  val details = sess.acceptAssetRequest()
-                  displaySuccess(S.TpAssetRequestAccepted, details)
+                  if (authProofRequest)
+                  {
+                      val n = sess.acceptAssetAuthorityProofRequest()
+                      displaySuccess(if (n > 0) i18n(S.TpProvedAuthorities) % mapOf("num" to n.toString()) else i18n(S.TpNoAuthoritiesToProve))
+                  }
+                  else
+                  {
+                      val details = sess.acceptAssetRequest()
+                      displaySuccess(S.TpAssetRequestAccepted, details)
+                  }
               }
               catch (e: LibNexaExceptionI)
               {
@@ -897,7 +1001,7 @@ fun AssetInfoPermScreen(acc: Account, sess: TricklePaySession , nav: ScreenNav)
               nav.back()
           },
           deny = {
-              sess.rejectAssetRequest()
+              if (authProofRequest) sess.rejectAssetAuthorityProofRequest() else sess.rejectAssetRequest()
               nav.back()
               displayNotice(S.TpAssetRequestDenied)
           }
@@ -1101,7 +1205,14 @@ fun handleSuccessfulIdentity(sess: IdentitySession)
     {
         val saveDomain = sess.idData
         saveDomain.value?.let {
-            if (it.changed || sess.newDomain)
+            // A registration stores what the user shares; an information request only if it was the first contact with the service
+            val store = when (sess.op)
+            {
+                "reg" -> true
+                "info" -> sess.firstContact
+                else -> it.changed || sess.newDomain
+            }
+            if (store)
             {
                 wallet.upsertIdentityDomain(it)
                 wallet.save(true)
@@ -1121,7 +1232,7 @@ fun handleSuccessfulIdentity(sess: IdentitySession)
                 if (host != null)
                 {
                     wallyApp?.accessHandler?.let {
-                        if (it.activeTo(host) == null)  // only start long polling if its not already started
+                        if (it.activeTo(host, sess.cookie) == null)  // only start long polling if this session is not already connected
                             it.startLongPolling(sess.walletConnectProtocol, host, sess.cookie)
                     }
                 }
@@ -1292,6 +1403,9 @@ fun IdentityPermScreen(sess: IdentitySession, nav: ScreenNav)
             }
         }
 
+        // What a registration or information request would share: the user may change it
+        if ((op == "info") || (op == "reg")) sess.idData.collectAsState().value?.let { RequestedInfoCard(it, Modifier.padding(horizontal = 12.dp)) }
+
         if (error != "")
         {
             SectionText(S.CannotCompleteTransaction)
@@ -1305,7 +1419,7 @@ fun IdentityPermScreen(sess: IdentitySession, nav: ScreenNav)
             val aa = sess.associatedAccounts
             if (aa != null && aa.isNotEmpty())
             {
-                CenteredFittedText(i18n(S.ServiceAssociatedWith))
+                CenteredFittedText(i18n(S.ServiceAssociatedWith), modifier = Modifier.fillMaxWidth())
                 CenteredText(aa.joinToString(", ") { it.name })
             }
         }
@@ -1411,7 +1525,7 @@ fun onProvideIdentity(sess: IdentitySession): Boolean?
                     {
                         val hostAndPort = tmpHost + portStr
                         wallyApp?.accessHandler?.let {
-                            if (it.activeTo(hostAndPort) == null)  // only start long polling if its not already started
+                            if (it.activeTo(hostAndPort, sess.cookie) == null)  // only start long polling if this session is not already connected
                                 it.startLongPolling(sess.walletConnectProtocol, hostAndPort, sess.cookie)
                         }
                     }
@@ -1463,7 +1577,8 @@ fun onProvideIdentity(sess: IdentitySession): Boolean?
                     params["sig"] = sigStr.jsonString()
                     params["cookie"] = cookie.toString().jsonString()
 
-                    val identityInfo = wallet.lookupIdentityInfo(address)
+                    // (the information this service is given: a unique identity's own, else the common identity's)
+                    val identityInfo = identityInfoFor(act, idData)
 
                     // Supply additional requested data
                     if (idData != null)
@@ -1481,7 +1596,7 @@ fun onProvideIdentity(sess: IdentitySession): Boolean?
                                     val info = identityInfo?.getString(i, null)
                                     if (info == null || info == "")  // missing some info that is needed
                                     {
-                                        nav.go(ScreenId.IdentityEdit)
+                                        nav.go(ScreenId.IdentityEdit, data = identityEditTarget(sess))  // (it shows what this request asks for)
                                         return null
                                     }
                                     else
@@ -1610,6 +1725,46 @@ fun onProvideIdentity(sess: IdentitySession): Boolean?
 }
 
 
+/** The quantities of one output of an editable "/sendto" request ([index] is its position in the request), entered as on the send screen */
+@Composable
+/** [showAddress]: show where this line pays (when the request pays several places), in full, in a font small enough to fit */
+fun SendToLineEditor(acc: Account, line: SendToLine, index: Int, showAddress: Boolean)
+{
+    // No hint of a quantity the request does not suggest (0)
+    var nativeText by remember(line) { mutableStateOf(line.native.value.let { if (it > 0) acc.fromFinestUnit(it).toPlainString() else "" }) }
+    Spacer(Modifier.height(8.dp))
+    if (showAddress)
+    {
+        // The destination without the asset it carries (the asset is shown below)
+        val addr = line.destination.address?.toString() ?: line.address.toString()
+        BasicText(addr, Modifier.fillMaxWidth().testTag("SendToAddress$index"), maxLines = 1, softWrap = false,
+          autoSize = TextAutoSize.StepBased(4.sp, 14.sp, 0.5.sp))
+    }
+    // The dust that carries an asset is negligible: not shown, not editable
+    if (!line.nativeIsDust) WallyNumericInputFieldBalance(
+      mod = Modifier.testTag("SendToNative$index"),
+      amount = nativeText,
+      label = i18n(S.amountPlain) + " (" + acc.currencyCode + ")",
+      placeholder = i18n(S.enterNEXAmount),
+    ) {
+        val txt = if (it == "all") (acc.balance?.toPlainString() ?: "0") else it.replace(",", "")
+        nativeText = txt
+        line.native.value = try { if (txt.isEmpty()) 0L else acc.toFinestUnit(BigDecimal.parseString(txt, 10)) } catch (e: Exception) { 0L }
+    }
+    val gid = line.groupId ?: return
+    val ai = wallyApp?.assetManager?.track(gid) ?: return
+    // As the special transaction screen shows an asset, with its quantity in a small edit box.  No hint of a quantity not suggested (0).
+    var qtyText by remember(line) { mutableStateOf(line.tokens.value.let { if (it > 0) ai.tokenDecimalFromFinestUnit(it).toPlainString() else "" }) }
+    Box(Modifier.padding(top = 4.dp).testTag("SendToAsset$index")) {
+        AssetTinyRow(ai) {
+            InsetNumberField(qtyText, ai.tokenInfo?.genesisInfo?.decimal_places ?: 0, Modifier.testTag("SendToAssetQty$index")) {
+                qtyText = it
+                line.tokens.value = try { if (it.isEmpty() || it == ".") 0L else ai.tokenDecimalToFinestUnit(ai.tokenDecimalFromString(it)) } catch (e: Exception) { 0L }
+            }
+        }
+    }
+}
+
 @Composable
 fun SendToPermScreen(sess: TricklePaySession , nav: ScreenNav)
 {
@@ -1632,60 +1787,128 @@ fun SendToPermScreen(sess: TricklePaySession , nav: ScreenNav)
         else ":" + it
     }
 
-    var total = 0L
-    for (it in sa)
-        total += it.second
+    val limitsExceeded = sess.exceededPeriods.isNotEmpty()
 
-    val ars = sess.askReasons
-    val askReasons = if (ars.isNotEmpty()) ars.joinToString("\n") else ""
+    /** Pay it (Accept, or Reset and Accept) */
+    fun accept()
+    {
+        try
+        {
+            sess.acceptSendToRequest()
+            displaySuccess(S.TpSendRequestAccepted)
+        }
+        catch(e:WalletNotEnoughBalanceException)
+        {
+            displayError(S.insufficentBalance)
+        }
+        catch(e:WalletNotEnoughTokenBalanceException)
+        {
+            displayError(S.insufficentTokenBalance)
+        }
+        catch(e:WalletException)
+        {
+            displayUnexpectedException(e)
+        }
+        nav.back()
+    }
 
     val domainAndTopic = u.authority + tpc
 
-    Column(Modifier.padding(8.dp, 2.dp).testTag("ActionPermissionScreensColumn")) {
+    val editable = sess.sendToEditable
+    val lines = sess.sendToLines
+    // Recompose (and recheck what can be sent) as the user edits the quantities
+    for (l in lines) { l.native.collectAsState().value; l.tokens.collectAsState().value }
+    val shortfalls = sess.sendToShortfalls(acc)
+    // Why accept is disabled, shown just above it
+    val blocked: String? = when
+    {
+        editable && !sess.sendToSendsAnything() -> i18n(S.TpEnterAmountsToSend)
+        shortfalls.isNotEmpty() -> i18n(S.TpNotEnoughAssets) % mapOf("amounts" to shortfalls.joinToString(", ") { (gid, held) ->
+            val ai = wallyApp?.assetManager?.track(gid)
+            val name = ai?.nft?.title?.takeIf { it.isNotEmpty() } ?: ai?.name ?: ai?.ticker ?: gid.toString()
+            i18n(S.TpAssetAmountOf) % mapOf("amt" to (ai?.tokenDecimalFromFinestUnit(held)?.toPlainString() ?: held.toString()), "assetName" to name)
+        })
+        else -> null
+    }
+
+    // Styled as the asset information request: headings and other static text small and purple, the request's own data black and
+    // larger, the more so the more it matters (who asks, then what it spends)
+    Column(Modifier.fillMaxSize().testTag("ActionPermissionScreensColumn")) {
         Spacer(Modifier.height(16.dp))
         sess.pill.draw(false)
-        Spacer(Modifier.height(8.dp))
-        CenteredSectionText(S.TpSendToTitle)
-        Text(domainAndTopic)
-        CenteredSectionText(S.TpInAccount)
-        Text(acc.nameAndChain)
-        CenteredSectionText(S.TpSpends)
-        Text(acc.cryptoFormat.format(acc.fromFinestUnit(total)) + " " + acc.currencyCode)
-        Text(sess.reason ?: "")
-        CenteredSectionText(S.TpWhyNotAuto)
-        Text(askReasons)
 
-        Spacer(Modifier.height(10.dp))
+        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                PermHeading(S.TpSendToTitle)
+                Spacer(Modifier.height(6.dp))
+                CenteredFittedWithinSpaceText(domainAndTopic, 1.5, FontWeight.Bold, Color.Black)
+                sess.reason?.takeIf { it.isNotBlank() }?.let {
+                    Spacer(Modifier.height(6.dp))
+                    Text(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyLarge, color = Color.Black, textAlign = TextAlign.Center)
+                }
+            }
+
+            PermHeading(S.TpSpends)
+            Spacer(Modifier.height(4.dp))
+            if (!editable)
+            {
+                // Not counting the dust that carries assets, which is negligible
+                val native = sess.sendToNative()
+                if (native > 0) Text(acc.cryptoFormat.format(acc.fromFinestUnit(native)) + " " + acc.currencyCode,
+                  Modifier.fillMaxWidth().testTag("SendToNativeTotal"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium,
+                  color = Color.Black, textAlign = TextAlign.Center)
+                // An address can carry tokens: show every asset the request sends, and how many
+                if (sess.sendToAssets.amounts.collectAsState().value.isNotEmpty())
+                {
+                    Box(Modifier.fillMaxWidth().testTag("SendToAssets")) { AssetTinyTable(sess.sendToAssets) }
+                }
+            }
+            else
+            {
+                // The user chooses every quantity, with the send screen's entry fields.  0 (or empty) sends none of it.
+                val showAddresses = sess.sendToHasSeveralDestinations()
+                for ((i, line) in lines.withIndex()) SendToLineEditor(acc, line, i, showAddresses)
+            }
+
+            Spacer(Modifier.height(16.dp))
+            PermHeading(S.TpInAccount)
+            Spacer(Modifier.height(4.dp))
+            Text(acc.nameAndChain, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium, color = Color.Black, textAlign = TextAlign.Center)
+
+            Spacer(Modifier.height(10.dp))
+            TdppWhyNotAutoCard(sess) {
+                // Reset and Accept: restart the tallies of the periods whose limits this payment exceeds (not the others), just after now, so
+                // this payment (dated when it is sent) is the last of the old periods and is not counted in the new ones; then pay it
+                if (limitsExceeded)
+                {
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                      onClick = {
+                          sess.resetExceededPeriods(TDPP_RESET_DELAY_SECONDS)
+                          accept()
+                      },
+                      enabled = blocked == null,
+                      modifier = Modifier.align(Alignment.CenterHorizontally).testTag("TpResetAndAccept"),
+                      colors = ButtonDefaults.buttonColors(containerColor = wallyPurple, contentColor = Color.White)
+                    ) {
+                        Icon(imageVector = Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(i18n(S.TpResetAndAccept))
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+
         WallyDivider()
         Spacer(Modifier.height(5.dp))
-
-        Spacer(Modifier.width(1.dp).weight(1f))  // push buttons to the bottom
-
-        ButtonRowAcceptDeny({
-            try
-            {
-                sess.acceptSendToRequest()
-                displaySuccess(S.TpSendRequestAccepted)
-            }
-            catch(e:WalletNotEnoughBalanceException)
-            {
-                displayError(S.insufficentBalance)
-            }
-            catch(e:WalletNotEnoughTokenBalanceException)
-            {
-                displayError(S.insufficentTokenBalance)
-            }
-            catch(e:WalletException)
-            {
-                displayUnexpectedException(e)
-            }
-            nav.back()
-        }, {
+        if (blocked != null) Text(blocked, Modifier.fillMaxWidth().testTag("SendToBlocked"), color = Color.Red, textAlign = TextAlign.Center)
+        ButtonRowAcceptDeny(accept = { accept() }, deny = {
             sess.rejectSendToRequest()
             nav.back()
             displayNotice(S.TpSendRequestDenied)
         },
-          acceptText = S.accept, denyText = S.deny,
+          acceptText = S.accept, denyText = S.deny, acceptEnabled = blocked == null, showDisabledAccept = true,
           modifier = Modifier.align(Alignment.CenterHorizontally).fillMaxWidth().background(Color.White)
         )
     }
@@ -1720,6 +1943,75 @@ fun getSecretAndAddress(wallet: Wallet, host: String?, path: String?): Pair<Secr
     val address = identityDest.address ?: throw IdentityException("Wallet failed to provide an identity with an address", "bad wallet", ErrorSeverity.Severe)
     return Pair(secret, address)
 }
+
+/**
+ * Where the identity information [act] gives the service [domain] is kept: with a unique identity, the service's own (kept under the
+ * identity for the service's domain, whatever the path of its requests); else (or if [domain] is null) the common identity's.
+ */
+fun identityInfoAddress(act: Account, domain: IdentityDomain?): PayAddress? =
+  if (domain?.useIdentity == IdentityDomain.IDENTITY_BY_HASH) identityInfoAddress(act, domain.domain) else identityInfoAddress(act, null as String?)
+
+/** Where the identity information for the service [domainName] is kept (its unique identity's), or the common identity's if it is null */
+fun identityInfoAddress(act: Account, domainName: String?): PayAddress? =
+  act.wallet.destinationFor(domainName ?: Bip44Wallet.COMMON_IDENTITY_SEED).address
+
+/** The identity information [act] gives the service [domain] (see [identityInfoAddress]); null if there is none */
+fun identityInfoFor(act: Account, domain: IdentityDomain?): IdentityInfo? = identityInfoAddress(act, domain)?.let { act.wallet.lookupIdentityInfo(it) }
+
+/** What the identity editor ([ScreenId.IdentityEdit]) edits: the identity information for the service [domain] (its unique identity's), or
+ *  the common identity's if null; [request]: the identity request that it is for, if any (to show what that asks for) */
+data class IdentityEditTarget(val domain: String?, val request: Uri? = null)
+
+/** What the identity editor edits for the identity request [sess]: the information its service is given */
+fun identityEditTarget(sess: IdentitySession): IdentityEditTarget =
+  IdentityEditTarget(sess.idData.value?.takeIf { it.useIdentity == IdentityDomain.IDENTITY_BY_HASH }?.domain, sess.uri)
+
+/** The name of the identity information [k] (one of [nexidParams]), as the user knows it */
+fun identityFieldName(k: String): String = when (k)
+{
+    "hdl" -> i18n(S.UsernameOrAliasText)
+    "email" -> i18n(S.EmailText)
+    "realname" -> i18n(S.NameText)
+    "postal" -> i18n(S.PostalAddressText)
+    "billing" -> i18n(S.BillingAddressText)
+    "sm" -> i18n(S.SocialMediaText)
+    "ph" -> i18n(S.IdPhone)
+    "dob" -> i18n(S.IdBirthday)
+    "ava" -> i18n(S.IdAvatar)
+    "attest" -> i18n(S.IdAttestations)
+    else -> k
+}
+
+/** One piece of identity information an identity request asks for: [key] (of [nexidParams]), whether it would be [given] (the user allowed
+ *  it), and the user's [value] of it (null if they have none) */
+data class IdentityFieldAsk(val key: String, val required: Boolean, val given: Boolean, val value: String?)
+
+/**
+ * The information the identity request [uri] asks for (of [nexidParams]), whether each would be given: [domain]'s permissions (what the
+ * user allowed this service; nothing if [domain] is null, i.e. the service is not registered), and [act]'s identity's value of each.
+ * This is what onProvideIdentity sends.
+ */
+fun identityFieldsAsked(uri: Uri, act: Account, domain: IdentityDomain?): List<IdentityFieldAsk>
+{
+    val asked = uri.queryMap()
+    val perms = mutableMapOf<String, Boolean>()
+    domain?.getPerms(perms)
+    val info = identityInfoFor(act, domain)
+    val noDob = kotlinx.datetime.LocalDate(0, 1, 1).toString()  // (the birthday of one who has not given one)
+    return nexidParams.mapNotNull { k ->
+        val req = asked[k] ?: return@mapNotNull null
+        if ((req != "m") && (req != "r") && (req != "o")) return@mapNotNull null
+        val v = info?.getString(k, null)?.takeIf { it.isNotEmpty() && !((k == "dob") && (it == noDob)) }
+        IdentityFieldAsk(k, req == "m", (domain != null) && (perms[k] == true), v)
+    }
+}
+
+/**
+ * The information the identity request [uri] asks for that would be given (see [identityFieldsAsked]) but that [act]'s identity does
+ * not have: the request cannot be completed until the user fills it in.
+ */
+fun identityInfoMissing(uri: Uri, act: Account, domain: IdentityDomain?): List<String> =
+  identityFieldsAsked(uri, act, domain).filter { it.given && (it.value == null) }.map { it.key }
 
 fun HandleIdentity(uri: Uri, autoHandle: Boolean, then: ((String, String,Boolean?)->Boolean)?= null): Boolean
 {
@@ -1761,7 +2053,10 @@ fun HandleIdentity(uri: Uri, autoHandle: Boolean, then: ((String, String,Boolean
 
         if (tryActs.isEmpty())
         {
+            // An unknown service: say so, in a notification too (if Wally is in the background, nothing else would tell the user)
             displayError(S.UnknownDomainRegisterFirst)
+            try { notify(i18n(S.UnknownDomainRegisterFirst), h, true, replace = false, informational = true) }
+            catch (e: Exception) { LogIt.info(sourceLoc() + ": cannot notify the user of a login to an unknown service: $e") }
             return false
         }
         // candidates and associated are the same for login
@@ -1823,7 +2118,7 @@ fun HandleIdentity(uri: Uri, autoHandle: Boolean, then: ((String, String,Boolean
                 {
                     // make a copy of the current info, apply the new reqs to the copy
                     val d = domain.clone()
-                    d.setReqs(uri.queryMap())
+                    d.setRequestReqs(uri)
                     // If the new requests are NOT the same or a narrowing of the perms given, then I need to ask for perms.
                     if (!d.permsWithinReqs())
                     {
@@ -1864,8 +2159,70 @@ fun HandleIdentity(uri: Uri, autoHandle: Boolean, then: ((String, String,Boolean
         sess.associatedAccounts = null
     }
     LogIt.info(sourceLoc() +": Launch identity operation")
-    if (useOp) nav.go(ScreenId.IdentityOp, data = sess)
-    else nav.go(ScreenId.Identity, data = sess)
+    // Its notification's Approve checkmark does what the screen's Yes does: logs in, registers, or signs.  Not if the account must be
+    // unlocked first: then the user opens Wally.
+    val idOp = uri.getQueryParameter("op")?.lowercase() ?: ""
+    val idAccount = sess.pill.account.value ?: sess.candidateAccounts?.firstOrNull()
+    // What a signing request asks to sign, exactly as its screen reads it (text, else hex), and that as bytes (null if it is not valid)
+    val signQueries = if (idOp == "sign") uri.queryMap() else mapOf()
+    val signText = signQueries["sign"]?.urlDecode()
+    val signHex = signQueries["signhex"]
+    val signMsg = signText?.toByteArray() ?: signHex?.let { runCatching { it.fromHex() }.getOrNull() }
+    // Can it be done without asking?  Not if the request needs information about the user that this account's identity does not have:
+    // then the user opens Wally (to fill it in)
+    // (only registering and information requests send information)
+    val asks = if ((idAccount != null) && ((idOp == "reg") || (idOp == "info"))) identityFieldsAsked(uri, idAccount, sess.idData.value) else listOf()
+    val infoMissing = asks.any { it.given && (it.value == null) }
+    // An information request is approved from its notification only if it gives everything it asks for, all of which the user has
+    // already allowed this service (and has): otherwise the user must see what it would, and would not, share
+    val infoNotAllowed = (idOp == "info") && (sess.firstContact || asks.any { !it.given })
+    val approve: (() -> Boolean)? = if ((idAccount == null) || idAccount.locked || infoMissing || infoNotAllowed || ((idOp == "sign") && (signMsg == null))) null else ({
+        if (sess.pill.account.value == null) sess.pill.account.value = idAccount
+        if (idOp == "sign")
+        {
+            // With the address the request names, if this account has it (else the identity's own, as the screen does).  The handler
+            // refuses an unsupported signature algorithm and a message that could be another site's login challenge.
+            val dest = signQueries["addr"]?.let { a -> runCatching { idAccount.wallet.walletDestination(PayAddress(a)) }.getOrNull() }
+            AcceptIdentityPermHandler(idOp, sess, signMsg, dest, nav)  // (it leaves the screen)
+        }
+        else AcceptIdentityPermHandler(idOp, sess, null, null, nav)
+        true
+    })
+    // Its notification's second line: who asks, and with which account, e.g. "For example.com in account Main"; for signing, then what
+    // is to be signed, so that it can be read before it is approved
+    // is to be signed, so that it can be read before it is approved; for an information request, what it would share
+    // (just the list, e.g. "Full Name, Postal Address"; nothing if it shares nothing)
+    val shareDetail = if (idOp != "info") "" else
+        asks.filter { it.given }.map { identityFieldName(it.key) }.takeIf { it.isNotEmpty() }?.let { "\n" + it.joinToString(", ") } ?: ""
+    val idDetail = (if (idAccount != null) i18n(S.IdentityNotifDetail) % mapOf("domain" to (uri.host ?: ""), "account" to idAccount.name)
+                   else i18n(S.IdentityNotifDomain) % mapOf("domain" to (uri.host ?: ""))) +
+      ((signText ?: signHex)?.let { "\n" + it } ?: "") + shareDetail
+    val opTitle = when (idOp)
+    {
+        "sign" -> S.MessageSignatureRequest
+        "login" -> S.LoginRequest
+        "info" -> S.InformationRequest
+        else -> null  // (registration: "Identity/Login Request")
+    }
+    if (useOp) nav.go(ScreenId.IdentityOp, data = sess, notifyApprove = approve, notifyContent = idDetail, notifyTitle = opTitle)
+    else
+    {
+        // A registration that must ask (a new one, or one asking for more than was given): it has a notification too (when Wally is in the
+        // background), whose Approve checkmark registers as the screen's Yes does when nothing is changed on it: with what the request
+        // asks for, then leaving the screen.  Not if the account must be unlocked first: then the user opens Wally.
+        val regApprove: (() -> Boolean)? = if ((idAccount == null) || idAccount.locked || infoMissing) null else ({
+            if (sess.pill.account.value == null) sess.pill.account.value = idAccount
+            enableNavMenuItem(ScreenId.Identity)
+            sess.idData.value?.let { sess.idData.value = it.clone() }
+            laterJob {
+                val success = onProvideIdentity(sess)
+                if (success == true) handleSuccessfulIdentity(sess)
+                if (success != null) nav.back()
+            }
+            true
+        })
+        nav.go(ScreenId.Identity, data = sess, notifyTitle = S.IdentityNotif, notifyContent = idDetail, notifyApprove = regApprove)
+    }
     /*
     if (useOp) wallyApp?.later {
         LogIt.info(sourceLoc() +": send screen change")

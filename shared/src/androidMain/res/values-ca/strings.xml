@@ -511,6 +511,8 @@
     <string name="TpAssetInfoNotXfer">Acceptar aquesta sol·licitud només dona al servei informació sobre la vostra propietat. No autoritza cap transferència.</string>
     <string name="TpAssetInfoAsk">vol veure quins actius tens</string>
     <string name="TpAssetsYouOwn">Actius que tens</string>
+    <string name="TpAssetAdminAsk">vol veure quins actius administres</string>
+    <string name="TpAssetsYouAdminister">Actius que administres</string>
     <string name="ForAFeeOf" formatted="false">inclosa una comissió de %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">i intercanvi de tokens (enviant %tokSnd, rebent %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">Es revelen %tokReveal tipus de tokens (enviats a vós mateix per demostrar-ne la propietat).</string>
@@ -767,4 +769,82 @@ Gràcies i gaudiu de la vostra cartera nova!</string>
     <string name="tlvPublicOnChain">L\'alçada de desbloqueig i l\'import són públics a la cadena des del moment en què es va finançar aquesta caixa forta — qualsevol persona amb l\'adreça els pot llegir.</string>
     <string name="nftFilesPerm">Accedeix als fitxers dels actius</string>
     <string name="signReservedMessage">S\'ha refusat signar: aquest missatge es podria fer servir per iniciar sessió en un lloc com si fossis tu</string>
+    <string name="title_activity_asset_info">Informació de propietat</string>
+    <string name="TpOwnAssetInfo">Sol·licituds per mostrar la propietat dels actius d\'aquest servei?</string>
+    <string name="TpOtherAssetInfo">Sol·licituds per mostrar la propietat d\'altres actius?</string>
+    <string name="IdentityNotifDetail" formatted="false">Per a %domain al compte %account</string>
+    <string name="IdentityNotifDomain" formatted="false">Per a %domain</string>
+    <string name="WalletConnectionNotifTitle">Connectat</string>
+    <string name="WalletConnectionNotif" formatted="false">Connectat a %sites</string>
+    <string name="TpRegistrationNotif">Sol·licitud de registre de servei</string>
+    <string name="TpAddressNotif">Sol·licitud d\'adreça</string>
+    <string name="TpShareNotif">Sol·licitud de compartició</string>
+    <string name="TpServiceRequestNotif">Sol·licitud de servei</string>
+    <string name="TpRequestRejected" formatted="false">%op rebutjada</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Notifica les sol·licituds acceptades automàticament</string>
+    <string name="TpPayNotifTitle" formatted="false">Sol·licitud de pagament de %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">A %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">%num tipus d\'actius</string>
+    <string name="TpDomainPublishedAssets">Actius publicats pel domini</string>
+    <string name="TpNoPublishedAssets">Aquest servei no ha demostrat el control de cap actiu.</string>
+    <string name="TpAssetAuthorityProofNotif">Prova d\'autoritat sobre actius</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Sol·licitud de prova d\'autoritat sobre actius</string>
+    <string name="TpProvedAuthorities" formatted="false">%num autoritats sobre actius demostrades</string>
+    <string name="TpNoAuthoritiesToProve">Aquest moneder no té cap autoritat sobre actius coincident</string>
+    <string name="TpProofProvesNothing">La prova no és vàlida per a aquest moneder, o les seves autoritats ja no existeixen</string>
+    <string name="TpNoChallenge">No hi ha cap repte per demostrar: registreu primer aquest servei</string>
+    <string name="ServiceConfiguration">Configuració del servei</string>
+    <string name="TpActivity">Activitat</string>
+    <string name="TpActivityDay">Dia</string>
+    <string name="TpActivityWeek">Setmana</string>
+    <string name="TpActivityMonth">Mes</string>
+    <string name="TpNoActivity">Cap</string>
+    <string name="TpToday" formatted="false">Avui: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Despesa (%period): %cur de %max</string>
+    <string name="TpResetAndAccept">Reinicia el període i accepta</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op aprovada automàticament</string>
+    <string name="TpApproveFailed" formatted="false">No s\'ha pogut aprovar %op</string>
+    <string name="NotifApprove">Aprova</string>
+    <string name="NotifRequestWord">Sol·licitud</string>
+    <string name="NotifAcceptedWord">Acceptada</string>
+    <string name="NotifActivityGroup">Activitat de Wally</string>
+    <string name="QuietInfoNotifications">Notificacions informatives silencioses</string>
+    <string name="NotifUnlockToApprove">Desbloquegeu el telèfon per aprovar</string>
+    <string name="TpAutoPaid" formatted="false">Pagat %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">S\'ha signat una transacció que gasta %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">S\'han compartit registres de propietat de %num actius</string>
+    <string name="TpAutoSharedAddress">S\'ha compartit una adreça de recepció</string>
+    <string name="TpAutoAcceptTx">Transacció aprovada automàticament</string>
+    <string name="TpAutoAcceptPayment" formatted="false">Pagament de %amt aprovat automàticament</string>
+    <string name="SummaryAssets" formatted="false">%num actius</string>
+    <string name="SummaryOneAsset" formatted="false">%num actiu</string>
+    <string name="SummaryAssetUnknown">actiu</string>
+    <string name="TpDeniedByServiceSettings">La vostra configuració per a aquest servei no ho permet</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally no admet aquesta sol·licitud (%path)</string>
+    <string name="TpEnableAutomatic">activa</string>
+    <string name="TpIncreaseLimit">augmenta</string>
+    <string name="TpIgnoredRepeatRegistration">Registre repetit ignorat</string>
+    <string name="TpWas" formatted="false">(abans %amt)</string>
+    <string name="TpAcceptChanges">Accepta els canvis</string>
+    <string name="MessageSignatureRequest">Sol·licitud de signatura de missatge</string>
+    <string name="IdRequired">Obligatori</string>
+    <string name="IdOptional">Opcional</string>
+    <string name="RequestedInformation">Informació sol·licitada</string>
+    <string name="IdProvideInfo">Proporciona informació</string>
+    <string name="IdInfoNeeded">Aquest servei requereix informació que encara no heu proporcionat</string>
+    <string name="LoginRequest">Sol·licitud d\'inici de sessió</string>
+    <string name="InformationRequest">Sol·licitud d\'informació</string>
+    <string name="IdPhone">Telèfon</string>
+    <string name="IdBirthday">Data de naixement</string>
+    <string name="IdAvatar">Avatar</string>
+    <string name="IdAttestations">Certificacions</string>
+    <string name="CommonIdentityInfo">Informació de la identitat comuna</string>
+    <string name="DomainIdentityInfo" formatted="false">Informació d\'identitat per a %domain</string>
+    <string name="TpEditableAmounts">Vós trieu els imports</string>
+    <string name="TpSendingAssets">S\'estan enviant actius</string>
+    <string name="TpNotEnoughFunds">No hi ha prou fons disponibles</string>
+    <string name="TpEnterAmountsToSend">Introduïu els imports a enviar</string>
+    <string name="TpNotEnoughAssets" formatted="false">No n\'hi ha prou! El compte només conté %amounts</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt de %assetName</string>
 </resources>

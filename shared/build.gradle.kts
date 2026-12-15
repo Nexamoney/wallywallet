@@ -10,6 +10,12 @@ import java.time.format.DateTimeFormatter
 // Wally Wallet version: see wallyApp in gradle/libs.versions.toml
 val versionNumber = libs.versions.wallyApp.get()
 
+// Android SDK levels in gradle/libs.versions.toml may use dotted notation: "37.2" is API 37, minor API level 2.
+fun androidSdkLevel(v: String): Pair<Int, Int> = v.trim().split(".").let { it[0].toInt() to (it.getOrNull(1)?.toInt() ?: 0) }
+val androidTargetSdkLevel = androidSdkLevel(libs.versions.androidTargetSdk.get())
+// compileSdk must be at least targetSdk; minor API levels only exist on compileSdk, so a dotted targetSdk raises it to that minor
+val androidCompileSdkLevel = listOf(androidSdkLevel(libs.versions.androidSdk.get()), androidTargetSdkLevel).maxWith(compareBy({ it.first }, { it.second }))
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
@@ -130,7 +136,9 @@ kotlin {
     {
         android {
             namespace = "info.bitcoinunlimited.www.wally"
-            compileSdk = libs.versions.androidSdk.get().toInt()
+            compileSdk {
+                version = androidCompileSdkLevel.let { (major, minor) -> if (minor > 0) release(major) { minorApiLevel = minor } else release(major) }
+            }
             minSdk = libs.versions.androidMinSdk.get().toInt()
 
             androidResources.enable = true
@@ -159,7 +167,7 @@ kotlin {
                 managedDevices {
                     localDevices.create("pixel5") {
                         device = "Pixel 5"
-                        apiLevel = libs.versions.androidTargetSdk.get().toInt()
+                        apiLevel = androidTargetSdkLevel.first  // managed devices take a whole API level
                         systemImageSource = "aosp"
                     }
                 }
@@ -376,6 +384,10 @@ kotlin {
                 // SVG rendering
                 implementation(libs.jsvg)
 
+                // The loading animation (Skottie, split out of skiko); with its native library for every desktop platform, as above
+                implementation(libs.skiko.skottie)
+                implementation(libs.skiko.skottie.awt.runtime.all)
+
                 // https://mvnrepository.com/artifact/org.openjfx/javafx-media
                 //implementation("org.openjfx:javafx-media:17.0.10")
                 //implementation("org.openjfx:javafx-graphics:17.0.10")
@@ -503,6 +515,8 @@ kotlin {
             val iosMain by getting {
                 dependencies {
                     implementation(libs.ktor.client.darwin)
+                    // The loading animation (Skottie, split out of skiko)
+                    implementation(libs.skiko.skottie)
                 }
             }
 
@@ -773,13 +787,27 @@ fun readStringsXml(f: File): Map<String, String> {
     }
 }
 
-/** Writes one locale pack; returns how many keys had to fall back to English. */
-fun writeBin(outDir: File, langCode: String, keys: List<String>, xlat: Map<String, String>, fallback: Map<String, String>): Int {
+/** The keys of [f] that are not translated: those marked translatable="false" (every locale shares them), and asset_statements, the
+ *  App Links JSON that Android reads verbatim (as contrib/ci/check-i18n.py counts them) */
+fun untranslatableKeys(f: File): Set<String> {
+    val nodes = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(f).getElementsByTagName("string")
+    return buildSet {
+        add("asset_statements")
+        for (i in 0 until nodes.length) {
+            val a = nodes.item(i).attributes
+            if (a.getNamedItem("translatable")?.textContent == "false") add(a.getNamedItem("name").textContent)
+        }
+    }
+}
+
+/** Writes one locale pack; returns how many keys that should be translated ([untranslatable] are not) had to fall back to English. */
+fun writeBin(outDir: File, langCode: String, keys: List<String>, xlat: Map<String, String>, fallback: Map<String, String>,
+  untranslatable: Set<String> = emptySet()): Int {
     var missing = 0
     outDir.resolve("strings_$langCode.bin").outputStream().use { out ->
         for (key in keys) {
             val v = xlat[key]
-                ?: fallback[key].also { missing++ }
+                ?: fallback[key].also { if (key !in untranslatable) missing++ }
                 ?: error("[i18n] '$key' is missing from values/strings.xml")
             out.write(v.toByteArray())
             out.write(0)
@@ -822,11 +850,12 @@ val generateI18nFiles = tasks.register("generateI18nFiles") {
         writeBin(rawOut, "en", keys, base, base)
         writeBin(resOut, "en", keys, base, base)
 
+        val untranslatable = untranslatableKeys(xmlDir.resolve("values/strings.xml"))
         val untranslated = linkedMapOf<String, Int>()
         for (lang in langs) {
             val xlat = readStringsXml(xmlDir.resolve("values-$lang/strings.xml"))
             writeBin(rawOut, lang, keys, xlat, base)
-            val missing = writeBin(resOut, lang, keys, xlat, base)
+            val missing = writeBin(resOut, lang, keys, xlat, base, untranslatable)
             if (missing > 0) untranslated[lang] = missing
         }
 
@@ -1034,10 +1063,17 @@ tasks.withType<Test> {
     else providers.environmentVariable("WALLY_TEST_MNEMONIC").orNull?.let { environment("WALLY_TEST_MNEMONIC", it) }
 }
 
-// Tests run with dbPrefix "test_" and drop their databases in the project directory. The tests
+// Optionally keep the tests' databases (and log) out of the source tree: -PtestDataDir=/some/dir (or WALLY_TEST_DATA_DIR), so separate
+// test runs (e.g. on hosts sharing this tree) do not share one set of databases.  Without it they go in the project directory.
+val testDataDir: File? = ((findProperty("testDataDir") as String?) ?: System.getenv("WALLY_TEST_DATA_DIR"))?.takeIf { it.isNotBlank() }?.let { file(it) }
+tasks.withType<Test>().configureEach {
+    testDataDir?.let { systemProperty("wally.testDataDir", it.absolutePath) }
+}
+
+// Tests run with dbPrefix "test_" and drop their databases in the project directory (or testDataDir). The tests
 // delete their own, but a crashed or killed run leaves debris that poisons the next run (stale WAL
 // against a recreated DB shows up as SQLITE disk I/O errors), so sweep before and after every run.
-fun testDbFiles() = fileTree(projectDir) {
+fun testDbFiles() = fileTree(testDataDir ?: projectDir) {
     include("test_*.db", "test_*.db-shm", "test_*.db-wal", "test_*.db-journal")
 }
 

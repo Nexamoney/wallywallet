@@ -507,7 +507,7 @@ class AccountImpl(
           {
               // A TDPP helper or a screen owns user-facing feedback for txs it submitted; skip the default
               // notifications for those idems but keep internal state updates via onChange() below.
-              if (isTdppPending(txh.tx.idem) || txh.relatedTo["TDPP"] != null || isScreenOwnedTx(txh)) continue
+              if (isTdppPending(txh.tx.idem) || txh.relatedTo.keys.any { it.startsWith(TDPP_RELATION_PREFIX) } || isScreenOwnedTx(txh)) continue
 
               // Only show received animation on unconfirmed or recent confirmed block, not for syncing blocks
               if ((txh.confirmedHeight == -1L) || (txh.confirmedHeight >= w.blockchain.curHeight-1))
@@ -873,6 +873,8 @@ class AccountImpl(
             if (cur != null)
             {
                 cur.groupInfo.tokenAmount = asset.tokenAmount  // in-place: preserve other per-asset state
+                // Reset by AssetManager.clear() (Reload Assets): load it again, into the same AssetInfo
+                if (cur.assetInfo.loadState == org.nexa.assets.AssetLoadState.UNLOADED) am.track(asset.groupId, getEc)
                 continue
             }
             val assetInfo = am.track(asset.groupId, getEc)  // disk read, plus electrum fetch when getEc != null

@@ -15,6 +15,8 @@ import info.bitcoinunlimited.www.wally.i18n
 import info.bitcoinunlimited.www.wally.platform
 import info.bitcoinunlimited.www.wally.ui.ThumbButton
 import info.bitcoinunlimited.www.wally.ui.ThumbButtonFAB
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -136,5 +138,25 @@ class ThumbButtonFABTest:WallyUiTestBase()
             assertEquals(clipboardText, qrResult)
         }
         settle()
+    }
+
+    /** The keyboard's paste (the desktop's Ctrl+V) pastes as the shown screen's paste button would, and only while that screen is shown */
+    @Test
+    fun keyboardPasteGoesToTheShownScreensPasteAction() = runComposeUiTest {
+        val pasted = mutableListOf<String>()
+        var shown by androidx.compose.runtime.mutableStateOf(true)
+        setContent {
+            if (shown) ThumbButtonFAB(onResult = { pasted.add(it) }, onScanQr = {})
+        }
+        waitForIdle()
+        info.bitcoinunlimited.www.wally.ui.pasteFromKeyboard("nexa:abc")
+        assertEquals(listOf("nexa:abc"), pasted)
+        // Nothing to paste: the screen is not given it
+        info.bitcoinunlimited.www.wally.ui.pasteFromKeyboard("")
+        assertEquals(listOf("nexa:abc"), pasted)
+        // The screen is gone: its paste is not used any more
+        shown = false
+        waitForIdle()
+        assertEquals(null, info.bitcoinunlimited.www.wally.ui.screenPasteAction)
     }
 }

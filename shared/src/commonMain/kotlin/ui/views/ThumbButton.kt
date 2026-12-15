@@ -35,6 +35,29 @@ fun ThumbButton(icon: ImageVector, textRes: Int, modifier: Modifier = Modifier, 
     }
 }
 
+/**
+ * What the paste button of the screen shown now does with the pasted text (see [ThumbButtonFAB]), or null if it has none.  The desktop's
+ * Ctrl+V (or Cmd+V) pastes through it, as if the button was pressed (the desktop does not show the button: see [pasteFromKeyboard]).
+ */
+@kotlin.concurrent.Volatile var screenPasteAction: ((String) -> Unit)? = null
+
+/**
+ * Paste [clipText] (from the keyboard's paste, e.g. the desktop's Ctrl+V) as the shown screen's paste button would; if it has none, handle
+ * it as a scanned or pasted link (as the main screen's paste button does).  Empty: the user is told.
+ */
+fun pasteFromKeyboard(clipText: String?)
+{
+    clearAlerts()
+    if (clipText.isNullOrBlank())
+    {
+        displayNotice(S.pasteIsEmpty)
+        return
+    }
+    val action = screenPasteAction
+    if (action != null) action(clipText)
+    else tlater("handlePastedUri") { wallyApp?.handlePaste(clipText) }
+}
+
 @Composable
 fun ThumbButtonFAB(
   pasteIcon: ImageVector = Icons.Outlined.ContentPaste,
@@ -44,6 +67,13 @@ fun ThumbButtonFAB(
   clipmgr: ClipboardManager = LocalClipboardManager.current
 )
 {
+    // This screen's paste (for the keyboard's paste, see pasteFromKeyboard), while it is shown
+    val currentOnResult by rememberUpdatedState(onResult)
+    DisposableEffect(Unit) {
+        val action: (String) -> Unit = { currentOnResult(it) }
+        screenPasteAction = action
+        onDispose { if (screenPasteAction === action) screenPasteAction = null }
+    }
     Row(
       modifier = Modifier.wrapContentHeight().fillMaxWidth(),
       horizontalArrangement = Arrangement.Center

@@ -14,12 +14,20 @@
 
 # Uncomment this to preserve the line number information for
 # debugging stack traces.
+# Line numbers stay in stack traces; class and method names are obfuscated (Play requires it).  Play Console deobfuscates crash
+# reports with the mapping.txt that AGP puts in the bundle.  For other reports, keep build/outputs/mapping/release/mapping.txt
+# for each release and decode them with retrace.
 -keepattributes SourceFile,LineNumberTable
--dontobfuscate
 
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# libnexa's native code finds this class by name and throws it with JNI ThrowNew (its single-String constructor).  Renamed, a native error
+# would surface as NoClassDefFoundError.  libnexakotlin publishes this rule itself after 0.7.8; until Wally uses that, keep it here.
+-keep class org.nexa.libnexakotlin.LibNexaException {
+    <init>(java.lang.String);
+}
 
 -dontwarn org.slf4j.impl.StaticLoggerBinder
 -dontwarn java.sql.JDBCType

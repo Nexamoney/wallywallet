@@ -779,21 +779,29 @@ class AppTest : WallyUiTestBase()
         handler.done = true
     }
 
+    /** Each session (cookie) of a site has its own connection (spec dpp.md, Wallet behavior): starting one for another session of the
+     *  same site keeps the first, so the wallet is then long polling that site with 2 active connections */
     @Test
-    fun startLongPollingReplacesExisting()
+    fun startLongPollingForAnotherSessionAddsAConnection()
     {
         val handler = wallyApp!!.accessHandler
-        handler.startLongPolling("http", "replace.com:9090", "old")
+        handler.startLongPolling("http", "twosessions.com:9090", "old")
         millisleep(500U)
-        // Replace with new cookie
-        handler.startLongPolling("https", "replace.com:9090", "new")
+        // Another session of the same site
+        handler.startLongPolling("https", "twosessions.com:9090", "new")
         millisleep(500U)
-        val lpi = handler.activeTo("replace.com:9090")
-        assertNotNull(lpi)
-        assertEquals("new", lpi.cookie)
-        assertEquals("https", lpi.proto)
+        val first = assertNotNull(handler.activeTo("twosessions.com:9090", "old"), "the first session's connection was dropped")
+        val second = assertNotNull(handler.activeTo("twosessions.com:9090", "new"))
+        assertTrue(first !== second)
+        assertTrue(first.active)
+        assertTrue(second.active)
+        assertEquals("http", first.proto)
+        assertEquals("https", second.proto)
+        // Both count as connections to that one site
+        assertEquals(setOf("twosessions.com"), handler.connectedHosts.value.filter { it == "twosessions.com" }.toSet())
         // Clean up
-        lpi.active = false
+        first.active = false
+        second.active = false
         handler.done = true
     }
 

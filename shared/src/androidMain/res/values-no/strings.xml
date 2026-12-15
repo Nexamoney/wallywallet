@@ -511,6 +511,8 @@
     <string name="TpAssetInfoNotXfer">Å godta denne forespørselen gir bare tjenesten informasjon om ditt eierskap.  Det godkjenner ingen overføringer.</string>
     <string name="TpAssetInfoAsk">vil se hvilke eiendeler du har</string>
     <string name="TpAssetsYouOwn">Dine eiendeler</string>
+    <string name="TpAssetAdminAsk">vil se hvilke eiendeler du administrerer</string>
+    <string name="TpAssetsYouAdminister">Eiendeler du administrerer</string>
     <string name="ForAFeeOf" formatted="false">inkludert en avgift på %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">og veksler tokener (sender %tokSnd, mottar %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">%tokReveal tokentyper avsløres (sendt til deg selv, noe som beviser at du eier dem).</string>
@@ -762,4 +764,82 @@
     <string name="tlvPublicOnChain">Opplåsingshøyden og beløpet er offentlige på kjeden fra det øyeblikket hvelvet ble finansiert — alle med adressen kan lese dem.</string>
     <string name="nftFilesPerm">Tilgang til ressursfiler</string>
     <string name="signReservedMessage">Nektet å signere: denne meldingen kan brukes til å logge inn på et nettsted som deg</string>
+    <string name="title_activity_asset_info">Eierskapsinformasjon</string>
+    <string name="TpOwnAssetInfo">Forespørsler om å vise eierskap av denne tjenestens eiendeler?</string>
+    <string name="TpOtherAssetInfo">Forespørsler om å vise eierskap av andre eiendeler?</string>
+    <string name="IdentityNotifDetail" formatted="false">For %domain i kontoen %account</string>
+    <string name="IdentityNotifDomain" formatted="false">For %domain</string>
+    <string name="WalletConnectionNotifTitle">Tilkoblet</string>
+    <string name="WalletConnectionNotif" formatted="false">Koblet til %sites</string>
+    <string name="TpRegistrationNotif">Forespørsel om tjenesteregistrering</string>
+    <string name="TpAddressNotif">Adresseforespørsel</string>
+    <string name="TpShareNotif">Delingsforespørsel</string>
+    <string name="TpServiceRequestNotif">Tjenesteforespørsel</string>
+    <string name="TpRequestRejected" formatted="false">%op avvist</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Varsle om automatisk godtatte forespørsler</string>
+    <string name="TpPayNotifTitle" formatted="false">Betalingsforespørsel på %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">Til %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">%num eiendelstyper</string>
+    <string name="TpDomainPublishedAssets">Domenets publiserte eiendeler</string>
+    <string name="TpNoPublishedAssets">Denne tjenesten har ikke bevist kontroll over noen eiendeler.</string>
+    <string name="TpAssetAuthorityProofNotif">Bevis på eiendelsmyndighet</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Forespørsel om bevis på eiendelsmyndighet</string>
+    <string name="TpProvedAuthorities" formatted="false">Beviste %num eiendelsmyndigheter</string>
+    <string name="TpNoAuthoritiesToProve">Denne lommeboken har ingen samsvarende eiendelsmyndigheter</string>
+    <string name="TpProofProvesNothing">Beviset er ikke gyldig for denne lommeboken, eller myndighetene finnes ikke lenger</string>
+    <string name="TpNoChallenge">Det finnes ingen utfordring å bevise: registrer denne tjenesten først</string>
+    <string name="ServiceConfiguration">Tjenestekonfigurasjon</string>
+    <string name="TpActivity">Aktivitet</string>
+    <string name="TpActivityDay">Dag</string>
+    <string name="TpActivityWeek">Uke</string>
+    <string name="TpActivityMonth">Måned</string>
+    <string name="TpNoActivity">Ingen</string>
+    <string name="TpToday" formatted="false">I dag: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Forbruk (%period): %cur av %max</string>
+    <string name="TpResetAndAccept">Tilbakestill perioden og godta</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op godkjent automatisk</string>
+    <string name="TpApproveFailed" formatted="false">Kunne ikke godkjenne %op</string>
+    <string name="NotifApprove">Godkjenn</string>
+    <string name="NotifRequestWord">Forespørsel</string>
+    <string name="NotifAcceptedWord">Godtatt</string>
+    <string name="NotifActivityGroup">Wally-aktivitet</string>
+    <string name="QuietInfoNotifications">Stille informasjonsvarsler</string>
+    <string name="NotifUnlockToApprove">Lås opp telefonen for å godkjenne</string>
+    <string name="TpAutoPaid" formatted="false">Betalte %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">Signerte en transaksjon som bruker %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">Delte eierskapsbevis for %num eiendeler</string>
+    <string name="TpAutoSharedAddress">Delte en mottaksadresse</string>
+    <string name="TpAutoAcceptTx">Transaksjonen ble godkjent automatisk</string>
+    <string name="TpAutoAcceptPayment" formatted="false">Betaling på %amt godkjent automatisk</string>
+    <string name="SummaryAssets" formatted="false">%num eiendeler</string>
+    <string name="SummaryOneAsset" formatted="false">%num eiendel</string>
+    <string name="SummaryAssetUnknown">eiendel</string>
+    <string name="TpDeniedByServiceSettings">Innstillingene dine for denne tjenesten tillater ikke dette</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally støtter ikke denne forespørselen (%path)</string>
+    <string name="TpEnableAutomatic">aktiver</string>
+    <string name="TpIncreaseLimit">øk</string>
+    <string name="TpIgnoredRepeatRegistration">Gjentatt registrering ignorert</string>
+    <string name="TpWas" formatted="false">(var %amt)</string>
+    <string name="TpAcceptChanges">Godta endringer</string>
+    <string name="MessageSignatureRequest">Forespørsel om meldingssignatur</string>
+    <string name="IdRequired">Påkrevd</string>
+    <string name="IdOptional">Valgfritt</string>
+    <string name="RequestedInformation">Forespurt informasjon</string>
+    <string name="IdProvideInfo">Oppgi informasjon</string>
+    <string name="IdInfoNeeded">Denne tjenesten krever informasjon som du ennå ikke har oppgitt</string>
+    <string name="LoginRequest">Påloggingsforespørsel</string>
+    <string name="InformationRequest">Informasjonsforespørsel</string>
+    <string name="IdPhone">Telefon</string>
+    <string name="IdBirthday">Fødselsdag</string>
+    <string name="IdAvatar">Avatar</string>
+    <string name="IdAttestations">Attester</string>
+    <string name="CommonIdentityInfo">Felles identitetsinformasjon</string>
+    <string name="DomainIdentityInfo" formatted="false">Identitetsinformasjon for %domain</string>
+    <string name="TpEditableAmounts">Du velger beløpene</string>
+    <string name="TpSendingAssets">Sender eiendeler</string>
+    <string name="TpNotEnoughFunds">Ikke nok tilgjengelige midler</string>
+    <string name="TpEnterAmountsToSend">Skriv inn beløp som skal sendes</string>
+    <string name="TpNotEnoughAssets" formatted="false">Ikke nok! Kontoen inneholder bare %amounts</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt av %assetName</string>
 </resources>

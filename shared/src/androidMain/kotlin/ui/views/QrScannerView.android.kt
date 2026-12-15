@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleOwner
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
@@ -92,7 +93,7 @@ fun QRCodeComposable(onQrCodeScanned: (String) -> Unit)
 {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var preview by remember { mutableStateOf<Preview?>(null) }
+    val onScanned = rememberUpdatedState(onQrCodeScanned)
 
     var hasCamPermission by remember {
         mutableStateOf(
@@ -113,70 +114,95 @@ fun QRCodeComposable(onQrCodeScanned: (String) -> Unit)
     }
     if (hasCamPermission)
     {
-        AndroidView(
-          factory = { androidViewContext ->
-              PreviewView(androidViewContext).apply {
-                  this.scaleType = PreviewView.ScaleType.FILL_CENTER
-                  layoutParams = ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                  )
-                  implementationMode = PreviewView.ImplementationMode.COMPATIBLE
-              }
-          },
-          modifier = Modifier.fillMaxSize(),
-          update = { previewView ->
-              val cameraSelector: CameraSelector = CameraSelector.Builder()
-                .requireLensFacing(CameraSelector.LENS_FACING_BACK)
-                .build()
-              val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
-              val cameraProviderFuture: ListenableFuture<ProcessCameraProvider> =
-                ProcessCameraProvider.getInstance(context)
+        val previewView = remember {
+            PreviewView(context).apply {
+                this.scaleType = PreviewView.ScaleType.FILL_CENTER
+                layoutParams = ViewGroup.LayoutParams(
+                  ViewGroup.LayoutParams.MATCH_PARENT,
+                  ViewGroup.LayoutParams.MATCH_PARENT,
+                )
+                implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            }
+        }
+        AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
 
-              cameraProviderFuture.addListener({
-                  preview = Preview.Builder().build().also {
-                      it.setSurfaceProvider(previewView.surfaceProvider)
-                  }
-                  val cameraProvider: ProcessCameraProvider = cameraProviderFuture.get()
-                  val barcodeAnalyser = BarcodeAnalyser { barcodes ->
-                      barcodes.forEach { barcode ->
-                          barcode.rawValue?.let { barcodeValue ->
-                              vibratePhone(context)
-                              cameraProviderFuture.get().unbindAll()
-                              onQrCodeScanned(barcodeValue)
-                              return@BarcodeAnalyser
-                          }
-                      }
-                  }
-                  val imageAnalysis: ImageAnalysis = ImageAnalysis.Builder()
-                    // Analyzes the images in a higher resolution to allow QR-codes with more information
-                    // This is extremely high resolution and not typically necessary for QR code scanning.
-                    // It greatly impacts performance.
-                    .setTargetResolution(Size(3840, 2160))
-                    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-                    .build()
-                    .also {
-                        it.setAnalyzer(cameraExecutor, barcodeAnalyser)
-                    }
+        DisposableEffect(previewView, lifecycleOwner) {
+            val camera = QrCamera(context, lifecycleOwner, previewView) { barcodeValue ->
+                vibratePhone(context)
+                onScanned.value(barcodeValue)
+            }
+            onDispose { camera.close() }
+        }
+    }
+}
 
-                  try
-                  {
-                      cameraProvider.unbindAll()
-                      cameraProvider.bindToLifecycle(
-                        lifecycleOwner,
-                        cameraSelector,
-                        preview,
-                        imageAnalysis
-                      )
-                  }
-                  catch (e: Exception)
-                  {
-                      e.printStackTrace()
-                      Log.e("qr code", e.message ?: "")
-                  }
-              }, ContextCompat.getMainExecutor(context))
-          }
-        )
+/**
+ * Shows the back camera in [previewView] and reports the first QR code it sees, until [close]d.  Use on the main thread.
+ *
+ * It must be closed when the scanner goes away: the camera is bound to the activity, so it would otherwise keep running.  And CameraX
+ * (a process-wide singleton) keeps hold of the last use cases even after they are unbound, so whatever they reference, which is
+ * [previewView] and through it the activity, would leak.
+ */
+private class QrCamera(context: Context, lifecycleOwner: LifecycleOwner, previewView: PreviewView, onScanned: (String) -> Unit)
+{
+    private var scanned: ((String) -> Unit)? = onScanned  // null once closed
+    private val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private var cameraProvider: ProcessCameraProvider? = null
+    private var closed = false
+
+    private val preview = Preview.Builder().build()
+    private val imageAnalysis: ImageAnalysis = ImageAnalysis.Builder()
+      // Analyzes the images in a higher resolution to allow QR-codes with more information
+      // This is extremely high resolution and not typically necessary for QR code scanning.
+      // It greatly impacts performance.
+      .setTargetResolution(Size(3840, 2160))
+      .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+      .build()
+
+    init
+    {
+        preview.setSurfaceProvider(previewView.surfaceProvider)
+        imageAnalysis.setAnalyzer(analysisExecutor, BarcodeAnalyser { barcodes ->
+            val barcodeValue = barcodes.firstNotNullOfOrNull { it.rawValue }
+            val report = scanned  // null if this frame's result arrived after the scanner was closed
+            if ((barcodeValue != null) && (report != null))
+            {
+                close()
+                report(barcodeValue)
+            }
+        })
+
+        val providerFuture: ListenableFuture<ProcessCameraProvider> = ProcessCameraProvider.getInstance(context)
+        providerFuture.addListener({
+            if (!closed) try  // It may have been closed before the camera was ready
+            {
+                val provider = providerFuture.get()
+                cameraProvider = provider
+                val cameraSelector = CameraSelector.Builder()
+                  .requireLensFacing(CameraSelector.LENS_FACING_BACK)
+                  .build()
+                provider.unbindAll()
+                provider.bindToLifecycle(lifecycleOwner, cameraSelector, preview, imageAnalysis)
+            }
+            catch (e: Exception)
+            {
+                Log.e("qr code", "Cannot start the camera: $e", e)
+            }
+        }, ContextCompat.getMainExecutor(context))
+    }
+
+    fun close()
+    {
+        if (closed) return
+        closed = true
+        // Drop the references to the view, the activity and the callback.  Before unbinding, which makes the use cases forget (but not
+        // release) the analyzer.  CameraX may still hold the analyzer, and so this object, so this must not refer to the callback either.
+        scanned = null
+        preview.setSurfaceProvider(null)
+        imageAnalysis.clearAnalyzer()
+        cameraProvider?.unbind(preview, imageAnalysis)
+        cameraProvider = null
+        analysisExecutor.shutdown()
     }
 }
 

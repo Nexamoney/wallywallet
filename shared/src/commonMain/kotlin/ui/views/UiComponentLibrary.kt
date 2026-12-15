@@ -37,17 +37,24 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
@@ -207,7 +214,8 @@ fun RecomposeCounter(pfx:String="f", modifier: Modifier = Modifier.clip(RoundedC
     }
 }
 
-@Composable fun WallySwitch(isChecked: Boolean, text: String, enabled: Boolean = true, modifier: Modifier=Modifier, onCheckedChange: (Boolean) -> Unit)
+@Composable fun WallySwitch(isChecked: Boolean, text: String, enabled: Boolean = true, modifier: Modifier=Modifier, textColor: Color = Color.Unspecified,
+  onCheckedChange: (Boolean) -> Unit)
 {
     Row(
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -215,7 +223,7 @@ fun RecomposeCounter(pfx:String="f", modifier: Modifier = Modifier.clip(RoundedC
       modifier = Modifier.defaultMinSize(1.dp, 1.dp).wrapContentHeight()
     ) {
         WallySwitch(isChecked, enabled, modifier, onCheckedChange)
-        Text(text = text)
+        Text(text = text, color = textColor)
     }
 }
 
@@ -299,7 +307,7 @@ fun CenteredText(text: String, textStyle: TextStyle, modifier: Modifier = Modifi
 
 @Composable fun CenteredFittedText(text: String, startingFontScale: Double=1.0, fontWeight: FontWeight = FontWeight.Normal, color: Color = Color.Unspecified, modifier: Modifier = Modifier)
 {
-    val ts = WallyTextStyle(startingFontScale, fontWeight, col = color)
+    val ts = WallyTextStyle(startingFontScale, fontWeight, col = color).copy(textAlign = TextAlign.Center)
     BasicText(text, modifier = modifier.padding(0.dp).fillMaxWidth(), style = ts, maxLines = 1,
       autoSize = TextAutoSize.StepBased(2.sp, ts.fontSize, 0.50.sp))
     /*
@@ -1096,44 +1104,84 @@ fun QrCode(qrText: String, modifier: Modifier)
 }
 
 /**
+ * Title bar alert text.  A long message first shrinks (down to ALERT_TEXT_MIN_SCALE of its normal size) to fit in
+ * [fitHeight].  If it still doesn't fit at the minimum size, it is shown at that size on up to [maxLines] lines, so the
+ * caller's height must be allowed to grow (e.g. Modifier.heightIn(min = ...)) rather than being fixed.
+ * The modifier must give this a bounded width.
+ */
+@Composable
+fun AlertBarText(text: String, style: TextStyle, modifier: Modifier, alignment: Alignment = Alignment.CenterStart, fitHeight: Dp = 48.dp, maxLines: Int = 5)
+{
+    val maxSize = if (style.fontSize.isSpecified) style.fontSize else defaultFontSize
+    val minSize = maxSize * ALERT_TEXT_MIN_SCALE
+    val baseStyle = style.copy(lineHeight = TextUnit.Unspecified)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier, contentAlignment = alignment)
+    {
+        val widthPx = constraints.maxWidth
+        val fitPx = with(density) { fitHeight.roundToPx() }
+        // Largest size (in 0.5sp steps) whose wrapped text fits within fitHeight; null if even the minimum doesn't
+        val fitted = remember(text, baseStyle, widthPx, fitPx) {
+            var size = maxSize.value
+            var result: TextUnit? = null
+            while (size >= minSize.value)
+            {
+                val layout = measurer.measure(text, baseStyle.copy(fontSize = size.sp), constraints = Constraints(maxWidth = widthPx))
+                if (layout.size.height <= fitPx) { result = size.sp; break }
+                size -= 0.5f
+            }
+            result
+        }
+        BasicText(text = text,
+          style = baseStyle.copy(fontSize = fitted ?: minSize),
+          maxLines = if (fitted != null) Int.MAX_VALUE else maxLines,
+          overflow = TextOverflow.Ellipsis  // only beyond maxLines at the minimum size
+        )
+    }
+}
+
+/**
  * Displays a notice with the given text
  */
 @Composable
 fun NoticeText(noticeText: String, modifier: Modifier)
 {
     // Matches the native Android ActionBar title: 20sp sans-serif-medium, white, start aligned
-    Text(text = noticeText,
-      style = LocalTextStyle.current.copy(
+    AlertBarText(noticeText,
+      LocalTextStyle.current.copy(
         color = Color.White,
         fontSize = defaultFontSize * 1.25,
         fontWeight = FontWeight.Medium,
         textAlign = TextAlign.Start
       ),
-      modifier = modifier
+      modifier
     )
 }
 
 @Composable
 fun ErrorText(errorText: String, modifier: Modifier)
 {
-    Text(text = errorText,
-      style = LocalTextStyle.current.copy(
+    AlertBarText(errorText,
+      LocalTextStyle.current.copy(
         color = Color.White,
-        fontWeight = FontWeight.Normal
+        fontWeight = FontWeight.Normal,
+        textAlign = TextAlign.Center
       ),
-      modifier = modifier.wrapContentWidth(align = Alignment.CenterHorizontally)
+      modifier, Alignment.Center
     )
 }
 
 @Composable
 fun WarningText(errorText: String, modifier: Modifier)
 {
-    Text(text = errorText,
-      style = LocalTextStyle.current.copy(
+    AlertBarText(errorText,
+      LocalTextStyle.current.copy(
         color = Color.White,
-        fontWeight = FontWeight.Normal
+        fontWeight = FontWeight.Normal,
+        textAlign = TextAlign.Center
       ),
-      modifier = modifier.wrapContentWidth(align = Alignment.CenterHorizontally)
+      modifier, Alignment.Center
     )
 }
 
@@ -1439,7 +1487,9 @@ fun ConnectionWarning()
 
 /** Standard wally accept/deny button row */
 @Composable
-fun ButtonRowAcceptDeny(accept: () -> Unit, deny: () -> Unit, modifier: Modifier = Modifier, acceptText:Int=S.accept, denyText:Int=S.deny, acceptEnabled:Boolean = true, denyIcon: ImageVector = Icons.Outlined.Close, acceptIcon: ImageVector = Icons.Outlined.Check)
+/** [acceptEnabled] false hides the accept button, unless [showDisabledAccept], which shows it disabled instead */
+fun ButtonRowAcceptDeny(accept: () -> Unit, deny: () -> Unit, modifier: Modifier = Modifier, acceptText:Int=S.accept, denyText:Int=S.deny, acceptEnabled:Boolean = true, denyIcon: ImageVector = Icons.Outlined.Close, acceptIcon: ImageVector = Icons.Outlined.Check,
+  showDisabledAccept: Boolean = false)
 {
     @Composable fun ButtonContent(icon: ImageVector, text: Int)
     {
@@ -1453,11 +1503,12 @@ fun ButtonRowAcceptDeny(accept: () -> Unit, deny: () -> Unit, modifier: Modifier
       horizontalArrangement = Arrangement.spacedBy(12.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
-        if (acceptEnabled)
+        if (acceptEnabled || showDisabledAccept)
         {
             Button(
               onClick = accept,
-              modifier = Modifier.weight(1f).height(48.dp),
+              enabled = acceptEnabled,
+              modifier = Modifier.weight(1f).height(48.dp).testTag("AcceptButton"),
               shape = CircleShape,
               colors = ButtonDefaults.buttonColors(containerColor = wallyPurple, contentColor = Color.White),
             ) {
@@ -1474,6 +1525,31 @@ fun ButtonRowAcceptDeny(accept: () -> Unit, deny: () -> Unit, modifier: Modifier
             ButtonContent(denyIcon, denyText)
         }
     }
+}
+
+/**
+ * A compact number entry: an inset, shaded box just big enough for the number, rather than a Material outlined text field.
+ * It accepts digits with up to [decimals] decimal places, and shows nothing when empty (no hint of a value).
+ */
+@Composable
+fun InsetNumberField(value: String, decimals: Int, modifier: Modifier = Modifier, onValueChange: (String) -> Unit)
+{
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val allowed = if (decimals > 0) Regex("^\\d*(\\.\\d{0,$decimals})?$") else Regex("^\\d*$")
+    BasicTextField(
+      value = value,
+      onValueChange = { if (it.matches(allowed)) onValueChange(it) },
+      singleLine = true,
+      keyboardOptions = KeyboardOptions(keyboardType = if (decimals > 0) KeyboardType.Decimal else KeyboardType.Number, imeAction = ImeAction.Done),
+      keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
+      textStyle = TextStyle(fontSize = 16.sp, textAlign = TextAlign.End, color = Color.Black),
+      modifier = modifier
+        .widthIn(min = 44.dp, max = 120.dp)
+        .width(IntrinsicSize.Min)
+        .background(Color(0xFFE8E8EE), RoundedCornerShape(6.dp))
+        .border(1.dp, Color(0xFFC8C8D0), RoundedCornerShape(6.dp))
+        .padding(horizontal = 6.dp, vertical = 4.dp)
+    )
 }
 
 enum class AmountSelector
@@ -1597,6 +1673,7 @@ fun WallyNumericInputFieldBalance(
 )
 {
     val isActive= remember { mutableStateOf(false) }
+    val numericFocusManager = LocalFocusManager.current
     // Validate input and allow max 2 decimal places
     fun validateInput(input: String): Boolean {
         val regex = if (decimals)
@@ -1627,6 +1704,7 @@ fun WallyNumericInputFieldBalance(
                 imeAction = action,
                 keyboardType = KeyboardType.Number
               ),
+              keyboardActions = KeyboardActions(onDone = { numericFocusManager.clearFocus(true) }),
               label = { Text(label) },
               placeholder = { Text(placeholder) },
               trailingIcon = {
@@ -1643,7 +1721,7 @@ fun WallyNumericInputFieldBalance(
 
             if (!hasButtonRow)
             {
-                if (hasIosDoneButton) DoneButtonOptional(Modifier.align(Alignment.CenterVertically))
+                if (hasIosDoneButton) DoneButtonOptional(Modifier.align(Alignment.CenterVertically).padding(top = OUTLINED_LABEL_INSET))
             }
         }
         if (hasButtonRow)
@@ -2255,6 +2333,34 @@ fun WallyCardContent(
     }
 }
 
+/** A white card whose [title] sits on its top edge, at the left (like a fieldset's legend), so the title takes no room of its own.
+ * [contentPadding]: around [content]; its top clears the half of the title that hangs into the card */
+@Composable
+fun EdgeTitledCard(title: String, modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+  outerPadding: Dp = 6.dp, content: @Composable ColumnScope.() -> Unit)
+{
+    Box(modifier.fillMaxWidth().padding(vertical = outerPadding)) {
+        // The card starts halfway down the title, so the title straddles its edge
+        Card(
+          modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+          shape = MaterialTheme.shapes.medium,
+          colors = CardDefaults.cardColors(containerColor = Color.White),
+          elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(contentPadding), content = content)
+        }
+        Surface(
+          modifier = Modifier.padding(start = 12.dp, end = 12.dp),
+          shape = RoundedCornerShape(8.dp),
+          color = Color.White,
+          shadowElevation = 4.dp
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Normal, color = wallyPurple,
+              modifier = Modifier.padding(horizontal = 8.dp))
+        }
+    }
+}
+
 // Wally options card that only accepts Enums as T
 @Composable
 fun <T> WallyOptionsCard(
@@ -2262,59 +2368,105 @@ fun <T> WallyOptionsCard(
   options: List<T>,
   selectedOption: T,
   onOptionChanged: (T) -> Unit,
-  optionToText: (T) -> String
+  optionToText: (T) -> String,
+  /** Shown under the headline; null for none */
+  description: String? = i18n(S.TpAssetInfoRequest),
+  /** All the options on one line, rather than one per line */
+  horizontal: Boolean = false,
 ) where T : Enum<*> {
-    Card(
-      modifier = Modifier.fillMaxWidth()
-        .padding(vertical = 6.dp),
-      shape = MaterialTheme.shapes.medium,
-      colors = CardDefaults.cardColors(
-        containerColor = Color.White,
-      ),
-      elevation = CardDefaults.cardElevation(
-        defaultElevation = 4.dp
-      )
-    ) {
-        Column(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 12.dp)
-        ) {
-            Text(
-              modifier = Modifier.padding(bottom = 4.dp).padding(horizontal = 16.dp),
-              text = headline,
-              style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-              modifier = Modifier.padding(horizontal = 16.dp),
-              text = i18n(S.TpAssetInfoRequest),
-              style = MaterialTheme.typography.bodyMedium
-            )
-
-            options.forEachIndexed { index, option ->
-                Row(
-                  modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp)
-                    .clickable{ onOptionChanged(option) },
-                  verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                      selected = options[index] == selectedOption,
-                      onClick = { onOptionChanged(option) }
-                    )
-                    Text(
-                      modifier = Modifier.clickable{ onOptionChanged(option) },
-                      text = optionToText(option),
-                      style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-        }
+    EdgeTitledCard(headline, contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 14.dp, bottom = 8.dp)) {
+        WallyOptions(options, selectedOption, onOptionChanged, optionToText, description, horizontal)
     }
 }
 
-fun MutableStateFlow<Int>.interpolate(timeMs: Int, start: Int?=0, end: Int)
+/** A choice of one of [options], as radio buttons, to put in a card of its own ([WallyOptionsCard]) or in a larger one.  [headline]: shown
+ * above them as a subheading, if not null */
+@Composable
+fun <T> WallyOptions(
+  options: List<T>,
+  selectedOption: T,
+  onOptionChanged: (T) -> Unit,
+  optionToText: (T) -> String,
+  /** Shown under the headline; null for none */
+  description: String? = null,
+  /** All the options on one line, rather than one per line */
+  horizontal: Boolean = false,
+  headline: String? = null,
+) where T : Enum<*> {
+    Column(Modifier.fillMaxWidth()) {
+        if (headline != null) Text(
+          modifier = Modifier.padding(horizontal = 12.dp),
+          text = headline,
+          style = MaterialTheme.typography.titleSmall
+        )
+        if (description != null) Text(
+          modifier = Modifier.padding(horizontal = 16.dp),
+          text = description,
+          style = MaterialTheme.typography.bodyMedium
+        )
+
+        @Composable
+        fun optionItem(option: T, modifier: Modifier)
+        {
+            Row(
+              modifier = modifier.clickable{ onOptionChanged(option) },
+              verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
+                  selected = option == selectedOption,
+                  onClick = { onOptionChanged(option) }
+                )
+                Text(
+                  modifier = Modifier.clickable{ onOptionChanged(option) },
+                  text = optionToText(option),
+                  style = MaterialTheme.typography.bodyMedium,
+                  maxLines = 1,
+                  softWrap = false  // each choice keeps its words on one line; the row gives it the room it needs
+                )
+            }
+        }
+
+        if (horizontal)
+        {
+            // Each choice is as wide as its words (not an equal share, which wraps a long one beside short ones); the spare room is
+            // spread between them
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.SpaceEvenly) {
+                options.forEach { optionItem(it, Modifier) }
+            }
+        }
+        else options.forEach { optionItem(it, Modifier.fillMaxWidth().padding(horizontal = 4.dp)) }
+    }
+}
+
+/**
+ * Like clickable, but not fired by a drag: a touch that moves farther than the touch slop is a scroll, not a click (on iOS a slow drag in a
+ * list could otherwise also open the item it started on).  [scrolling]: whether the enclosing list is scrolling, e.g. still flinging.
+ */
+@Composable
+fun Modifier.dragSafeClickable(scrolling: () -> Boolean = { false }, onClick: () -> Unit): Modifier
+{
+    val slop = LocalViewConfiguration.current.touchSlop
+    val dragged = remember { BooleanArray(1) }  // not state: nothing is drawn from it
+    return this.pointerInput(Unit) {
+        // Watches (in the Initial pass, before clickable sees the release) without consuming anything, so the list still scrolls
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            dragged[0] = false
+            do
+            {
+                val ev = awaitPointerEvent(PointerEventPass.Initial)
+                val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                if ((ch.position - down.position).getDistance() > slop) dragged[0] = true
+            } while (ch.pressed)
+        }
+    }.clickable { if (!dragged[0] && !scrolling()) onClick() }
+}
+
+/** Animate this value to [end], on another thread.
+ * @param setIfCurrent performs each step: it must call the passed function (which sets the value) and return true, or return false if this
+ * animation was replaced by a newer one, which ends this one.  Otherwise two that overlap leave whichever value is set last. */
+fun MutableStateFlow<Int>.interpolate(timeMs: Int, start: Int?=0, end: Int, setIfCurrent: (() -> Unit) -> Boolean = { it(); true })
 {
     val FRAME_TIME = 20  // how
     val numSteps = timeMs/FRAME_TIME
@@ -2326,9 +2478,9 @@ fun MutableStateFlow<Int>.interpolate(timeMs: Int, start: Int?=0, end: Int)
         for (i in 0 until numSteps)
         {
             cur = cur + incr
-            this.value = cur.toInt()
+            if (!setIfCurrent { this.value = cur.toInt() }) return@tlater
             millisleep(FRAME_TIME.toULong())
         }
-        this.value = end.toInt()
+        setIfCurrent { this.value = end }
     }
 }

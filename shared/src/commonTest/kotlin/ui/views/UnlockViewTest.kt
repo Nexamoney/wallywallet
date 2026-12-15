@@ -11,6 +11,8 @@ import info.bitcoinunlimited.www.wally.ui.nav
 import info.bitcoinunlimited.www.wally.ui.views.UnlockTile
 import info.bitcoinunlimited.www.wally.ui.views.UnlockViewModel
 import info.bitcoinunlimited.www.wally.wallyApp
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.nexa.threads.millisleep
 import ui.WallyUiTestBase
 import ui.waitForCatching
 import kotlin.test.Test
@@ -74,5 +76,19 @@ class UnlockViewTest:WallyUiTestBase()
         runOnIdle { nav.switch(ScreenId.Home) }
         println("unlockTileDismissedByBackTest complete")
         hideKeyboard()
+    }
+
+    /** If the unlock view open/close occurs while its closing/opening, then make sure the last one is the final state. */
+    @Test
+    fun theLastRequestWins()
+    {
+        val unlocks = List(40) { UnlockViewModel(MutableStateFlow(null)) }
+        for ((i, u) in unlocks.withIndex())
+        {
+            u.triggerUnlockDialog(i % 2 == 0)
+            u.triggerUnlockDialog(i % 2 != 0)
+        }
+        millisleep(6000U)  // all the animations are over, even if they had to wait for a thread
+        for ((i, u) in unlocks.withIndex()) assertEquals(if (i % 2 == 0) 0 else 300, u.unlockTileSize.value, "tile $i")
     }
 }

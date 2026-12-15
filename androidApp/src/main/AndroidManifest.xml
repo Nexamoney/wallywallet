@@ -18,7 +18,7 @@
         android:allowBackup="false"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/icon2024a"
-        android:label="@string/app_name"
+        android:label="${appLabel}"
         android:roundIcon="@mipmap/icon2024a_round"
         android:supportsRtl="true"
         android:theme="@style/AppTheme"
@@ -53,6 +53,22 @@
             android:readPermission="${applicationId}.READ_ASSET_FILES">
         </provider>
 
+
+        <!-- Runs while the wallet is connected to a site (a long poll), so Android does not stop the connection while the site's
+             browser is in front.  specialUse: no other foreground service type fits a wallet waiting for a site's requests. -->
+        <service
+            android:name="info.bitcoinunlimited.www.wally.WalletConnectionService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps the wallet connected to a web site the user connected it to, so the site can send payment and other requests for the user to approve while its browser is in front." />
+        </service>
+
+        <!-- The "Approve" button of a notification of a request that needs the user -->
+        <receiver
+            android:name="info.bitcoinunlimited.www.wally.NotificationActionReceiver"
+            android:exported="false" />
 
         <activity
             android:name="info.bitcoinunlimited.www.wally.ComposeActivity"
@@ -177,13 +193,14 @@
             </intent-filter>
         </activity>
 
-        <!-- Default Wally icon and app name -->
+        <!-- Default Wally icon and app name.  The name (appLabel) and icon differ by build type so the builds that install
+             alongside the Play Store release can be told apart: see androidApp/build.gradle.kts and androidApp/src/<build type>/res -->
         <activity-alias
             android:name="info.bitcoinunlimited.www.wally.ComposeActivityDefault"
             android:targetActivity="info.bitcoinunlimited.www.wally.ComposeActivity"
             android:icon="@mipmap/icon2024a"
             android:roundIcon="@mipmap/icon2024a_round"
-            android:label="@string/app_name"
+            android:label="${appLabel}"
             android:enabled="true"
             android:exported="true">
             <intent-filter>

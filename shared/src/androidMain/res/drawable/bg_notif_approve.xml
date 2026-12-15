@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The button around a notification's Approve checkmark: light Wally purple, rounded, with a Wally purple edge -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FFDDDAF3" />
+    <stroke android:width="1dp" android:color="#FF735092" />
+    <corners android:radius="20dp" />
+</shape>

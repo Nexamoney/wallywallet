@@ -159,96 +159,100 @@ fun AssetTinyTable(viewModel: AssetViewModel, absAmount:Boolean=true, filter: (A
     val assetList = remember(assets) {
         assets.toList().sortedBy { it.nft?.title ?: it.name ?: it.ticker ?: it.groupId.toString() }
     }
-    val clickableModifier = Modifier  // Not clickable
     Column {
         for (asset in assetList)
         {
             if (!filter(asset,viewModel)) continue
-            val assetNameState = asset.nameObservable.collectAsState()
-            val nft = asset.nftObservable.collectAsState().value
-            val creator = nft?.author ?: run {
-                val urlS = asset.tokenInfo?.genesisInfo?.document_url
-                if (urlS!=null)
-                {
-                    val url = runCatching { urlS.toKmpUrl() }.getOrNull()
-                    url?.host
-                }
-                else null
-            }
-            val series = nft?.series?.trimToNull()
-            val name = if(nft != null && nft.title.isNotEmpty()) nft.title
-                        else assetNameState.value ?: asset.ticker
-            Row(
-              modifier = Modifier.fillMaxWidth().wrapContentHeight(),
-              verticalAlignment = Alignment.CenterVertically
-            ) {
-
+            AssetTinyRow(asset) {
                 var amountI = amounts[asset.groupId] ?: 0L
                 if (absAmount) amountI = abs(amountI)
-                val amount = asset.tokenDecimalFromFinestUnit(amountI)
+                Text(asset.tokenDecimalFromFinestUnit(amountI).toPlainString())
+            }
+        }
+    }
+}
 
-                if (true)  // for now, always show the amount amountI > 1)
-                {
-                    Text(amount.toPlainString())
-                    Spacer(Modifier.width(10.dp))
-                }
-                MpMediaView(asset.iconImageState.collectAsState().value, asset.iconBytes.collectAsState().value, asset.iconUri?.toString(), hideMusicView = true) { mi, draw ->
-                    val m = clickableModifier.background(Color.Transparent).size(48.dp).padding(2.dp)
-                    draw(m)
-                }
+/** One asset as [AssetTinyTable] shows it: [amount] on the left, then its icon, name, series and creator */
+@Composable
+fun AssetTinyRow(asset: AssetInfo, amount: @Composable () -> Unit)
+{
+    val clickableModifier = Modifier  // Not clickable
+    val assetNameState = asset.nameObservable.collectAsState()
+    val nft = asset.nftObservable.collectAsState().value
+    val creator = nft?.author ?: run {
+        val urlS = asset.tokenInfo?.genesisInfo?.document_url
+        if (urlS!=null)
+        {
+            val url = runCatching { urlS.toKmpUrl() }.getOrNull()
+            url?.host
+        }
+        else null
+    }
+    val series = nft?.series?.trimToNull()
+    val name = if(nft != null && nft.title.isNotEmpty()) nft.title
+                else assetNameState.value ?: asset.ticker
+    Row(
+      modifier = Modifier.fillMaxWidth().wrapContentHeight(),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
 
-                Spacer(Modifier.width(10.dp))
+        amount()
+        Spacer(Modifier.width(10.dp))
+        MpMediaView(asset.iconImageState.collectAsState().value, asset.iconBytes.collectAsState().value, asset.iconUri?.toString(), hideMusicView = true) { mi, draw ->
+            val m = clickableModifier.background(Color.Transparent).size(48.dp).padding(2.dp)
+            draw(m)
+        }
 
-                Row (
-                  modifier = clickableModifier
-                ){
-                    if (name == null)
-                    {
-                        val ts = WallyTextStyle(fw = FontWeight.Bold).copy(lineHeight = 0.9.em)
-                        BasicText(asset.groupId.toStringNoPrefix(),
-                              modifier = clickableModifier.fillMaxWidth().wrapContentHeight(),
-                              style = ts,
-                              color = { wallyPurple },
-                              maxLines = 3,
-                              autoSize = TextAutoSize.StepBased(8.sp, 16.sp)
-                            )
+        Spacer(Modifier.width(10.dp))
+
+        Row (
+          modifier = clickableModifier
+        ){
+            if (name == null)
+            {
+                val ts = WallyTextStyle(fw = FontWeight.Bold).copy(lineHeight = 0.9.em)
+                BasicText(asset.groupId.toStringNoPrefix(),
+                      modifier = clickableModifier.fillMaxWidth().wrapContentHeight(),
+                      style = ts,
+                      color = { wallyPurple },
+                      maxLines = 3,
+                      autoSize = TextAutoSize.StepBased(8.sp, 16.sp)
+                    )
+            }
+            else
+            {
+                Column(
+                  modifier = clickableModifier.weight(4f),
+                  verticalArrangement = Arrangement.Center
+                ) {
+                    val ts = WallyTextStyle(fw = FontWeight.Bold).copy(lineHeight = 0.9.em)
+                    BasicText(name,
+                      modifier = clickableModifier,
+                      style = ts,
+                      color = { wallyPurple },
+                      maxLines = 2,
+                      autoSize = TextAutoSize.StepBased(8.sp, 16.sp)
+                    )
+                    series?.let {
+                        BasicText(text = it, modifier = clickableModifier, color = { wallyPurple }, maxLines = 1,
+                          autoSize = TextAutoSize.StepBased(6.sp, 14.sp))
                     }
-                    else
-                    {
-                        Column(
-                          modifier = clickableModifier.weight(4f),
-                          verticalArrangement = Arrangement.Center
-                        ) {
-                            val ts = WallyTextStyle(fw = FontWeight.Bold).copy(lineHeight = 0.9.em)
-                            BasicText(name,
-                              modifier = clickableModifier,
-                              style = ts,
-                              color = { wallyPurple },
-                              maxLines = 2,
-                              autoSize = TextAutoSize.StepBased(8.sp, 16.sp)
-                            )
-                            series?.let {
-                                BasicText(text = it, modifier = clickableModifier, color = { wallyPurple }, maxLines = 1,
-                                  autoSize = TextAutoSize.StepBased(6.sp, 14.sp))
-                            }
-                        }
-                        creator?.let {
-                            val ts = WallyTextStyle().copy(fontStyle = FontStyle.Italic, lineHeight = 0.9.em, color = Color.Black, fontSize = 14.sp, textAlign = TextAlign.End)
-                            var allowWrap by remember { mutableStateOf(false) }
-                            BasicText(text = it,
-                              modifier = clickableModifier.padding(start = 8.dp).weight(2f),
-                              style = ts,
-                              softWrap = allowWrap,
-                              maxLines = if (allowWrap) 2 else 1,
-                              autoSize = TextAutoSize.StepBased(6.sp, 14.sp),
-                              onTextLayout = { result ->
-                                  if (!allowWrap && result.didOverflowWidth && (result.layoutInput.style.fontSize <= 6.sp)) allowWrap = true
-                              }
-                            )
-                        }
-
-                    }
                 }
+                creator?.let {
+                    val ts = WallyTextStyle().copy(fontStyle = FontStyle.Italic, lineHeight = 0.9.em, color = Color.Black, fontSize = 14.sp, textAlign = TextAlign.End)
+                    var allowWrap by remember { mutableStateOf(false) }
+                    BasicText(text = it,
+                      modifier = clickableModifier.padding(start = 8.dp).weight(2f),
+                      style = ts,
+                      softWrap = allowWrap,
+                      maxLines = if (allowWrap) 2 else 1,
+                      autoSize = TextAutoSize.StepBased(6.sp, 14.sp),
+                      onTextLayout = { result ->
+                          if (!allowWrap && result.didOverflowWidth && (result.layoutInput.style.fontSize <= 6.sp)) allowWrap = true
+                      }
+                    )
+                }
+
             }
         }
     }

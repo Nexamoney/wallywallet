@@ -514,6 +514,8 @@
     <string name="TpAssetInfoNotXfer">Прийнявши цей запит, ви лише надаєте сервісу інформацію про ваше право власності. Це не дозволяє жодних переказів.</string>
     <string name="TpAssetInfoAsk">хоче побачити, які активи у вас є</string>
     <string name="TpAssetsYouOwn">Ваші активи</string>
+    <string name="TpAssetAdminAsk">хоче дізнатися, якими активами ви керуєте</string>
+    <string name="TpAssetsYouAdminister">Активи під вашим керуванням</string>
     <string name="ForAFeeOf" formatted="false">включно з комісією %fee %units</string>
     <string name="TpExchangingTokens" formatted="false">та обмін токенів (надсилання %tokSnd, отримання %tokRcv).</string>
     <string name="TpShowingTokens" formatted="false">Розкрито %tokReveal типів токенів (витрачено на себе — це доводить, що вони ваші).</string>
@@ -616,8 +618,6 @@
     <string name="Price">Ціна</string>
     <string name="NexaPrice">Введіть ціну в Nexa</string>
     <string name="AssetAmountName" formatted="false">У вас є %amount %assetName</string>
-    <string name="scanToBuyOne">Скануйте, щоб купити %name</string>
-    <string name="scanToBuySeveral">Скануйте, щоб купити %amount %name</string>
     <string name="nexaOfferAmount" formatted="false">За %amount NEXA</string>
     <string name="purchaseComplete">Купівлю завершено</string>
     <string name="setTheNexaPrice">Задайте ціну в Nexa</string>
@@ -770,4 +770,82 @@
     <string name="scanToBuy">Скануйте, щоб купити</string>
     <string name="nftFilesPerm">Доступ до файлів активів</string>
     <string name="signReservedMessage">Підпис відхилено: це повідомлення можна використати для входу на сайт від вашого імені</string>
+    <string name="title_activity_asset_info">Відомості про власність</string>
+    <string name="TpOwnAssetInfo">Запити на підтвердження володіння активами цього сервісу?</string>
+    <string name="TpOtherAssetInfo">Запити на підтвердження володіння іншими активами?</string>
+    <string name="IdentityNotifDetail" formatted="false">Для %domain у рахунку %account</string>
+    <string name="IdentityNotifDomain" formatted="false">Для %domain</string>
+    <string name="WalletConnectionNotifTitle">Підключено</string>
+    <string name="WalletConnectionNotif" formatted="false">Підключено до %sites</string>
+    <string name="TpRegistrationNotif">Запит на реєстрацію в сервісі</string>
+    <string name="TpAddressNotif">Запит адреси</string>
+    <string name="TpShareNotif">Запит на передачу даних</string>
+    <string name="TpServiceRequestNotif">Запит сервісу</string>
+    <string name="TpRequestRejected" formatted="false">%op: відхилено</string>
+    <string name="TpRequestDetail" formatted="false">%domain: %what</string>
+    <string name="TpNotifyAutoAccept">Сповіщати про автоматично прийняті запити</string>
+    <string name="TpPayNotifTitle" formatted="false">Запит платежу на %amt</string>
+    <string name="TpPayNotifDetail" formatted="false">Отримувач: %domain</string>
+    <string name="SummaryAssetTypes" formatted="false">Типів активів: %num</string>
+    <string name="TpDomainPublishedAssets">Активи, опубліковані доменом</string>
+    <string name="TpNoPublishedAssets">Цей сервіс не підтвердив контроль над жодним активом.</string>
+    <string name="TpAssetAuthorityProofNotif">Доказ повноважень щодо активів</string>
+    <string name="TpAssetAuthorityProofRequestNotif">Запит доказу повноважень щодо активів</string>
+    <string name="TpProvedAuthorities" formatted="false">Підтверджено повноважень щодо активів: %num</string>
+    <string name="TpNoAuthoritiesToProve">У цьому гаманці немає відповідних повноважень щодо активів</string>
+    <string name="TpProofProvesNothing">Доказ недійсний для цього гаманця, або його повноважень більше не існує</string>
+    <string name="TpNoChallenge">Немає завдання для підтвердження: спочатку зареєструйтеся в цьому сервісі</string>
+    <string name="ServiceConfiguration">Налаштування сервісу</string>
+    <string name="TpActivity">Активність</string>
+    <string name="TpActivityDay">День</string>
+    <string name="TpActivityWeek">Тиждень</string>
+    <string name="TpActivityMonth">Місяць</string>
+    <string name="TpNoActivity">Немає</string>
+    <string name="TpToday" formatted="false">Сьогодні: %flow</string>
+    <string name="TpExceededPeriod" formatted="false">Витрати (%period): %cur із %max</string>
+    <string name="TpResetAndAccept">Скинути період і прийняти</string>
+    <string name="TpRequestAutoAccepted" formatted="false">%op: схвалено автоматично</string>
+    <string name="TpApproveFailed" formatted="false">Не вдалося схвалити: %op</string>
+    <string name="NotifApprove">Схвалити</string>
+    <string name="NotifRequestWord">Запит</string>
+    <string name="NotifAcceptedWord">Прийнято</string>
+    <string name="NotifActivityGroup">Активність Wally</string>
+    <string name="QuietInfoNotifications">Тихі інформаційні сповіщення</string>
+    <string name="NotifUnlockToApprove">Розблокуйте телефон, щоб схвалити</string>
+    <string name="TpAutoPaid" formatted="false">Сплачено %amt</string>
+    <string name="TpAutoSignedTx" formatted="false">Підписано транзакцію на %amt</string>
+    <string name="TpAutoSharedAssets" formatted="false">Передано записи про володіння активами: %num</string>
+    <string name="TpAutoSharedAddress">Передано адресу для отримання</string>
+    <string name="TpAutoAcceptTx">Транзакцію схвалено автоматично</string>
+    <string name="TpAutoAcceptPayment" formatted="false">Платіж на %amt схвалено автоматично</string>
+    <string name="SummaryAssets" formatted="false">Активів: %num</string>
+    <string name="SummaryOneAsset" formatted="false">%num актив</string>
+    <string name="SummaryAssetUnknown">актив</string>
+    <string name="TpDeniedByServiceSettings">Ваші налаштування для цього сервісу не дозволяють цього</string>
+    <string name="TpUnsupportedRequest" formatted="false">Wally не підтримує цей запит (%path)</string>
+    <string name="TpEnableAutomatic">увімкнути</string>
+    <string name="TpIncreaseLimit">збільшити</string>
+    <string name="TpIgnoredRepeatRegistration">Повторну реєстрацію проігноровано</string>
+    <string name="TpWas" formatted="false">(було %amt)</string>
+    <string name="TpAcceptChanges">Прийняти зміни</string>
+    <string name="MessageSignatureRequest">Запит підпису повідомлення</string>
+    <string name="IdRequired">Обов\'язково</string>
+    <string name="IdOptional">Необов\'язково</string>
+    <string name="RequestedInformation">Запитані відомості</string>
+    <string name="IdProvideInfo">Надати відомості</string>
+    <string name="IdInfoNeeded">Цьому сервісу потрібні відомості, які ви ще не надали</string>
+    <string name="LoginRequest">Запит на вхід</string>
+    <string name="InformationRequest">Запит відомостей</string>
+    <string name="IdPhone">Телефон</string>
+    <string name="IdBirthday">Дата народження</string>
+    <string name="IdAvatar">Аватар</string>
+    <string name="IdAttestations">Підтвердження</string>
+    <string name="CommonIdentityInfo">Відомості спільної особи</string>
+    <string name="DomainIdentityInfo" formatted="false">Відомості особи для %domain</string>
+    <string name="TpEditableAmounts">Суми обираєте ви</string>
+    <string name="TpSendingAssets">Надсилання активів</string>
+    <string name="TpNotEnoughFunds">Недостатньо доступних коштів</string>
+    <string name="TpEnterAmountsToSend">Введіть суми для надсилання</string>
+    <string name="TpNotEnoughAssets" formatted="false">Недостатньо! На рахунку лише %amounts</string>
+    <string name="TpAssetAmountOf" formatted="false">%amt %assetName</string>
 </resources>

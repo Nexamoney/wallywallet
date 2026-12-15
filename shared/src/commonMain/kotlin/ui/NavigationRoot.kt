@@ -1,5 +1,6 @@
 package info.bitcoinunlimited.www.wally.ui
 
+import kotlin.concurrent.Volatile
 import AudioPlayerViewModel
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -292,7 +293,7 @@ enum class ScreenId
 
             // TODO make a better title for these permissions screens
             SpecialTxPerm -> i18n(S.title_activity_trickle_pay)
-            AssetInfoPerm -> i18n(S.title_activity_trickle_pay)
+            AssetInfoPerm -> i18n(S.title_activity_asset_info)
             SendToPerm -> i18n(S.title_activity_trickle_pay)
             else -> i18n(S.app_name)
         }
@@ -322,6 +323,37 @@ open class ScreenNav()
         currentScreenDepart = fn
     }
 
+    /** Is the current screen a request awaiting the user's decision (one shown with a notification: see [go])? */
+    @Volatile private var currentIsRequest = false
+
+    /** Was Wally brought forward over another app for the request now shown (see [setReturnToPriorApp])?  Then leaving it returns there */
+    @Volatile private var returnAfterRequest = false
+
+    /**
+     * Make going back past the first screen call [fn] (with [Direction.LEAVING]), e.g. to return to the app that was in front before this
+     * one was brought forward (by a notification).  Like an intent's launch, it is a [ScreenId.None] at the bottom of the stack: going back
+     * to it goes on through it, calling its depart function.  It replaces any there already.
+     */
+    fun setReturnToPriorApp(fn: (Direction) -> Unit)
+    {
+        lock.lock {
+            if (path.firstOrNull()?.id == ScreenId.None) path.removeFirst()
+            path.addFirst(ScreenState(ScreenId.None, fn))
+            // Brought forward for the request shown now (its notification): when the user is done with it (accept, reject, or back),
+            // go straight back to that app, not to the Wally screen beneath the request
+            returnAfterRequest = currentIsRequest
+        }
+    }
+
+    /** Forget any way back to another app (see [setReturnToPriorApp]): e.g. its request is done, so its cancel must not run later */
+    fun forgetPriorApp()
+    {
+        lock.lock { path.removeAll { it.id == ScreenId.None } }
+    }
+
+    /** Does going back past the first screen leave this app (see [setReturnToPriorApp])?  Then the first screen gets a back button. */
+    fun returnsToPriorApp(): Boolean = lock.lock { path.firstOrNull()?.id == ScreenId.None }
+
     /** If everything is recomposed, we may have a new mutable screenid tracker */
     fun reset(newMutable: ScreenId)
     {
@@ -331,8 +363,18 @@ open class ScreenNav()
     /** Add a screen onto the stack */
     fun push(screen: ScreenId) = lock.lock { path.add(ScreenState(screen,null)) }
 
-    /** push the current screen onto the stack, and set the passed screen to be the current one */
-    fun go(screen: ScreenId, screenSubState: ByteArray?=null, data: Any? = null): ScreenNav
+    /** Swift/ObjC entry point: Kotlin default arguments are not exported, so without this overload Swift callers would
+     * have to pass every notify* parameter.  No defaults here, so Kotlin 3-argument calls resolve to this unambiguously. */
+    fun go(screen: ScreenId, screenSubState: ByteArray?, data: Any?): ScreenNav =
+        go(screen, screenSubState, data, null, "", null, null)
+
+    /** push the current screen onto the stack, and set the passed screen to be the current one.
+     * If the screen asks the user for a decision ([ScreenId.notify], or [notifyTitle] for a screen that only sometimes does, e.g. the
+     * services screen showing a registration request), a notification is shown until the user leaves it, with [notifyContent] as its details.
+     * [notifyApprove]: what the notification's "Approve" button does (approve the request without opening Wally: true if it was); null for none.
+     * [notifyTitleText]: the notification's title, if it is not just [notifyTitle] (e.g. it includes the amount). */
+    fun go(screen: ScreenId, screenSubState: ByteArray?=null, data: Any? = null, notifyTitle: Int? = null, notifyContent: String = "",
+      notifyApprove: (() -> Boolean)? = null, notifyTitleText: String? = null): ScreenNav
     {
         hideMoreMenu()
         clearAlerts()
@@ -345,8 +387,10 @@ open class ScreenNav()
             currentScreenDepart = null
             NativeTitle(title())
         }
-        screen.notify?.let {
-            val notifId = notify(i18n(it), "", false)
+        currentIsRequest = (notifyTitle ?: screen.notify) != null
+        returnAfterRequest = false  // (a new request: it was not what brought Wally forward, yet)
+        (notifyTitle ?: screen.notify)?.let {
+            val notifId = notify(notifyTitleText ?: i18n(it), notifyContent, false, approve = notifyApprove)
             currentScreenDepart = { denotify(notifId) }
         }
         return this
@@ -356,6 +400,8 @@ open class ScreenNav()
     fun switch(screen: ScreenId, screenSubState: ByteArray?=null, data: Any? = null): ScreenNav
     {
         hideMoreMenu()
+        currentIsRequest = false
+        returnAfterRequest = false
         lock.lock {
             currentScreenDepart?.invoke(Direction.LEAVING)
             currentScreen.value = screen
@@ -383,6 +429,25 @@ open class ScreenNav()
 
     /** pop the current screen from the stack and go there */
     fun back(): ScreenId?
+    {
+        // Leaving a request that brought Wally forward over another app (see setReturnToPriorApp): go back to that app afterwards
+        val toPriorApp = currentIsRequest && returnAfterRequest
+        currentIsRequest = false
+        returnAfterRequest = false
+        val ret = backOne()
+        if (toPriorApp)
+        {
+            val priorApp = lock.lock { path.firstOrNull()?.takeIf { it.id == ScreenId.None } }
+            if (priorApp != null)
+            {
+                forgetPriorApp()
+                priorApp.departFn?.invoke(Direction.LEAVING)
+            }
+        }
+        return ret
+    }
+
+    private fun backOne(): ScreenId?
     {
         hideMoreMenu()
         clearScreenAlerts()
@@ -419,7 +484,7 @@ open class ScreenNav()
             // associated with the None screen which is how we install a "finish activity" in Android
             if (priorId == ScreenId.None)
             {
-                return back()
+                return backOne()
             }
             else currentScreen.value = priorId
         }  // actually trigger going back
@@ -700,15 +765,18 @@ fun BottomNavMenu(lastClicked: MutableState<String>)
 // This function should build a title bar (with a back button) if the platform doesn't already have one.  Otherwise it should
 // set up the platform's title bar
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable fun TopBar(errorText: String, warningText: String, noticeText: String, lastClicked: MutableState<String>, unlock: UnlockViewModel)
+@Composable fun TopBar(errorText: String, warningText: String, noticeText: String, lastClicked: MutableState<String>, unlock: UnlockViewModel, onDismissAlert: () -> Unit = {})
 {
     val currentScreen = nav.currentScreen.collectAsState().value
 
     if (!platform().hasNativeTitleBar)
     {
         val bkgCol = if (errorText.isNotEmpty()) colorError else if (warningText.isNotEmpty()) colorWarning else if (noticeText.isNotEmpty()) colorNotice else colorTitleBackground
-        // Specifying the row height stops changes header bar content to change its height causing the entire window to jerk up or down
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.background(bkgCol).padding(0.dp).height(56.dp).testTag("TopBar"))
+        val showingAlert = errorText.isNotEmpty() || warningText.isNotEmpty() || noticeText.isNotEmpty()
+        // Specifying the row height stops changes header bar content to change its height causing the entire window to jerk up or down.
+        // An alert too long to fit even at its smallest font size may grow the bar (up to 5 lines); tapping the alert dismisses it.
+        val heightMod = if (showingAlert) Modifier.heightIn(min = 56.dp) else Modifier.height(56.dp)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.background(bkgCol).padding(0.dp).then(heightMod).testTag("TopBar"))
         {
             if (currentScreen == ScreenId.Home)
                 ResImageView(
@@ -726,11 +794,11 @@ fun BottomNavMenu(lastClicked: MutableState<String>)
             }
 
             if (errorText.isNotEmpty())
-                ErrorText(errorText, Modifier.weight(1f).fillMaxSize().padding(0.dp, 15.dp, 0.dp, 0.dp))
+                ErrorText(errorText, Modifier.weight(1f).heightIn(min = 52.dp).clickable { onDismissAlert() }.testTag("AlertBarText").padding(horizontal = 4.dp, vertical = 2.dp))
             else if (warningText.isNotEmpty())
-                WarningText(warningText, Modifier.weight(1f).fillMaxSize().padding(0.dp, 15.dp, 0.dp, 0.dp))
+                WarningText(warningText, Modifier.weight(1f).heightIn(min = 52.dp).clickable { onDismissAlert() }.testTag("AlertBarText").padding(horizontal = 4.dp, vertical = 2.dp))
             else if (noticeText.isNotEmpty())
-                NoticeText(noticeText, Modifier.weight(1f).fillMaxSize().padding(0.dp, 15.dp, 0.dp, 0.dp))
+                NoticeText(noticeText, Modifier.weight(1f).heightIn(min = 52.dp).clickable { onDismissAlert() }.testTag("AlertBarText").padding(horizontal = 4.dp, vertical = 2.dp))
             else
             {
                 val iconButtonSize = 32.dp
@@ -1071,7 +1139,7 @@ fun NavigationRoot(
                     }
                 }
             }
-            else if (alert.level.level >= AlertLevel.NOTICE.level && (alert.persistAcrossScreens >= alertPersistAcrossScreens) )
+            else if (alert.level.level >= AlertLevel.SUCCESS.level && (alert.persistAcrossScreens >= alertPersistAcrossScreens) )  // successes show as notices
             {
                 if (alert.msg == "") // clear all alerts this level or below
                 {
@@ -1125,7 +1193,12 @@ fun NavigationRoot(
           }.testTag("RootScaffold"),
           contentColor = Color.Black,
           topBar = {
-              TopBar(errorText, warningText, noticeText, lastClicked, unlock)
+              TopBar(errorText, warningText, noticeText, lastClicked, unlock, onDismissAlert = {
+                  errorText = ""
+                  warningText = ""
+                  noticeText = ""
+                  alertPersistAcrossScreens = 0
+              })
           },
           bottomBar = {
               if (showBottomBar)
@@ -1304,7 +1377,13 @@ fun NavigationRoot(
                                 }
 
                                 ScreenId.IdentityEdit -> withAccount { act ->
-                                    IdentityEditScreen(act, nav)
+                                    val target = when (val d = nav.curData.collectAsState().value)
+                                    {
+                                        is IdentityEditTarget -> d
+                                        is IdentitySession -> identityEditTarget(d)
+                                        else -> IdentityEditTarget(null)
+                                    }
+                                    IdentityEditScreen(act, nav, target.request, target.domain)
                                 }
 
                                 ScreenId.AddressHistory -> withAccount { AddressHistoryScreen(it, nav) }

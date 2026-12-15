@@ -4,7 +4,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import com.eygraber.uri.Uri
 import com.ionspin.kotlin.bignum.decimal.BigDecimal
 import info.bitcoinunlimited.www.wally.*
-import info.bitcoinunlimited.www.wally.ui.setSelectedAccount
+import info.bitcoinunlimited.www.wally.ui.*
 import org.nexa.libnexakotlin.*
 import org.nexa.nexarpc.NexaRpc
 import org.nexa.threads.millinow
@@ -260,5 +260,73 @@ class TricklePayAssetRegtestTest : WallyUiTestBase(openAllAccounts = false)
         rpc.generate(1)
         waitUntil(60_000, "the asset left the seller") { groupUtxos(seller, groupId).first.isEmpty() }
         funded.stopWatching()
+    }
+
+    /**
+     * A TDPP "/sendto" whose address carries tokens (like the faucet's "Return 10 faucet tokens" code) really sends them: the wallet
+     * funds both the tokens (FUND_GROUPS) and the native coin, and the transaction is accepted on chain.  Before, only native coin was
+     * funded, so the wallet "paid" with a transaction that has token outputs but no token inputs, which the network rejects.
+     */
+    @Test
+    fun sendToAnAssetAddressPaysTheTokens()
+    {
+        val rpc = rpcOrNull() ?: return
+        val holder = newFundedAccount(rpc, "tpSendToAsset", 2000)
+
+        val nodeAddr = rpc.getnewaddress()
+        val (groupIdStr, _) = rpc.tokenNew(address = nodeAddr, tokenTicker = "STA", tokenName = "SendToAssetTest")
+        rpc.tokenMint(groupIdStr, nodeAddr, 1000)
+        rpc.generate(1)
+        val groupId = GroupId(groupIdStr)
+        val held = 25L
+        rpc.tokenSend(groupIdStr, holder.wallet.getNewAddress().toString(), held.toInt())
+        rpc.generate(1)
+        waitUntil(60_000, "holder received the tokens") { groupUtxos(holder, groupId).first.isNotEmpty() }
+        setSelectedAccount(holder)
+
+        // A site registered for automatic payments: tokens are still never sent without asking
+        val host = "sendtoasset.regtest"
+        val topic = "tokens"
+        val entitySecret = ByteArray(32) { (it + 21).toByte() }
+        val entityAddr = PayAddress(cs, PayAddressType.P2PKH, libnexa.hash160(libnexa.getPubKey(entitySecret)))
+        val domain = TdppDomain(host, topic, entityAddr.toString(), "NEX", 1_000_000_000L, -1, -1, -1,
+          "per", "day", "week", "month", true, "", "", "")
+        wallyApp!!.tpDomains.load()
+        wallyApp!!.tpDomains.insert(domain)
+        try
+        {
+            // The site asks for 10 of the tokens back, to the node's address (as the faucet's return code does)
+            val returnQty = 10L
+            val returnScript = PayAddress(rpc.getnewaddress()).groupedLockingScript(groupId, returnQty)
+            val returnAddr = PayAddress(cs, PayAddressType.TEMPLATE, returnScript.asSerializedByteArray())
+            val params = mapOf("addr0" to returnAddr.toString(), "amt0" to dust(cs).toString(), "chain" to chainToURI[cs]!!,
+              "cookie" to "c1", "topic" to topic)
+            val unsigned = "$TDPP_URI_SCHEME://$host/sendto?" + params.keys.sorted().joinToString("&") { it + "=" + params[it]!!.urlEncode() }
+            val sig = libnexa.signMessage(unsigned.encodeToByteArray(), entitySecret)!!
+            val uri = Uri.parse(unsigned + "&sig=" + Codec.encode64(sig).urlEncode())
+
+            assertFalse(HandleTdpp(uri) { _, _, _ -> }, "an asset payment was made without asking")
+            val tp = assertNotNull(nav.curData.value as? TricklePaySession, "no authorization screen")
+            val analysis = assertNotNull(tp.proposalAnalysis.value)
+            assertEquals(null, analysis.completionException, "the wallet could not complete the asset payment")
+
+            // The completed tx funds the tokens it sends, and its native coin, from the wallet
+            val tx = assertNotNull(tp.proposedTx)
+            val inputGroups = tx.inputs.map { it.spendable.groupInfo() }
+            assertTrue(inputGroups.any { it?.groupId == groupId && !it.isAuthority() }, "no token input: $tx")
+            assertTrue(inputGroups.any { it == null }, "no native coin input: $tx")
+
+            tp.acceptSendToRequest()
+            waitUntil(60_000, "the payment reached the node's mempool") { runCatching { rpc.getrawtransaction(tx.idem.toHex()) }.isSuccess }
+            rpc.generate(1)
+            waitUntil(60_000, "the tokens left the holder") {
+                groupUtxos(holder, groupId).first.sumOf { it.groupInfo()!!.tokenAmount } == held - returnQty
+            }
+            tp.stopWatching()
+        }
+        finally
+        {
+            wallyApp!!.tpDomains.remove(domain)
+        }
     }
 }

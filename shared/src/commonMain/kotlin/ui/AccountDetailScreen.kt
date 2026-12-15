@@ -612,9 +612,10 @@ fun AccountActionButtons(viewModel: AccountStatisticsViewModel, acc: Account, tx
                         tlater("cleanUnconfirmed") {
                             try
                             {
-                                // TODO while we don't have Rostrum (electrum) we can't reassess, so just forget them under the assumption that they will be confirmed and accounted for, or are bad.
-                                // coin.wallet.reassessUnconfirmedTx()
-                                acc.wallet.cleanUnconfirmed()
+                                // Ask the network about each: one that was mined (without this wallet's sync noticing) is recorded as confirmed,
+                                // one still in a mempool is kept, and the rest are forgotten
+                                val w = acc.wallet
+                                if (w is CommonWallet) w.reassessUnconfirmed() else w.cleanUnconfirmed()
                                 acc.wallet.cleanReserved()
                                 displayNotice(S.unconfAssessmentNotice)
                             }
