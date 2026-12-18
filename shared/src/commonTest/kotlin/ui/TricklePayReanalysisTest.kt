@@ -166,7 +166,7 @@ class TricklePayReanalysisTest
     fun unforcedReanalysisSkipsACompletableProposal()
     {
         val account = makeAccount()
-        val session = requestSession(flags = TDPP_FLAG_NOFUND or TDPP_FLAG_PARTIAL)
+        val session = requestSession(flags = TDPP_FLAG_NOFUND or TDPP_FLAG_FIRSTN)
         assertNull(session.proposalAnalysis.value!!.completionException)
         assertFalse(session.reanalyze(force = false))
         assertEquals(1, session.proposalRevision.value)
@@ -220,7 +220,7 @@ class TricklePayReanalysisTest
     {
         val account = makeAccount()
         fundWallet(account.wallet, 100_000L)
-        val session = requestSession(flags = TDPP_FLAG_NOFUND or TDPP_FLAG_PARTIAL)
+        val session = requestSession(flags = TDPP_FLAG_NOFUND or TDPP_FLAG_FIRSTN)
         assertNull(session.proposalAnalysis.value!!.completionException)
         // Leaving the screen undecided: the retained PIN continuation (or a late tap) must not submit the walked-away-from proposal
         session.screenHidden()
@@ -238,7 +238,7 @@ class TricklePayReanalysisTest
         assertTrue(session.accepted)
         session.stopWatching()
 
-        val other = requestSession(flags = TDPP_FLAG_NOFUND or TDPP_FLAG_PARTIAL)
+        val other = requestSession(flags = TDPP_FLAG_NOFUND or TDPP_FLAG_FIRSTN)
         other.supersede()
         assertFalse(other.tryAccept())
         other.acceptSpecialTx()  // the unlocked path is guarded too
@@ -251,7 +251,7 @@ class TricklePayReanalysisTest
     {
         val account = makeAccount()
         fundWallet(account.wallet, 100_000L)
-        val session = requestSession(flags = TDPP_FLAG_NOFUND or TDPP_FLAG_PARTIAL)
+        val session = requestSession(flags = TDPP_FLAG_NOFUND or TDPP_FLAG_FIRSTN)
         session.startWatching()
         session.releaseIfUndecided(onlyIfHidden = true)
         assertFalse(session.needsReanalysis)
@@ -279,7 +279,7 @@ class TricklePayReanalysisTest
     fun supersedeClosesTheProposalButKeepsTheAnalysis()
     {
         val account = makeAccount()
-        val session = requestSession(flags = TDPP_FLAG_NOFUND or TDPP_FLAG_PARTIAL)
+        val session = requestSession(flags = TDPP_FLAG_NOFUND or TDPP_FLAG_FIRSTN)
         session.supersede()
         assertTrue(session.proposalClosed)
         assertNotNull(session.proposalAnalysis.value)
@@ -323,7 +323,7 @@ class TricklePayReanalysisTest
         val coin = fundWallet(account.wallet, 100_000L)
 
         // First request: a partial transaction that the wallet funds and hands to the server (the reply is best effort; fail it fast)
-        val first = requestSession(flags = TDPP_FLAG_PARTIAL or TDPP_FLAG_NOPOST, amount = 1000L)
+        val first = requestSession(flags = TDPP_FLAG_FIRSTN or TDPP_FLAG_NOPOST, amount = 1000L)
         assertNull(first.proposalAnalysis.value!!.completionException)
         first.port = 1
         first.acceptSpecialTx()
@@ -372,7 +372,7 @@ class TricklePayReanalysisTest
     {
         val account = makeAccount()
         val coin = fundWallet(account.wallet, 100_000L)
-        val first = requestSession(flags = TDPP_FLAG_PARTIAL or TDPP_FLAG_NOPOST, amount = 1000L)
+        val first = requestSession(flags = TDPP_FLAG_FIRSTN or TDPP_FLAG_NOPOST, amount = 1000L)
         first.port = 1  // the best-effort reply must fail fast
         first.acceptSpecialTx()
         assertEquals(1, TdppPartialLedger.size())
@@ -388,7 +388,7 @@ class TricklePayReanalysisTest
     {
         val account = makeAccount()
         fundWallet(account.wallet, 100_000L)
-        val first = requestSession(flags = TDPP_FLAG_PARTIAL or TDPP_FLAG_NOPOST, amount = 1000L)
+        val first = requestSession(flags = TDPP_FLAG_FIRSTN or TDPP_FLAG_NOPOST, amount = 1000L)
         first.port = 1  // the best-effort reply must fail fast
         first.acceptSpecialTx()
         assertEquals(1, TdppPartialLedger.size())

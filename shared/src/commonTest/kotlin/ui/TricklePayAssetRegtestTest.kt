@@ -228,7 +228,7 @@ class TricklePayAssetRegtestTest : WallyUiTestBase(openAllAccounts = false)
             tp.handleTxAutopay(Uri.parse("tdpp://offer.regtest/tx?chain=${chainToURI[cs]}&tx=${offer().toHex()}&flags=$flags&inamt=${asset.amount}"))
             return tp
         }
-        val niftyFlags = TDPP_FLAG_PARTIAL or TDPP_FLAG_NOFUND
+        val niftyFlags = TDPP_FLAG_FIRSTN or TDPP_FLAG_NOFUND
 
         setSelectedAccount(other)
 

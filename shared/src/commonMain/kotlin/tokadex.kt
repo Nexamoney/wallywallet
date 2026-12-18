@@ -28,7 +28,7 @@ fun CommonWallet.createToxadexExchangeOffer(grpQty: Long, gid: GroupId, askingQt
     tx.lockTime = 0
     // Here I'm saying "complete this transaction by funding (adding inputs for) any tokens that are being sent", and just above I added an output to send some tokens.
     // So this call is going to populate the transaction with inputs that pull in the tokens needed, AND may add an token change payment to myself if it had to pull in too many.
-    txCompleter(tx, minConfirms, TxCompletionFlags.PARTIAL or TxCompletionFlags.FUND_GROUPS, changeAddress = myAddress)
+    txCompleter(tx, minConfirms, TxCompletionFlags.FIRSTN or TxCompletionFlags.FUND_GROUPS, changeAddress = myAddress)
     assert(tx.inputs.isNotEmpty())
     // Tokadex wants the change to be last, so I've got to grab it now
     assert(tx.outputs.size <= 2) // The fake output is a 0, and we may have some change
@@ -44,8 +44,8 @@ fun CommonWallet.createToxadexExchangeOffer(grpQty: Long, gid: GroupId, askingQt
         tx.add(txOutputFor(platFee, platAddress))
     change?.let {tx.add(change)}
 
-    // Sign this transaction "partially"
-    txCompleter(tx, minConfirms, TxCompletionFlags.PARTIAL or TxCompletionFlags.SIGN or TxCompletionFlags.BIND_OUTPUT_PARAMETERS, changeAddress = myAddress)
+    // Sign this transaction "partially" with sighash FIRSTN
+    txCompleter(tx, minConfirms, TxCompletionFlags.FIRSTN or TxCompletionFlags.SIGN or TxCompletionFlags.BIND_OUTPUT_PARAMETERS, changeAddress = myAddress)
 
     // Not needed in Tokadex
     // Now add an output to tell the "taker" how to grab the what was offered.

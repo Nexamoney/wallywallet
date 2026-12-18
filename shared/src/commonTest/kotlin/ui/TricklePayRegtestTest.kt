@@ -162,7 +162,7 @@ class TricklePayRegtestTest : WallyUiTestBase()
             assertEquals(0, reserved)
 
             // A partial transaction handed to the game keeps the (only) coin reserved
-            val partial = requestSession(TDPP_FLAG_PARTIAL or TDPP_FLAG_NOPOST, 100_000L, "game.example.com", "new-game", payee)
+            val partial = requestSession(TDPP_FLAG_FIRSTN or TDPP_FLAG_NOPOST, 100_000L, "game.example.com", "new-game", payee)
             assertNull(partial.proposalAnalysis.value!!.completionException)
             partial.acceptSpecialTx()
             assertEquals(1, TdppPartialLedger.candidates(account.wallet, "game.example.com", "new-game").size)

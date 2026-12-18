@@ -61,7 +61,7 @@ class TricklePayOwningAccountTest
         domains.domainsLoaded = true
         val session = TricklePaySession(domains)
         session.chainSelector = cs
-        val flags = TDPP_FLAG_PARTIAL or TDPP_FLAG_NOFUND
+        val flags = TDPP_FLAG_FIRSTN or TDPP_FLAG_NOFUND
         session.handleTxAutopay(Uri.parse("https://market.example/tx?tx=${tx.toHex()}&flags=$flags&chain=nexa"))
         assertNotNull(session.proposalAnalysis.value)
         return session
@@ -129,7 +129,7 @@ class TricklePayOwningAccountTest
         val tx = txFor(cs)
         tx.add(txInputFor(coin))
         tx.add(NexaTxOutput(cs, coin.amount + price, PayAddress(SELLER_PAYOUT).outputScript()))
-        seller.wallet.txCompleter(tx, 0, TxCompletionFlags.SIGN or TxCompletionFlags.PARTIAL or TxCompletionFlags.BIND_OUTPUT_PARAMETERS, null)
+        seller.wallet.txCompleter(tx, 0, TxCompletionFlags.SIGN or TxCompletionFlags.FIRSTN or TxCompletionFlags.BIND_OUTPUT_PARAMETERS, null)
         assertTrue(tx.inputs[0].script.size > 0, "the seller's input was not signed")
         return tx
     }
@@ -155,7 +155,7 @@ class TricklePayOwningAccountTest
 
         val tx = preSignedPurchaseTx(seller, nft, 0)
         val sellerSig = tx.inputs[0].script.toHex()
-        val session = purchaseSession(tx, TDPP_FLAG_PARTIAL or TDPP_FLAG_NOFUND, nft.amount)
+        val session = purchaseSession(tx, TDPP_FLAG_FIRSTN or TDPP_FLAG_NOFUND, nft.amount)
 
         val pa = session.proposalAnalysis.value!!
         assertEquals(buyer, pa.account, "analysed with ${pa.account.name}")
@@ -178,7 +178,7 @@ class TricklePayOwningAccountTest
 
         val tx = preSignedPurchaseTx(seller, nft, 5_000)
         val sellerSig = tx.inputs[0].script.toHex()
-        val session = purchaseSession(tx, TDPP_FLAG_PARTIAL, nft.amount)
+        val session = purchaseSession(tx, TDPP_FLAG_FIRSTN, nft.amount)
 
         val pa = session.proposalAnalysis.value!!
         assertEquals(buyer, pa.account, "analysed with ${pa.account.name}")

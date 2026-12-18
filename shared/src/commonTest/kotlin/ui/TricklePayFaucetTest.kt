@@ -15,10 +15,10 @@ import kotlin.test.assertTrue
 /**
  * A "giveaway" /tx request, as sent by a faucet (e.g. nexaWebTemplate's testnet faucet): the site sends a tx with NO inputs and one
  * output whose script is a template (OP.C0 OP.TMPL_SCRIPT) that the wallet fills in with one of its own addresses.  The wallet
- * neither funds nor posts it (NOFUND | NOPOST), and it is PARTIAL because the site funds and signs it after the wallet returns it.
+ * neither funds nor posts it (NOFUND | NOPOST), and it is FIRSTN because the site funds and signs it after the wallet returns it.
  *
- * Since the tx has no inputs, its "fee" (inputs - outputs) is negative.  That is fine for a PARTIAL tx.  A site that omits
- * TDPP_FLAG_PARTIAL here is buggy (the tx is still unfinished after the wallet's part), and the wallet rightly rejects its request.
+ * Since the tx has no inputs, its "fee" (inputs - outputs) is negative.  That is fine for a FIRSTN tx.  A site that omits
+ * TDPP_FLAG_FIRSTN here is buggy (the tx is still unfinished after the wallet's part), and the wallet rightly rejects its request.
  */
 class TricklePayFaucetTest
 {
@@ -116,7 +116,7 @@ class TricklePayFaucetTest
     {
         val account = makeAccount()
         val payout = 5 * KEX
-        val session = faucetSession(faucetTx(payout), TDPP_FLAG_NOFUND or TDPP_FLAG_NOPOST or TDPP_FLAG_PARTIAL)
+        val session = faucetSession(faucetTx(payout), TDPP_FLAG_NOFUND or TDPP_FLAG_NOPOST or TDPP_FLAG_FIRSTN)
         val pa = session.proposalAnalysis.value!!
 
         assertNull(pa.completionException, "faucet tx should complete, got ${pa.completionException}")

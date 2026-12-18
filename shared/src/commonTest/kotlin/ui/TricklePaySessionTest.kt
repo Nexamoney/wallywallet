@@ -1774,8 +1774,8 @@ class TricklePaySessionTest
         val (session, account) = makeAnalysisSession()
         val cs = ChainSelector.NEXA
         val tx = txFor(cs)
-        // NOFUND | PARTIAL so txCompleter doesn't fail trying to fund
-        val flags = TDPP_FLAG_NOFUND or TDPP_FLAG_PARTIAL
+        // NOFUND | FIRSTN so txCompleter doesn't fail trying to fund
+        val flags = TDPP_FLAG_NOFUND or TDPP_FLAG_FIRSTN
         val result = session.analyzeCompleteAndSignTx(tx, 0L, flags)
         assertEquals(account, result.account)
         assertEquals(0L, result.receivingSats)
@@ -1803,7 +1803,7 @@ class TricklePaySessionTest
         val externalAddr = PayAddress("nexa:nqtsq5g5fxz9qyup04g288qy2pxf9aemxjysnzqnn2nky4xw")
         val out = NexaTxOutput(cs, 5000L, externalAddr.outputScript())
         tx.add(out)
-        val flags = TDPP_FLAG_NOFUND or TDPP_FLAG_PARTIAL
+        val flags = TDPP_FLAG_NOFUND or TDPP_FLAG_FIRSTN
         val result = session.analyzeCompleteAndSignTx(tx, 0L, flags)
 
         assertEquals(5000L, result.sendingSats)
@@ -1825,7 +1825,7 @@ class TricklePaySessionTest
         val myAddr = myDest.address!!
         val out = NexaTxOutput(cs, 3000L, myAddr.outputScript())
         tx.add(out)
-        val flags = TDPP_FLAG_NOFUND or TDPP_FLAG_PARTIAL
+        val flags = TDPP_FLAG_NOFUND or TDPP_FLAG_FIRSTN
         val result = session.analyzeCompleteAndSignTx(tx, 0L, flags)
         assertEquals(3000L, result.receivingSats)
         assertEquals(0L, result.sendingSats)
@@ -1845,7 +1845,7 @@ class TricklePaySessionTest
         // Output to external
         val externalAddr = PayAddress("nexa:nqtsq5g5fxz9qyup04g288qy2pxf9aemxjysnzqnn2nky4xw")
         tx.add(NexaTxOutput(cs, 7000L, externalAddr.outputScript()))
-        val flags = TDPP_FLAG_NOFUND or TDPP_FLAG_PARTIAL
+        val flags = TDPP_FLAG_NOFUND or TDPP_FLAG_FIRSTN
         val result = session.analyzeCompleteAndSignTx(tx, 5000L, flags)
         assertEquals(2000L, result.receivingSats)
         assertEquals(7000L, result.sendingSats)
@@ -1885,17 +1885,17 @@ class TricklePaySessionTest
 
     // --- analyzeCompleteAndSignTx: flag variation tests ---
 
-    private val NOFUND_PARTIAL = TDPP_FLAG_NOFUND or TDPP_FLAG_PARTIAL
+    private val NOFUND_FIRSTN = TDPP_FLAG_NOFUND or TDPP_FLAG_FIRSTN
     private val externalAddr = PayAddress("nexa:nqtsq5g5fxz9qyup04g288qy2pxf9aemxjysnzqnn2nky4xw")
 
     @Test
-    fun analyzeCompleteAndSignTxPartialFlagOnly()
+    fun analyzeCompleteAndSignTxFirstnFlagOnly()
     {
         val (session, account) = makeAnalysisSession()
         val tx = txFor(ChainSelector.NEXA)
         tx.add(NexaTxOutput(ChainSelector.NEXA, 1000L, externalAddr.outputScript()))
-        // PARTIAL only (no NOFUND): txCompleter will try to fund from empty wallet
-        val result = session.analyzeCompleteAndSignTx(tx, 0L, TDPP_FLAG_PARTIAL)
+        // FIRSTN only (no NOFUND): txCompleter will try to fund from empty wallet
+        val result = session.analyzeCompleteAndSignTx(tx, 0L, TDPP_FLAG_FIRSTN)
         // Should capture exception since wallet has no funds
         assertNotNull(result.completionException)
         // Output analysis should still work despite the exception
@@ -1909,7 +1909,7 @@ class TricklePaySessionTest
         val (session, account) = makeAnalysisSession()
         val tx = txFor(ChainSelector.NEXA)
         tx.add(NexaTxOutput(ChainSelector.NEXA, 2000L, externalAddr.outputScript()))
-        // NOFUND only (no PARTIAL)
+        // NOFUND only (no FIRSTN)
         val result = session.analyzeCompleteAndSignTx(tx, 0L, TDPP_FLAG_NOFUND)
         assertEquals(2000L, result.sendingSats)
         assertEquals(0L, result.receivingSats)
@@ -1921,8 +1921,8 @@ class TricklePaySessionTest
     {
         val (session, account) = makeAnalysisSession()
         val tx = txFor(ChainSelector.NEXA)
-        // NOFUND | PARTIAL | FUND_GROUPS — all three flags combined
-        val flags = NOFUND_PARTIAL or info.bitcoinunlimited.www.wally.TDPP_FLAG_FUND_GROUPS
+        // NOFUND | FIRSTN | FUND_GROUPS — all three flags combined
+        val flags = NOFUND_FIRSTN or info.bitcoinunlimited.www.wally.TDPP_FLAG_FUND_GROUPS
         val result = session.analyzeCompleteAndSignTx(tx, 0L, flags)
         assertNull(result.completionException)
         assertEquals(0L, result.sendingSats)
@@ -1941,7 +1941,7 @@ class TricklePaySessionTest
         val gid = GroupId(cs, ByteArray(520) { it.toByte() })
         tx.add(txOutputFor(externalAddr, 500L, gid))
 
-        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_PARTIAL)
+        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_FIRSTN)
 
         // Grouped output to external carries dust, so sendingSats > 0
         assertTrue(result.sendingSats > 0L)
@@ -1959,7 +1959,7 @@ class TricklePaySessionTest
         val gid = GroupId(cs, ByteArray(520) { it.toByte() })
         tx.add(txOutputFor(myAddr, 300L, gid))
 
-        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_PARTIAL)
+        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_FIRSTN)
 
         // Grouped output to self carries dust, so receivingSats > 0
         assertTrue(result.receivingSats > 0L)
@@ -1979,7 +1979,7 @@ class TricklePaySessionTest
         tx.add(txOutputFor(myAddr, 200L, gid))
         tx.add(txOutputFor(externalAddr, 800L, gid))
 
-        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_PARTIAL)
+        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_FIRSTN)
 
         assertTrue(result.receivingSats > 0L)
         assertTrue(result.sendingSats > 0L)
@@ -1998,7 +1998,7 @@ class TricklePaySessionTest
         tx.add(txOutputFor(externalAddr, 100L, gid1))
         tx.add(txOutputFor(externalAddr, 250L, gid2))
 
-        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_PARTIAL)
+        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_FIRSTN)
 
         // Two grouped outputs to external — dust per output
         assertTrue(result.sendingSats > 0L)
@@ -2018,7 +2018,7 @@ class TricklePaySessionTest
         tx.add(NexaTxOutput(cs, 5000L, externalAddr.outputScript()))
         tx.add(txOutputFor(myAddr, 100L, gid))
 
-        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_PARTIAL)
+        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_FIRSTN)
 
         // 5000 native to external
         assertTrue(result.sendingSats >= 5000L)
@@ -2039,7 +2039,7 @@ class TricklePaySessionTest
         tx.add(NexaTxOutput(cs, 2000L, externalAddr.outputScript()))
         tx.add(NexaTxOutput(cs, 3000L, externalAddr.outputScript()))
 
-        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_PARTIAL)
+        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_FIRSTN)
         assertEquals(6000L, result.sendingSats)
         assertEquals(0L, result.receivingSats)
         wallyApp!!.deleteAccount(account)
@@ -2055,7 +2055,7 @@ class TricklePaySessionTest
         tx.add(NexaTxOutput(cs, 1500L, myAddr.outputScript()))
         tx.add(NexaTxOutput(cs, 2500L, myAddr.outputScript()))
 
-        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_PARTIAL)
+        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_FIRSTN)
         assertEquals(0L, result.sendingSats)
         assertEquals(4000L, result.receivingSats)
         wallyApp!!.deleteAccount(account)
@@ -2068,7 +2068,7 @@ class TricklePaySessionTest
     {
         val (session, account) = makeAnalysisSession()
         val tx = txFor(ChainSelector.NEXA)
-        val result = session.analyzeCompleteAndSignTx(tx, null, NOFUND_PARTIAL)
+        val result = session.analyzeCompleteAndSignTx(tx, null, NOFUND_FIRSTN)
         assertNull(result.otherInputSatoshis)
         wallyApp!!.deleteAccount(account)
     }
@@ -2081,7 +2081,7 @@ class TricklePaySessionTest
         val tx = txFor(cs)
         tx.add(NexaTxOutput(cs, 1000L, externalAddr.outputScript()))
         val largeInput = 999_999_999L
-        val result = session.analyzeCompleteAndSignTx(tx, largeInput, NOFUND_PARTIAL)
+        val result = session.analyzeCompleteAndSignTx(tx, largeInput, NOFUND_FIRSTN)
         assertEquals(largeInput, result.otherInputSatoshis)
         assertEquals(1000L, result.sendingSats)
         wallyApp!!.deleteAccount(account)
@@ -2095,7 +2095,7 @@ class TricklePaySessionTest
         val (session, account) = makeAnalysisSession()
         session.domain!!.lastPayAddress = ""
         val tx = txFor(ChainSelector.NEXA)
-        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_PARTIAL)
+        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_FIRSTN)
         // Empty string is treated as null for destination — should not crash
         assertNull(result.completionException)
         wallyApp!!.deleteAccount(account)
@@ -2107,7 +2107,7 @@ class TricklePaySessionTest
         val (session, account) = makeAnalysisSession()
         session.domain = null
         val tx = txFor(ChainSelector.NEXA)
-        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_PARTIAL)
+        val result = session.analyzeCompleteAndSignTx(tx, 0L, NOFUND_FIRSTN)
         // Null domain -> no lastPayAddress -> destinationAddress is null
         assertNull(result.completionException)
         wallyApp!!.deleteAccount(account)
@@ -2143,7 +2143,7 @@ class TricklePaySessionTest
         val (session, account) = makeAnalysisSession()
         val emptyTx = txFor(ChainSelector.NEXA)
         val txHex = emptyTx.toHex()
-        val uri = Uri.parse("https://example.com/tx?host=example.com&port=8080&tx=$txHex&flags=$NOFUND_PARTIAL&blockchain=nexa")
+        val uri = Uri.parse("https://example.com/tx?host=example.com&port=8080&tx=$txHex&flags=$NOFUND_FIRSTN&blockchain=nexa")
         val action = session.handleTxAutopay(uri)
         // handleTxAutopay forces ASK even if determineAction returns ACCEPT
         assertEquals(TdppAction.ASK, action)
@@ -2158,9 +2158,9 @@ class TricklePaySessionTest
         val (session, account) = makeAnalysisSession()
         val emptyTx = txFor(ChainSelector.NEXA)
         val txHex = emptyTx.toHex()
-        val uri = Uri.parse("https://example.com/tx?host=example.com&port=8080&tx=$txHex&flags=$NOFUND_PARTIAL&inamt=0&blockchain=nexa")
+        val uri = Uri.parse("https://example.com/tx?host=example.com&port=8080&tx=$txHex&flags=$NOFUND_FIRSTN&inamt=0&blockchain=nexa")
         session.handleTxAutopay(uri)
-        assertEquals(NOFUND_PARTIAL, session.tflags)
+        assertEquals(NOFUND_FIRSTN, session.tflags)
         wallyApp!!.deleteAccount(account)
     }
 
@@ -2170,7 +2170,7 @@ class TricklePaySessionTest
         val (session, account) = makeAnalysisSession()
         val emptyTx = txFor(ChainSelector.NEXA)
         val txHex = emptyTx.toHex()
-        val uri = Uri.parse("https://example.com/tx?host=example.com&port=8080&tx=$txHex&flags=$NOFUND_PARTIAL&inamt=0&blockchain=nexa")
+        val uri = Uri.parse("https://example.com/tx?host=example.com&port=8080&tx=$txHex&flags=$NOFUND_FIRSTN&inamt=0&blockchain=nexa")
         session.handleTxAutopay(uri)
         // Empty tx: myInputSatoshis=0, receivingSats=0, so totalNexaSpent=0
         assertEquals(0L, session.totalNexaSpent)
