@@ -803,7 +803,7 @@ fun BottomNavMenu(lastClicked: MutableState<String>)
             {
                 val iconButtonSize = 32.dp
                 TitleText(nav.title(), Modifier.weight(1f).fillMaxSize().padding(0.dp, 15.dp, 0.dp, 0.dp))
-                IconButton(onClick = { unlock.triggerUnlockDialog(true) }, modifier = Modifier.size(iconButtonSize).testTag("GlobalLockIcon")){
+                IconButton(onClick = { unlock.toggleUnlockDialog() }, modifier = Modifier.size(iconButtonSize).testTag("GlobalLockIcon")){
                     Icon(Icons.Default.Key, tint = Color.White, contentDescription = "Unlock all accounts (including hidden accounts) with this pin")
                 }
                 if (platform().hasShare && nav.currentScreen.collectAsState().value.hasShare)

@@ -249,7 +249,7 @@ class ComposeActivity: CommonActivity()
         }
         val unlockItem = menu.findItem(R.id.unlock)
         unlockItem.setOnMenuItemClickListener {
-            unlockViewModel?.triggerUnlockDialog()
+            unlockViewModel?.toggleUnlockDialog()
             true
         }
 
@@ -333,7 +333,10 @@ class ComposeActivity: CommonActivity()
             result.data = android.net.Uri.parse(uriBack)
             nav.forgetPriorApp()  // its None (and its cancel) is not wanted any more
             nav.reset(ScreenId.Home)
-            if (worked == false) setResult(Activity.RESULT_CANCELED, result) else setResult(Activity.RESULT_OK, result)
+            // An unsupported request (e.g. an NFT Data File Request, spec dpp.md) says so with its own result code
+            val unsupported = com.eygraber.uri.Uri.parseOrNull(uriBack)?.getQueryParameter("resultcode") == NFT_DATA_UNSUPPORTED.toString()
+            if (unsupported) setResult(NFT_DATA_UNSUPPORTED, result)
+            else if (worked == false) setResult(Activity.RESULT_CANCELED, result) else setResult(Activity.RESULT_OK, result)
             if (returnToLaunchingApp) finish()
         }
 
@@ -346,6 +349,18 @@ class ComposeActivity: CommonActivity()
                 lastHandledIntent = intentDataStr
                 setIntent(null)  // done handling this
                 setResult(Activity.RESULT_CANCELED, intent)
+                if (returnToLaunchingApp) finish()
+            }
+            // NFT data files do not fit in an intent's reply (Binder limits it to about 1MB), so this request is not supported over
+            // intents (spec dpp.md, NFT Data File Request): local apps read the files from NftDocumentsProvider instead
+            else if (intentUri.getQueryParameter("info")?.lowercase() == NFT_DATA_INFO)
+            {
+                lastHandledIntent = intentDataStr
+                setIntent(null)  // done handling this
+                val result = Intent()
+                result.data = android.net.Uri.parse(nftDataUnsupportedReply(intentUri))
+                result.putExtra("body", "")
+                setResult(NFT_DATA_UNSUPPORTED, result)
                 if (returnToLaunchingApp) finish()
             }
             else

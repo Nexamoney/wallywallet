@@ -392,6 +392,17 @@ fun List<String>.first(): String = this[0]
 // you can install your own coroutine threads here and this common code will use that instead of GlobalScope
 var notInUIscope: CoroutineScope? = null
 
+/** Report an exception that escaped a coroutine's work.
+ * A CancellationException while this coroutine's own job is cancelled is the normal end of the coroutine (its scope was
+ * cancelled, for example by CommonApp.shutdown), so it is rethrown quietly to complete the cancellation.
+ * A CancellationException while this coroutine is still active did not come from cancelling it (a leaked timeout, or awaiting
+ * something else that was cancelled), so it is reported like any other unexpected exception. */
+suspend fun handleCoroutineException(e: Exception)
+{
+    if (e is CancellationException && !currentCoroutineContext().isActive) throw e
+    handleThreadException(e)
+}
+
 /** Do whatever you pass but not within the user interface context, asynchronously */
 fun later(scope: CoroutineScope? = null, fn: suspend () -> Unit): Unit
 {
@@ -404,8 +415,9 @@ fun later(scope: CoroutineScope? = null, fn: suspend () -> Unit): Unit
                 fn()
             } catch (e: Exception) // Uncaught exceptions will end the app
             {
-                LogIt.info(sourceLoc(2) + ": General exception handler (should be caught earlier!)")
-                handleThreadException(e)
+                if (e !is CancellationException || currentCoroutineContext().isActive)
+                    LogIt.info(sourceLoc(2) + ": General exception handler (should be caught earlier!)")
+                handleCoroutineException(e)
             }
         }
     }
