@@ -882,8 +882,9 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
         {
             // If nofund flag is set turn off fund_native
             if ((flags and TDPP_FLAG_NOFUND) > 0) cflags = cflags and (TxCompletionFlags.FUND_NATIVE.inv())
-            if ((flags and TDPP_FLAG_PARTIAL) > 0) cflags = cflags or TxCompletionFlags.PARTIAL
+            if ((flags and TDPP_FLAG_FIRSTN) > 0) cflags = cflags or TxCompletionFlags.FIRSTN
             if ((flags and TDPP_FLAG_FUND_GROUPS) > 0) cflags = cflags or TxCompletionFlags.FUND_GROUPS
+            if ((flags and TDPP_FLAG_RANGE) > 0) cflags = cflags or TxCompletionFlags.RANGE
         }
         return cflags
     }
@@ -1269,7 +1270,7 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
             keep.add(sp.outpoint!!)
             if (sp.groupInfo() == null) extra += sp.amount  // a token coin's few native satoshis are not what the request is short of
         }
-        val flags = completionFlags(tflags, sign = false) or TxCompletionFlags.PARTIAL
+        val flags = completionFlags(tflags, sign = false) or (if ((tflags and TDPP_FLAG_RANGE) > 0) 0 else TxCompletionFlags.FIRSTN)
         val ok = try
         {
             wal.txCompleter(trial, 0, flags, inputSatoshis + extra, destinationAddress = override)
@@ -1781,10 +1782,10 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
 
             wallyApp?.let { app ->
                 val noPost = (tflags and TDPP_FLAG_NOPOST) != 0 || breakIt
-                // TDPP_FLAG_PARTIAL means the originator intends to complete this tx later (e.g.,
+                // TDPP_FLAG_FIRSTN and TDPP_FLAG_RANGE mean the originator intends to complete this tx later (e.g.,
                 // a marketplace storing a firm offer until a buyer matches). Even if every input we
                 // can see is signed, the tx is not yet broadcastable as-is.
-                val isPartial = (tflags and TDPP_FLAG_PARTIAL) != 0
+                val isPartial = (tflags and (TDPP_FLAG_FIRSTN or TDPP_FLAG_RANGE)) != 0
                 var completed = !isPartial && pTx.inputs.isNotEmpty()
                 for (inp in pTx.inputs)
                 {

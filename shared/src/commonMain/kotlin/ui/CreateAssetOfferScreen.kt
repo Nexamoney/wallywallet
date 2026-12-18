@@ -78,15 +78,15 @@ class CreateAssetOfferViewModelImpl(apc: AssetPerAccount): CreateAssetOfferViewM
             tx.add(txOutputFor(myAddress, grpAmt, gid))
             // Here I'm saying "complete this transaction by funding (adding inputs for) any tokens that are being sent", and just above I added an output to send some tokens.
             // So this call is going to populate the transaction with inputs that pull in the tokens needed, AND may add an token change payment to myself if it had to pull in too many.
-            txCompleter(tx, MIN_CONFIRMS, TxCompletionFlags.PARTIAL or TxCompletionFlags.FUND_GROUPS, changeAddress = myAddress)
+            txCompleter(tx, MIN_CONFIRMS, TxCompletionFlags.FIRSTN or TxCompletionFlags.FUND_GROUPS, changeAddress = myAddress)
             assert(tx.inputs.size > 0)
             // ok get rid of that output.  We CANNOT clear because txCompleter may have added an output of token change.
             tx.outputs.removeAt(0)
             // Now add the output we really want, which is a payment in native coin
             tx.add(txOutputFor(nativeAmt, myAddress))
 
-            // Sign this transaction "partially"
-            txCompleter(tx, MIN_CONFIRMS, TxCompletionFlags.PARTIAL or TxCompletionFlags.SIGN or TxCompletionFlags.BIND_OUTPUT_PARAMETERS, changeAddress = myAddress)
+            // Sign this transaction "partially" with sighash FIRSTN
+            txCompleter(tx, MIN_CONFIRMS, TxCompletionFlags.FIRSTN or TxCompletionFlags.SIGN or TxCompletionFlags.BIND_OUTPUT_PARAMETERS, changeAddress = myAddress)
             // Now add an output to tell the "taker" how to grab the what was offered.
             // This ought to be optional; a wallet can analyze the transaction's inputs to see what's being offered.  But doing that requires doing a UTXO look up to find out what
             // assets the inputs are offering.  This is how we just tell the "taker" what's being offered.  Note that if we are lying, the tx will be bad so the "taker" is not trusting

@@ -365,7 +365,7 @@ fun TdppWhyNotAutoCard(sess: TricklePaySession, modifier: Modifier = Modifier, e
 fun SpecialTxPermScreen(sess: TricklePaySession, unlock: UnlockViewModel)
 {
     // Change the title if the request is for a partial transaction
-    val titleRes = if (sess.tflags and TDPP_FLAG_PARTIAL != 0) S.IncompleteTpTransactionFrom else S.SpecialTpTransactionFrom
+    val titleRes = if (sess.tflags and (TDPP_FLAG_FIRSTN or TDPP_FLAG_RANGE) != 0) S.IncompleteTpTransactionFrom else S.SpecialTpTransactionFrom
     val hideAssetDetails = sess.tflags and TDPP_FLAG_HIDE_ASSET_DETAILS != 0
 
     val topic = sess.topic.let {
