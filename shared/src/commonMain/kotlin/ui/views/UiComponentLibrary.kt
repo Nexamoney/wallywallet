@@ -64,8 +64,10 @@ import info.bitcoinunlimited.www.wally.ui.theme.*
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import org.nexa.libnexakotlin.ChainSelector
 import org.nexa.libnexakotlin.exceptionHandler
 import androidx.compose.material3.ButtonDefaults
@@ -86,7 +88,6 @@ import androidx.compose.ui.zIndex
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.nexa.assets.AssetInfo
-import org.nexa.threads.millisleep
 import org.nexa.libnexakotlin.*
 
 private val LogIt = GetLog("wally.uicomp")
@@ -2463,7 +2464,8 @@ fun Modifier.dragSafeClickable(scrolling: () -> Boolean = { false }, onClick: ()
     }.clickable { if (!dragged[0] && !scrolling()) onClick() }
 }
 
-/** Animate this value to [end], on another thread.
+/** Animate this value to [end], in the background.  This is a coroutine, not a job in the app's thread pool, so that an animation does not
+ * hold a thread between its steps, and does not have to wait for other jobs to finish.
  * @param setIfCurrent performs each step: it must call the passed function (which sets the value) and return true, or return false if this
  * animation was replaced by a newer one, which ends this one.  Otherwise two that overlap leave whichever value is set last. */
 fun MutableStateFlow<Int>.interpolate(timeMs: Int, start: Int?=0, end: Int, setIfCurrent: (() -> Unit) -> Boolean = { it(); true })
@@ -2474,12 +2476,13 @@ fun MutableStateFlow<Int>.interpolate(timeMs: Int, start: Int?=0, end: Int, setI
     val delta = end-st
     val incr = delta.toFloat()/(numSteps+1)
     var cur:Float = st.toFloat()
-    tlater {
+    val scope = wallyApp?.coMiscScope ?: return  // if its null we are exiting
+    later(scope + Dispatchers.Default) {
         for (i in 0 until numSteps)
         {
             cur = cur + incr
-            if (!setIfCurrent { this.value = cur.toInt() }) return@tlater
-            millisleep(FRAME_TIME.toULong())
+            if (!setIfCurrent { this.value = cur.toInt() }) return@later
+            delay(FRAME_TIME.toLong())
         }
         setIfCurrent { this.value = end }
     }

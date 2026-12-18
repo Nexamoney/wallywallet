@@ -18,6 +18,9 @@ import info.bitcoinunlimited.www.wally.ui.*
 import info.bitcoinunlimited.www.wally.ui.views.AccountPill
 import info.bitcoinunlimited.www.wally.ui.views.AssetViewModel
 import io.ktor.http.Url
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import io.ktor.http.encodeURLParameter
 import kotlinx.atomicfu.atomic
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -25,6 +28,7 @@ import kotlinx.io.IOException
 import kotlinx.serialization.Serializable
 import org.nexa.assets.AssetInfo
 import org.nexa.assets.AssetPerAccount
+import org.nexa.assets.cachedNftDataFile
 import org.nexa.threads.Mutex
 import org.nexa.threads.millisleep
 import kotlin.concurrent.Volatile
@@ -582,6 +586,21 @@ fun tokenAppConnectUri(appconnect: String, cookie: String): String
  * missing number, like addrN).  A signed request cannot repeat a key, so several filters are numbered; a repeated "af" is still read.
  */
 /** The values of [uri]'s field [name] and of its numbered forms (name0, name1, ..., stopping at the first missing number), not blank */
+/** The share request's info value that asks for NFT data files (spec dpp.md, NFT Data File Request) */
+const val NFT_DATA_INFO = "nftdata"
+/** The NFT Data File Request's token id parameter (gid, and gid0, gid1, ...), also the parameter that names the file in each reply */
+const val NFT_DATA_GROUP_PARAM = "gid"
+/** The resultcode of an NFT Data File Request that the wallet does not support (e.g. over an Android intent) */
+const val NFT_DATA_UNSUPPORTED = 405
+
+/** The reply to an NFT Data File Request [req] that says this wallet does not support it over this carrier: resultcode 405 */
+fun nftDataUnsupportedReply(req: Uri): String
+{
+    val rproto = req.getQueryParameter("rproto") ?: "http"
+    val cookie = req.getQueryParameter("cookie")?.let { "&cookie=" + it.encodeURLParameter() } ?: ""
+    return "$rproto://${req.authority}/_share?info=$NFT_DATA_INFO$cookie&resultcode=$NFT_DATA_UNSUPPORTED"
+}
+
 fun indexedParameters(uri: Uri, name: String): List<String>
 {
     val ret = uri.getQueryParameters(name).toMutableList()
@@ -2360,10 +2379,65 @@ class TricklePaySession(val tpDomains: TricklePayDomains, val whenDone: ((String
                 }
             }
         }
+        else if (whatInfo == NFT_DATA_INFO)
+        {
+            handleNftDataRequest(uri, then)
+        }
         else
         {
             then?.invoke(-1)
         }
+    }
+
+    /** Where [handleNftDataRequest] gets an asset's NFT data file (its zip): this wallet's copy, or null if it has none */
+    var nftDataSource: (GroupId) -> ByteArray? = { gid -> cachedNftDataFile(gid) }
+    /** How [handleNftDataRequest] sends one reply: POSTs [data] (a zip) to [url], or, if [data] is null, an error (the resultcode is in [url]) */
+    var nftDataReply: (url: String, data: ByteArray?) -> Unit = { url, data ->
+        if (data == null) respondWithError(url, "")
+        else wallyApp?.post(url) { hrb ->
+            hrb.contentType(ContentType.Application.Zip)
+            hrb.setBody(data)
+        }
+    }
+
+    /**
+     * An NFT Data File Request (spec dpp.md): share?info=nftdata&gid=...[&gid0=...&gid1=...].  An asset's data file is public, so it is
+     * shared without asking.  Each file goes in its own POST to /_share?info=nftdata&gid=<token id> (the zip is the body), and a
+     * file this wallet does not have gets resultcode 404 instead.
+     * Not supported over an Android intent (whenDone): its one reply cannot hold the files, so it gets resultcode 405.  Apps on the
+     * device read the files from the wallet's documents provider instead.
+     */
+    fun handleNftDataRequest(uri: Uri, then: ((what: Int)->Unit)? = null)
+    {
+        whenDone?.let { wd ->
+            LogIt.info(sourceLoc() + ": TDPP NFT data file request from $host over an intent: not supported")
+            wd.invoke(nftDataUnsupportedReply(uri), "", false)
+            return
+        }
+        val gids = try { indexedParameters(uri, NFT_DATA_GROUP_PARAM).map { GroupId(it) } }
+        catch (e: Exception) { throw TdppException(S.BadWebLink, "bad '$NFT_DATA_GROUP_PARAM' parameter") }
+        if (gids.isEmpty()) throw TdppException(S.BadWebLink, "no '$NFT_DATA_GROUP_PARAM' parameter")
+
+        val base = "$replyProtocol://$hostAndPort/_share?info=$NFT_DATA_INFO" + (if (cookieParam.isEmpty()) "" else "&$cookieParam")
+        var shared = 0
+        for (gid in gids.distinct())
+        {
+            val url = base + "&$NFT_DATA_GROUP_PARAM=" + gid.toString().encodeURLParameter()
+            val data = try { nftDataSource(gid) } catch (e: Exception) { null }
+            if (data == null)
+            {
+                LogIt.info(sourceLoc() + ": TDPP NFT data file request from $host: no data file for $gid")
+                nftDataReply("$url&resultcode=404", null)
+            }
+            else
+            {
+                LogIt.info(sourceLoc() + ": TDPP NFT data file request from $host: sharing ${data.size} bytes for $gid")
+                shared++
+                nftDataReply(url, data)
+            }
+        }
+        if (shared > 0) then?.invoke(S.NFTs)
+        else displayNotice(i18n(S.SharedNotification) % mapOf("what" to "0 " + i18n(S.NFTs)))
     }
 
 

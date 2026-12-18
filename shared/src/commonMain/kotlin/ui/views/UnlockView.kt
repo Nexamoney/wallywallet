@@ -103,6 +103,14 @@ class UnlockViewModel(val account:MutableStateFlow<Account?>): ViewModel()
         triggerUnlockDialog(false)
     }
 
+    /** Ask for the PIN, or if it is already being asked for, drop that request. */
+    fun toggleUnlockDialog()
+    {
+        // Not the tile's size: that lags behind the request while the tile is opening or closing
+        if (requestedOnScreen != null) abandonUnlockDialog()
+        else triggerUnlockDialog(true)
+    }
+
     internal fun attemptUnlock(pin: String, dismissOnFailure: Boolean = true)
     {
         wallyApp!!.unlockAccountsThen(pin) { actsUnlocked ->

@@ -5,6 +5,7 @@ import info.bitcoinunlimited.www.wally.*
 import info.bitcoinunlimited.www.wally.i18n
 import info.bitcoinunlimited.www.wally.ui.setSelectedAccount
 import info.bitcoinunlimited.www.wally.ui.views.AssetViewModel
+import io.ktor.http.encodeURLParameter
 import kotlinx.serialization.json.Json
 import org.nexa.libnexakotlin.*
 import org.nexa.threads.millinow
@@ -1387,6 +1388,109 @@ class TricklePaySessionTest
         var sharedWhat: Int? = null
         session.handleShareRequest(uri) { sharedWhat = it }
         assertEquals(-1, sharedWhat)
+    }
+
+    // --- NFT Data File Request (share?info=nftdata) tests ---
+
+    @Test
+    fun handleShareRequestNftDataSharesEachFile()
+    {
+        val have = aGroup()
+        val missing = aGroup()
+        val zip = byteArrayOf(0x50, 0x4b, 3, 4, 1, 2, 3)
+        val replies = mutableListOf<Pair<String, ByteArray?>>()
+        val domains = TricklePayDomains()
+        domains.domainsLoaded = true
+        val session = TricklePaySession(domains)
+        session.nftDataSource = { if (it == have) zip else null }
+        session.nftDataReply = { url, data -> replies.add(Pair(url, data)) }
+        val uri = Uri.parse("tdpp://example.com/share?cookie=ck&gid0=${have.toString().encodeURLParameter()}&gid1=${missing.toString().encodeURLParameter()}&info=nftdata&topic=t")
+        session.parseCommonFields(uri)
+        var sharedWhat: Int? = null
+        session.handleShareRequest(uri) { sharedWhat = it }
+
+        assertEquals(S.NFTs, sharedWhat)
+        assertEquals(2, replies.size)
+        val okReply = Uri.parse(replies[0].first)
+        assertEquals("/_share", okReply.path)
+        assertEquals("nftdata", okReply.getQueryParameter("info"))
+        assertEquals("ck", okReply.getQueryParameter("cookie"))
+        assertEquals(have.toString(), okReply.getQueryParameter("gid"))
+        assertNull(okReply.getQueryParameter("resultcode"))
+        assertTrue(zip.contentEquals(replies[0].second))
+
+        val missReply = Uri.parse(replies[1].first)
+        assertEquals(missing.toString(), missReply.getQueryParameter("gid"))
+        assertEquals("404", missReply.getQueryParameter("resultcode"))
+        assertNull(replies[1].second)
+    }
+
+    @Test
+    fun handleShareRequestNftDataPlainGid()
+    {
+        val gid = aGroup()
+        val replies = mutableListOf<String>()
+        val domains = TricklePayDomains()
+        domains.domainsLoaded = true
+        val session = TricklePaySession(domains)
+        session.nftDataSource = { byteArrayOf(1) }
+        session.nftDataReply = { url, _ -> replies.add(url) }
+        val uri = Uri.parse("tdpp://example.com/share?gid=${gid.toString().encodeURLParameter()}&info=nftdata")
+        session.parseCommonFields(uri)
+        session.handleShareRequest(uri)
+        assertEquals(1, replies.size)
+        assertEquals(gid.toString(), Uri.parse(replies[0]).getQueryParameter("gid"))
+    }
+
+    @Test
+    fun handleShareRequestNftDataNeedsAGid()
+    {
+        val domains = TricklePayDomains()
+        domains.domainsLoaded = true
+        val session = TricklePaySession(domains)
+        session.nftDataReply = { _, _ -> fail("no reply expected") }
+        val none = Uri.parse("tdpp://example.com/share?info=nftdata")
+        session.parseCommonFields(none)
+        assertFailsWith<TdppException> { session.handleShareRequest(none) }
+        val bad = Uri.parse("tdpp://example.com/share?gid=notagroup&info=nftdata")
+        session.parseCommonFields(bad)
+        assertFailsWith<TdppException> { session.handleShareRequest(bad) }
+    }
+
+    /** Over an Android intent (whenDone), the files would not fit in the one reply: resultcode 405, and no file is read */
+    @Test
+    fun handleShareRequestNftDataOverIntentIs405()
+    {
+        val gid = aGroup()
+        val replies = mutableListOf<Triple<String, String, Boolean?>>()
+        val domains = TricklePayDomains()
+        domains.domainsLoaded = true
+        val session = TricklePaySession(domains) { url, body, ok -> replies.add(Triple(url, body, ok)) }
+        session.nftDataSource = { fail("an intent must not get the files") }
+        session.nftDataReply = { _, _ -> fail("an intent's reply goes to whenDone") }
+        val uri = Uri.parse("tdpp://example.com:7997/share?cookie=ck&gid0=${gid.toString().encodeURLParameter()}&gid1=${aGroup().toString().encodeURLParameter()}&info=nftdata")
+        session.parseCommonFields(uri)
+        var sharedWhat: Int? = null
+        session.handleShareRequest(uri) { sharedWhat = it }
+
+        assertNull(sharedWhat)
+        assertEquals(1, replies.size)
+        val reply = Uri.parse(replies[0].first)
+        assertEquals("example.com:7997", reply.authority)
+        assertEquals("/_share", reply.path)
+        assertEquals("nftdata", reply.getQueryParameter("info"))
+        assertEquals("ck", reply.getQueryParameter("cookie"))
+        assertEquals("405", reply.getQueryParameter("resultcode"))
+        assertEquals("", replies[0].second)
+        assertEquals(false, replies[0].third)
+    }
+
+    @Test
+    fun nftDataUnsupportedReplyUsesTheReplyProtocol()
+    {
+        assertEquals("https://h.org/_share?info=nftdata&cookie=a%20b&resultcode=405",
+          nftDataUnsupportedReply(Uri.parse("tdpp://h.org/share?cookie=a%20b&info=nftdata&rproto=https")))
+        assertEquals("http://h.org:80/_share?info=nftdata&resultcode=405", nftDataUnsupportedReply(Uri.parse("tdpp://h.org:80/share?info=nftdata")))
     }
 
     // --- TricklePaySession.handleSendToAutopay tests ---

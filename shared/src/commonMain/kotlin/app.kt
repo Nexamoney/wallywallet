@@ -847,7 +847,7 @@ open class CommonApp(val runningTests: Boolean)
                     fn()
                 } catch (e: Exception) // Uncaught exceptions will end the app
                 {
-                    handleThreadException(e)
+                    handleCoroutineException(e)
                 }
             }
         }

@@ -1,12 +1,15 @@
 package ui.views
 
 import hideKeyboard
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.v2.runComposeUiTest
 import info.bitcoinunlimited.www.wally.S
 import info.bitcoinunlimited.www.wally.i18n
 import info.bitcoinunlimited.www.wally.platform
 import info.bitcoinunlimited.www.wally.ui.ScreenId
+import info.bitcoinunlimited.www.wally.ui.TopBar
 import info.bitcoinunlimited.www.wally.ui.nav
 import info.bitcoinunlimited.www.wally.ui.views.UnlockTile
 import info.bitcoinunlimited.www.wally.ui.views.UnlockViewModel
@@ -78,6 +81,50 @@ class UnlockViewTest:WallyUiTestBase()
         hideKeyboard()
     }
 
+    /** The key button in the title bar opens the PIN tile, and closes it if it is already open. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun keyButtonTogglesUnlockTile() = runComposeUiTest {
+        val unlock = UnlockViewModel(wallyApp!!.focusedAccount)
+        setContent {
+            Column {
+                TopBar("", "", "", mutableStateOf(""), unlock)
+                UnlockTile(unlock)
+            }
+        }
+        // Some platforms have a native title bar, so no key button
+        fun pressKey()
+        {
+            if (platform().hasNativeTitleBar) runOnIdle { unlock.toggleUnlockDialog() }
+            else onNodeWithTag("GlobalLockIcon").performClick()
+        }
+        fun waitForSize(size: Int) = waitForCatching(20000, { "PIN tile size never became $size" }) {
+            waitForIdle()
+            unlock.unlockTileSize.value == size
+        }
+
+        pressKey()
+        waitForSize(300)
+        onNodeWithTag("EnterPIN", useUnmergedTree = true).performTextInput("12")
+
+        pressKey()
+        waitForSize(0)
+        onNodeWithTag("EnterPIN", useUnmergedTree = true).assertDoesNotExist()
+        assertEquals("", unlock.pin.value)
+        assertNull(unlock.unlockThen)
+
+        // and it opens again, even if pressed before it finished closing
+        pressKey()
+        waitForSize(300)
+        pressKey()
+        pressKey()
+        waitForSize(300)
+
+        pressKey()
+        waitForSize(0)
+        hideKeyboard()
+    }
+
     /** If the unlock view open/close occurs while its closing/opening, then make sure the last one is the final state. */
     @Test
     fun theLastRequestWins()
@@ -88,7 +135,15 @@ class UnlockViewTest:WallyUiTestBase()
             u.triggerUnlockDialog(i % 2 == 0)
             u.triggerUnlockDialog(i % 2 != 0)
         }
-        millisleep(6000U)  // all the animations are over, even if they had to wait for a thread
-        for ((i, u) in unlocks.withIndex()) assertEquals(if (i % 2 == 0) 0 else 300, u.unlockTileSize.value, "tile $i")
+        fun expected(i: Int) = if (i % 2 == 0) 0 else 300
+        // How long the animations all take depends on how busy the machine is
+        var waited = 0
+        while (waited < 30000 && unlocks.withIndex().any { (i, u) -> u.unlockTileSize.value != expected(i) })
+        {
+            millisleep(100U)
+            waited += 100
+        }
+        millisleep(1000U)  // a superseded animation must not change the size afterwards
+        for ((i, u) in unlocks.withIndex()) assertEquals(expected(i), u.unlockTileSize.value, "tile $i")
     }
 }

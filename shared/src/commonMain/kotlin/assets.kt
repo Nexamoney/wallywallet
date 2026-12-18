@@ -203,6 +203,14 @@ fun triggerAssetCheckOnBlock(height: Long)
 /** The name of the file an NFT's zip is stored under (see [AssetManagerStorage.storeAssetFile]) */
 fun nftFileName(groupId: GroupId): String = groupId.toHex() + ".zip"
 
+/** This wallet's copy of [groupId]'s NFT data file (its zip), or null if it has none (it is not an NFT, or not loaded yet) */
+fun cachedNftDataFile(groupId: GroupId): ByteArray? = try
+{
+    val ef = assetManagerStorage().loadAssetFile(nftFileName(groupId)).second
+    try { ef.openAt(0).readAndClose() } finally { ef.close() }
+}
+catch (e: Exception) { null }
+
 /** Name of the extended attribute (iOS; Android uses NFT_GROUP_ID_COLUMN) giving a shared NFT file's group id, for
  * Nexa-aware apps that want to find NFTs by group id rather than by their "author - title" names. */
 const val NFT_GROUP_ID_ATTRIBUTE = "org.nexa.groupid"
