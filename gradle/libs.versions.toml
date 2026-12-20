@@ -7,12 +7,12 @@ androidTargetSdk = "37.2" # targetSdk and managed-device image; bump separately 
 androidMinSdk = "29" # Android 10 (Q). Don't increase this because it will break support for older Android versions.
 
 androidsvgAar = "1.4"
-androidxActivity = "1.13.0" # https://developer.android.com/jetpack/androidx/releases/activity
+androidxActivity = "1.13.1" # https://developer.android.com/jetpack/androidx/releases/activity
 atomicfu = "0.33.0"  # https://github.com/Kotlin/kotlinx-atomicfu/releases
 barcodeScanning = "17.3.0"
 bigNumVersion = "0.4.0" # https://github.com/ionspin/kotlin-multiplatform-bignum
 
-bu_libnexakotlin = "0.7.10" # https://gitlab.com/nexa/libnexakotlin
+bu_libnexakotlin = "0.7.11" # https://gitlab.com/nexa/libnexakotlin
 bu_mpthreads = "0.5.13" # https://gitlab.com/nexa/mpthreads
 bu_nexacli = "0.2.5" # https://gitlab.com/nexa/libnexakotlin; the @cli annotations libnexakotlin 0.7.x split out
 bu_nexaRpc = "1.6.9" # https://gitlab.com/nexa/nexarpckotlin
